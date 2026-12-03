@@ -9,7 +9,7 @@ import type { SP } from "@/lib/period";
 import { buildDeck } from "@/lib/pptx";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 export async function GET(req: Request) {
   const u = await requireUser();
@@ -20,8 +20,13 @@ export async function GET(req: Request) {
   const rows = allRows(groups);
   // maqaa dhaabbataa irraa kan hafe: bara, yeroo, haala daataa
   const period = (await subtitle(sel, t)).split(" | ").filter((x) => x !== (s.org_name ?? "")).join(" · ");
+  const url = new URL(req.url);
+  const proto = req.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? url.host;
+  const q = new URLSearchParams();
+  for (const k of ["fy", "pt", "pno", "status"]) { const v = url.searchParams.get(k); if (v) q.set(k, v); }
   const buf = await buildDeck({
-    t, s, period, groups, rows, bands, rules, generatedAt: new Date(),
+    t, s, period, baseUrl: /^(localhost|127\.|0\.0\.0\.0)/.test(host) ? undefined : `${proto}://${host}`, query: q.toString() ? "?" + q.toString() : "", groups, rows, bands, rules, generatedAt: new Date(),
     bySector: summarize(rows, bands, (r) => [r.sectorId, r.sectorName, r.ssort]),
     byLocation: summarize(rows, bands, (r) => [r.locationId, r.locationName, r.lsort]),
     total: summarize(rows, bands, () => [0, "", 0])[0] ?? null,
