@@ -185,6 +185,30 @@
       "value": "14",
       "label": "PowerPoint: sarara fuula wal bira qabuu tokko irratti",
       "description": "Baay'ina aanaalee/dameelee fuula tokko irratti"
+    },
+    {
+      "key": "ppt_detail_slides",
+      "value": "1",
+      "label": "PowerPoint: fuula bal'inaa",
+      "description": "1 = fuula bal'ina KPI fi aanaa tokkoon tokkoon (sarara tuquun dhaqaman) dabali; 0 = hin dabalin"
+    },
+    {
+      "key": "ppt_good_threshold",
+      "value": "",
+      "label": "PowerPoint: daangaa raawwii gaarii",
+      "description": "Duwwaa = band olaanaa irraa (fkn 0.85)"
+    },
+    {
+      "key": "ppt_risk_threshold",
+      "value": "",
+      "label": "PowerPoint: daangaa xiyyeeffannaa",
+      "description": "Duwwaa = band lammaffaa irraa (fkn 0.6); kanaa gadi 'xiyyeeffannaa barbaada'"
+    },
+    {
+      "key": "app_base_url",
+      "value": "",
+      "label": "Teessoo sirnaa (URL)",
+      "description": "fkn https://kpi.example.org; PowerPoint keessatti 'Sirna keessatti bani' linkii uumuuf. Duwwaa = teessoo gaafatame irraa"
     }
   ],
   "roles": [
