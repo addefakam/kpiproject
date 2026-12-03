@@ -243,3 +243,16 @@ tr.hl td{background:#fff6d6!important;transition:background .6s}
 .repdetail>.inner{padding:4px 16px 16px;border-top:1px solid var(--line2)}
 @media print{.repdetail{border:0}.repdetail>summary{display:none}.repdetail:not([open])>.inner{display:block}.hb-tip{display:none!important}.vdetail[hidden]{display:none}}
 @media (max-width:700px){.vchart{height:260px}}
+
+/* Filannoo baay'ee (dameelee) */
+.msel{display:flex;flex-direction:column;gap:4px;position:relative}
+.msel-label{font-size:13px;color:var(--ink)}
+.msel-box{position:relative}
+.msel-box>summary{list-style:none;cursor:pointer;min-width:240px;max-width:340px;padding:9px 34px 9px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
+.msel-box>summary::-webkit-details-marker{display:none}
+.msel-box>summary::after{content:"▾";position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.msel-menu{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:280px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:10px 12px}
+.msel-all{display:flex;gap:8px;align-items:center;font-weight:600;padding:4px 0 8px;border-bottom:1px solid var(--line2);margin-bottom:6px}
+.msel-list{max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
+.msel-list label{display:flex;gap:8px;align-items:center;font-size:14px;padding:4px 2px;border-radius:6px}
+.msel-list label:hover{background:var(--soft)}

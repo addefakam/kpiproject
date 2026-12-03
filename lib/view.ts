@@ -48,9 +48,12 @@ export function computeF(sel: Filters, o: ComputeOpts = {}, pno?: number) {
 }
 
 /** URL query string (gatii duwwaa hin galchu) */
-export function qs(p: Record<string, string | number | null | undefined | boolean>) {
+export function qs(p: Record<string, string | number | null | undefined | boolean | (string | number)[]>) {
   const u = new URLSearchParams();
-  for (const [k, v] of Object.entries(p)) if (v !== null && v !== undefined && v !== "" && v !== false) u.set(k, String(v));
+  for (const [k, v] of Object.entries(p)) {
+    if (Array.isArray(v)) { for (const x of v) u.append(k, String(x)); continue; }
+    if (v !== null && v !== undefined && v !== "" && v !== false) u.set(k, String(v));
+  }
   const s = u.toString();
   return s ? "?" + s : "";
 }

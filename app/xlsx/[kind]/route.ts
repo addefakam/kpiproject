@@ -8,7 +8,7 @@ import { filters, subtitle, computeF } from "@/lib/view";
 import { reportData } from "@/lib/reports";
 import { reportColumns } from "@/lib/repcols";
 import { kpiList } from "@/lib/kpis";
-import { selection, int, one, periodLabel, type SP } from "@/lib/period";
+import { selection, int, one, periodLabel, spFrom, type SP } from "@/lib/period";
 import { setting } from "@/lib/settings";
 import { audit } from "@/lib/audit";
 import * as X from "@/lib/excel";
@@ -27,7 +27,7 @@ const BACKUP_TABLES = ["setting", "label", "locationLevel", "location", "sector"
 
 export async function GET(req: Request, ctx: { params: Promise<{ kind: string }> }) {
   const { kind } = await ctx.params;
-  const sp: SP = Object.fromEntries(new URL(req.url).searchParams);
+  const sp: SP = spFrom(new URL(req.url).searchParams);
   const t = await getT();
 
   if (kind === "dashboard") {
