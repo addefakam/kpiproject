@@ -27,7 +27,7 @@ export default async function KpiEdit({ params, searchParams }: { params: Promis
   const locations = await prisma.location.findMany({ orderBy: [{ sort: "asc" }, { name: "asc" }], include: { level: true } });
   return (
     <>
-      <PageHead title={`${t("tbl.kpi")} – ${row.code ? String(row.code) : t("btn.new")}`}>
+      <PageHead over={t("over.admin")} title={`${t("tbl.kpi")} – ${row.code ? String(row.code) : t("btn.new")}`}>
         <a className="btn" href="/kpi">← {t("btn.back")}</a>
       </PageHead>
       <form action={saveKpiAction} className="card form" key={(await searchParams).f ?? ""}>

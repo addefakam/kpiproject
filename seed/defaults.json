@@ -83,6 +83,30 @@
       "value": "skip",
       "label": "Walitti bu'iinsa Excel (durtii)",
       "description": "skip = sarara server irratti erga unkaan buufamee jijjiirame hin jijjiirin; overwrite = faayiliidhaan jijjiiri"
+    },
+    {
+      "key": "banner_top",
+      "value": "Rippabliika Federaalawaa Dimokraatawaa Itoophiyaa · Mootummaa Naannoo Oromiyaa",
+      "label": "Banner: sarara gubbaa",
+      "description": "Barreeffama xiqqaa mata duree banner gubbaa irratti"
+    },
+    {
+      "key": "org_subtitle",
+      "value": "",
+      "label": "Banner: maqaa dhaabbataa jalaa (italic)",
+      "description": "Duwwaa yoo dhiifte hin mul'atu"
+    },
+    {
+      "key": "banner_right",
+      "value": "Oromiyaa · Itoophiyaa",
+      "label": "Banner: sarara mirgaa",
+      "description": "Maqaa sirnaa jalatti mirga irratti mul'ata"
+    },
+    {
+      "key": "logo_url",
+      "value": "",
+      "label": "Logoo (URL suuraa)",
+      "description": "Duwwaa yoo ta'e alaabaa Oromiyaa (SVG) mul'ata. Fkn. https://.../logo.png"
     }
   ],
   "roles": [

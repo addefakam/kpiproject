@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import prisma from "@/lib/prisma";
 import { getT } from "@/lib/i18n";
 import Flash from "@/components/flash";
+import AuthHero from "@/components/authhero";
 import { setupAction } from "@/app/actions/auth";
 
 export default async function SetupPage() {
@@ -14,8 +15,9 @@ export default async function SetupPage() {
   const t = await getT();
   const disabled = !process.env.SETUP_TOKEN;
   return (
-    <main>
-      <div className="card narrow">
+    <div className="auth">
+      <AuthHero />
+      <div className="auth-card">
         <h2>{t("setup.title")}</h2>
         <Suspense fallback={null}><Flash /></Suspense>
         {disabled ? <p>{t("setup.disabled")}</p> : (
@@ -32,6 +34,6 @@ export default async function SetupPage() {
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }

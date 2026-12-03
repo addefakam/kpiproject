@@ -4,6 +4,7 @@ import type { TFn } from "@/lib/i18n";
 import type { Selection } from "@/lib/period";
 import type { Opt } from "@/lib/view";
 import { fmtPct } from "@/lib/format";
+import UserChip from "./userchip";
 
 export function PeriodFilter({ sel, t, showStatus = true, showPeriod = true, status, statusOpts }: {
   sel: Selection; t: TFn; showStatus?: boolean; showPeriod?: boolean; status?: string; statusOpts?: [string, string][];
@@ -51,7 +52,8 @@ export function SelectF({ name, label, options, current, blank }: { name: string
   );
 }
 
-export const BandBadge = ({ b }: { b: Band | null | undefined }) => (b ? <span className="band" style={{ background: b.color }}>{b.name}</span> : null);
+export const BandBadge = ({ b }: { b: Band | null | undefined }) =>
+  b ? <span className="band" style={{ color: b.color, background: b.color + "1a", borderColor: b.color + "55" }}><i style={{ background: b.color }} />{b.name}</span> : null;
 
 export const StatusBadge = ({ s, t }: { s: string | null | undefined; t: TFn }) =>
   s ? <span className={`st st-${s}`}>{t("status." + s)}</span> : <span className="st st-none">{t("status.none")}</span>;
@@ -64,12 +66,20 @@ export function Bar({ v, bands }: { v: number | null | undefined; bands: Band[] 
   return <span className="bar"><span style={{ width: `${Math.min(v * 100, 100)}%`, background: b ? b.color : "#999" }} /></span>;
 }
 
-export function PageHead({ title, sub, children }: { title: React.ReactNode; sub?: React.ReactNode; children?: React.ReactNode }) {
+export function PageHead({ title, sub, over, children }: { title: React.ReactNode; sub?: React.ReactNode; over?: string; children?: React.ReactNode }) {
   return (
-    <div className="head">
-      <div><h1>{title}</h1>{sub ? <p className="muted">{sub}</p> : null}</div>
-      {children ? <div className="actions noprint">{children}</div> : null}
-    </div>
+    <>
+      <div className="pagehead">
+        <div>{over ? <div className="overline">{over}</div> : null}<h1>{title}</h1></div>
+        <div className="noprint"><UserChip /></div>
+      </div>
+      {sub || children ? (
+        <div className="head">
+          <div>{sub ? <p className="muted">{sub}</p> : null}</div>
+          {children ? <div className="actions noprint">{children}</div> : null}
+        </div>
+      ) : null}
+    </>
   );
 }
 

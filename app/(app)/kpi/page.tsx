@@ -16,7 +16,7 @@ export default async function KpiList({ searchParams }: { searchParams: Promise<
   const admin = can(u, "canAdmin");
   return (
     <>
-      <PageHead title={t("kpi.title")} sub={t("kpi.subtitle", { n: kpis.length })}>
+      <PageHead over={t("over.reports")} title={t("kpi.title")} sub={t("kpi.subtitle", { n: kpis.length })}>
         {admin ? <a className="btn primary" href="/bulchiinsa/kpi/haaraa">{t("btn.new_kpi")}</a> : null}
         <a className="btn" href={"/xlsx/kpi" + qs({ sector: sectorId, q: term })}>{t("btn.excel")}</a>
       </PageHead>

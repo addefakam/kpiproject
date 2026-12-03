@@ -10,7 +10,7 @@ export default async function AuditLog() {
   const users = new Map((await prisma.user.findMany({ select: { id: true, username: true } })).map((u) => [u.id, u.username]));
   return (
     <>
-      <PageHead title={t("adm.audit")}><a className="btn" href="/bulchiinsa">← {t("nav.admin")}</a></PageHead>
+      <PageHead over={t("over.admin")} title={t("adm.audit")}><a className="btn" href="/bulchiinsa">← {t("nav.admin")}</a></PageHead>
       <div className="tblwrap"><table className="tbl small">
         <thead><tr><th>{t("aud.ts")}</th><th>{t("f.username")}</th><th>{t("aud.action")}</th><th>{t("aud.table")}</th><th>ID</th><th>{t("aud.detail")}</th></tr></thead>
         <tbody>{rows.map((r) => (

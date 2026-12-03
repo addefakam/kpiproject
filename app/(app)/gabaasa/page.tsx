@@ -19,7 +19,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   let lastSector: string | null = null;
   return (
     <>
-      <PageHead title={title} sub={sub}>
+      <PageHead over={t("over.reports")} title={title} sub={sub}>
         <a className="btn" href={"/xlsx/report" + qs(base)}>{t("btn.excel")}</a>
         <a className="btn" href={"/xlsx/data" + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, sector: mode === "sector" ? sel.sectorId : null, location: mode === "location" ? sel.locationId : null, all_periods: 1 })}>{t("btn.export_data")}</a>
         <button className="btn" type="button" data-print="">{t("btn.print")}</button>

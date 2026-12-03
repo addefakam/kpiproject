@@ -40,7 +40,7 @@ export default async function ApprovePage({ searchParams }: { searchParams: Prom
   const key = JSON.stringify([fy?.id, pt?.id, pno, sectorId, locationId, sp.f ?? ""]);
   return (
     <>
-      <PageHead title={t("appr.title")} sub={t("appr.help")} />
+      <PageHead over={t("over.data")} title={t("appr.title")} sub={t("appr.help")} />
       <form className="filters" method="get" key={key}>
         <SelectF name="sector" label={t("flt.sector")} options={sectors} current={sectorId} blank={sectors.length > 1 ? t("flt.all") : null} />
         <SelectF name="location" label={t("flt.location")} options={locations} current={locationId} blank={locations.length > 1 ? t("flt.all") : null} />

@@ -25,7 +25,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   const ok = planEditable(u, fy);
   return (
     <>
-      <PageHead title={t("plan.title")} sub={t("plan.help")} />
+      <PageHead over={t("over.data")} title={t("plan.title")} sub={t("plan.help")} />
       <form className="filters" method="get" key={`${fy?.id}-${sectorId}`}>
         <SelectF name="sector" label={t("flt.sector")} options={sectors} current={sectorId} />
         <PeriodFilter sel={sel} t={t} showStatus={false} showPeriod={false} />

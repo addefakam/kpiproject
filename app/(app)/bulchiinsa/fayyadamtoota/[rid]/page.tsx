@@ -19,7 +19,7 @@ export default async function UserEdit({ params, searchParams }: { params: Promi
   ]);
   return (
     <>
-      <PageHead title={`${t("tbl.user")} – ${row?.username ?? t("btn.new")}`}>
+      <PageHead over={t("over.admin")} title={`${t("tbl.user")} – ${row?.username ?? t("btn.new")}`}>
         <a className="btn" href="/bulchiinsa/fayyadamtoota">← {t("btn.back")}</a>
       </PageHead>
       <form action={saveUserAction} className="card form" autoComplete="off" key={(await searchParams).f ?? ""}>
