@@ -20,7 +20,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
   const conflictDefault = await setting("import_conflict_default", "skip");
   return (
     <>
-      <PageHead title={t("imp.title")} sub={t("imp.help")} />
+      <PageHead over={t("over.data")} title={t("imp.title")} sub={t("imp.help")} />
       <div className="grid2">
         <div className="card">
           <h3>{t("imp.step1")}</h3>

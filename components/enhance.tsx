@@ -33,6 +33,7 @@ function recalc(tr: HTMLElement) {
 export default function Enhance() {
   useEffect(() => {
     let dirty = false;
+    try { if (localStorage.getItem("kpi.side") === "1") document.body.classList.add("side-collapsed"); } catch { /* */ }
     const onChange = (e: Event) => {
       const s = e.target as HTMLSelectElement;
       if (!(s instanceof HTMLSelectElement) || !s.classList.contains("autosubmit") || !s.form) return;
@@ -46,12 +47,17 @@ export default function Enhance() {
       if (tr) recalc(tr);
     };
     const onClick = (e: MouseEvent) => {
-      const el = (e.target as HTMLElement).closest?.("[data-confirm],[data-checkall],[data-print],.menu-btn") as HTMLElement | null;
+      if ((e.target as HTMLElement).closest?.(".side-nav a")) document.body.classList.remove("nav-open");
+      const el = (e.target as HTMLElement).closest?.("[data-confirm],[data-checkall],[data-print],[data-collapse],.menu-btn") as HTMLElement | null;
       if (!el) return;
       if (el.dataset.confirm && !window.confirm(el.dataset.confirm)) { e.preventDefault(); e.stopPropagation(); return; }
       if (el.dataset.checkall !== undefined) document.querySelectorAll<HTMLInputElement>(el.dataset.checkall || ".pick").forEach((c) => (c.checked = (el as HTMLInputElement).checked));
       if (el.dataset.print !== undefined) window.print();
       if (el.classList.contains("menu-btn")) document.body.classList.toggle("nav-open");
+      if (el.dataset.collapse !== undefined) {
+        const c = document.body.classList.toggle("side-collapsed");
+        try { localStorage.setItem("kpi.side", c ? "1" : "0"); } catch { /* */ }
+      }
     };
     const onSubmit = () => { dirty = false; };
     const onBefore = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } };

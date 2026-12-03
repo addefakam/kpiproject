@@ -1,13 +1,15 @@
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
 import { changePasswordAction } from "@/app/actions/auth";
+import { PageHead } from "@/components/ui";
 
 export default async function PasswordPage() {
   const u = await requireUser(undefined, { allowPwChange: true });
   const t = await getT();
   return (
+    <>
+    <PageHead title={t("auth.change_title")} />
     <div className="card narrow">
-      <h2>{t("auth.change_title")}</h2>
       {u.mustChangePw ? <div className="flash warning">{t("auth.must_change")}</div> : null}
       <form action={changePasswordAction} className="stack">
         <label>{t("auth.old")}<input name="old" type="password" required /></label>
@@ -16,5 +18,6 @@ export default async function PasswordPage() {
         <button className="btn primary">{t("btn.save")}</button>
       </form>
     </div>
+    </>
   );
 }

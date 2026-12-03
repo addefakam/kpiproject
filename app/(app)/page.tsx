@@ -6,6 +6,10 @@ import { filters, subtitle, computeF, qs } from "@/lib/view";
 import { fmtNum, fmtPct } from "@/lib/format";
 import type { SP } from "@/lib/period";
 import { BandBadge, Bar, PageHead, PeriodFilter } from "@/components/ui";
+import { Ring } from "@/components/icons";
+
+const Meter = ({ v, color }: { v: number | null; color?: string }) =>
+  v === null ? null : <span className="bar"><span style={{ width: `${Math.min(v * 100, 100)}%`, background: color ?? "#1f8a4c" }} /></span>;
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
   const u = await requireUser();
@@ -28,7 +32,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const sub = await subtitle(sel, t);
   return (
     <>
-      <PageHead title={t("dash.title")} sub={sub}>
+      <PageHead over={t("over.monitor")} title={t("dash.title")} sub={sub}>
         <a className="btn" href={"/xlsx/dashboard" + qs(base)}>{t("btn.excel")}</a>
         <button className="btn" type="button" data-print="">{t("btn.print")}</button>
       </PageHead>
@@ -45,10 +49,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <>
           <div className="tiles">
             <div className="tile"><span>{t("dash.tile_kpis")}</span><b>{total.kpiCount}</b></div>
-            <div className="tile"><span>{t("dash.tile_completeness")}</span><b>{fmtPct(total.completeness)}</b><small>{total.reported} / {total.expected}</small></div>
-            <div className="tile"><span>{t("dash.tile_avg_td")}</span><b>{fmtPct(total.avgTd)}</b><BandBadge b={total.band} /></div>
-            <div className="tile"><span>{t("dash.tile_avg_annual")}</span><b>{fmtPct(total.avgAnnual)}</b></div>
-            {bands.map((b) => <div key={b.id} className="tile" style={{ borderTop: `4px solid ${b.color}` }}><span>{b.name}</span><b>{total.bands[b.id] ?? 0}</b></div>)}
+            <div className="tile"><span>{t("dash.tile_completeness")}</span><b>{fmtPct(total.completeness)}</b><small>{total.reported} / {total.expected}</small><Meter v={total.completeness} color="#1f8a4c" /></div>
+            <div className="tile"><span>{t("dash.tile_avg_td")}</span><b>{fmtPct(total.avgTd)}</b><BandBadge b={total.band} /><Meter v={total.avgTd} color={total.band?.color} /></div>
+            <div className="tile"><span>{t("dash.tile_avg_annual")}</span><b>{fmtPct(total.avgAnnual)}</b><Meter v={total.avgAnnual} color="#1f8a4c" /></div>
+            {bands.map((b) => <div key={b.id} className="tile"><span><i style={{ background: b.color }} />{b.name}</span><b>{total.bands[b.id] ?? 0}</b></div>)}
             <div className="tile"><span>{t("dash.col.flagged")}</span><b>{total.flagged}</b></div>
           </div>
           <p className="muted small">{t("dash.legend")} {bands.map((b) => <span key={b.id}><BandBadge b={b} /> ≥ {fmtPct(b.minPct)} </span>)}</p>
@@ -65,7 +69,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 const f = { ...base, [link]: s.id };
                 return (
                   <tr key={s.id}>
-                    <td><a href={"/gabaasa" + qs({ mode: link, ...f })}>{s.name}</a></td>
+                    <td><span className="namecell"><Ring v={s.avgTd} color={s.band?.color} /><a href={"/gabaasa" + qs({ mode: link, ...f })}>{s.name}</a></span></td>
                     <td className="n">{s.kpiCount}</td>
                     <td className="n">{s.reported} / {s.expected}</td>
                     <td><Bar v={s.avgTd} bands={bands} /> {fmtPct(s.avgTd)}</td>

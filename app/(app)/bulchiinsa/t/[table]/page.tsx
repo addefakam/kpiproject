@@ -17,7 +17,7 @@ export default async function TableList({ params }: { params: Promise<{ table: s
   for (const [f, ft] of meta.fields) if (ft.startsWith("ref:")) refs[f] = new Map(await refOptions(ft.slice(4)));
   return (
     <>
-      <PageHead title={t("tbl." + table)} sub={t("tblhelp." + table)}>
+      <PageHead over={t("over.admin")} title={t("tbl." + table)} sub={t("tblhelp." + table)}>
         <a className="btn" href="/bulchiinsa">← {t("nav.admin")}</a>
         <a className="btn primary" href={`/bulchiinsa/t/${table}/haaraa`}>{t("btn.new")}</a>
       </PageHead>

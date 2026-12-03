@@ -28,7 +28,7 @@ export default async function Quality({ searchParams }: { searchParams: Promise<
   const fix = (r: Row) => "/galtee" + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, location: r.locationId, sector: r.sectorId }) + `#k${r.kpiId}`;
   return (
     <>
-      <PageHead title={t("qc.title")} sub={await subtitle(sel, t)} />
+      <PageHead over={t("over.reports")} title={t("qc.title")} sub={await subtitle(sel, t)} />
       <form className="filters" method="get" key={JSON.stringify({ ...base, s: sel.sectorId, l: sel.locationId })}>
         <SelectF name="sector" label={t("flt.sector")} options={sel.sectors} current={sel.sectorId} blank={t("flt.all")} />
         <SelectF name="location" label={t("flt.location")} options={sel.locations} current={sel.locationId} blank={t("flt.all")} />

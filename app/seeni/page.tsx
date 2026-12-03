@@ -5,6 +5,7 @@ import prisma from "@/lib/prisma";
 import { getT } from "@/lib/i18n";
 import { setting } from "@/lib/settings";
 import Flash from "@/components/flash";
+import AuthHero from "@/components/authhero";
 import { loginAction } from "@/app/actions/auth";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -14,10 +15,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (!users) redirect("/qophii");
   const t = await getT();
   return (
-    <main>
-      <div className="login">
-        <h1>{await setting("app_title", "")}</h1>
-        <p className="muted">{await setting("org_name", "")}</p>
+    <div className="auth">
+      <AuthHero />
+      <div className="auth-card">
+        <h2>{t("auth.login")}</h2>
+        <p className="muted">{await setting("app_title", "")}</p>
         <Suspense fallback={null}><Flash /></Suspense>
         <form action={loginAction}>
           <input type="hidden" name="next" value={sp.next ?? ""} />
@@ -26,6 +28,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <button className="btn primary">{t("auth.login")}</button>
         </form>
       </div>
-    </main>
+    </div>
   );
 }

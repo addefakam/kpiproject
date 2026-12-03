@@ -28,7 +28,7 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
     </form>
   );
   if (!fy || !pt || !locId) {
-    return (<><PageHead title={t("entry.title")} sub={t("entry.help")} />{filtersForm}<div className="flash warning">{t("entry.no_setup")}</div></>);
+    return (<><PageHead over={t("over.data")} title={t("entry.title")} sub={t("entry.help")} />{filtersForm}<div className="flash warning">{t("entry.no_setup")}</div></>);
   }
   const groups = await load();
   const edit = new Map<string, boolean>();
@@ -40,7 +40,7 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
   let lastSector: string | null = null;
   return (
     <>
-      <PageHead title={t("entry.title")} sub={<>{t("entry.help")}{due ? <> <b>{t("entry.due", { date: dmy(due) })}</b></> : null}</>}>
+      <PageHead over={t("over.data")} title={t("entry.title")} sub={<>{t("entry.help")}{due ? <> <b>{t("entry.due", { date: dmy(due) })}</b></> : null}</>}>
         <a className="btn" href={"/xlsx/template" + qs({ fy: fy.id, pt: pt.id, pno, location: locId, sector: sectorId })}>{t("btn.template")}</a>
       </PageHead>
       {filtersForm}

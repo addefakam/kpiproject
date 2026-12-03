@@ -13,7 +13,7 @@ export default async function AdminIndex() {
   const [kpi, user, label, setting] = await Promise.all([prisma.kpi.count(), prisma.user.count(), prisma.label.count(), prisma.setting.count()]);
   return (
     <>
-      <PageHead title={t("adm.title")} sub={t("adm.help")} />
+      <PageHead over={t("over.admin")} title={t("adm.title")} sub={t("adm.help")} />
       <div className="grid3">
         <div className="card"><h3>{t("adm.grp_main")}</h3><ul className="links">
           <li><a href="/kpi">{t("tbl.kpi")}</a> <span className="muted">({kpi})</span></li>

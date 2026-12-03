@@ -10,7 +10,7 @@ export default async function Users() {
   rows.sort((a, b) => Number(b.active) - Number(a.active) || a.role.sort - b.role.sort || a.username.localeCompare(b.username));
   return (
     <>
-      <PageHead title={t("tbl.user")} sub={t("tblhelp.user")}>
+      <PageHead over={t("over.admin")} title={t("tbl.user")} sub={t("tblhelp.user")}>
         <a className="btn" href="/bulchiinsa">← {t("nav.admin")}</a>
         <a className="btn primary" href="/bulchiinsa/fayyadamtoota/haaraa">{t("btn.new")}</a>
       </PageHead>

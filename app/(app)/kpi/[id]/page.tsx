@@ -38,7 +38,7 @@ export default async function KpiDetail({ params, searchParams }: { params: Prom
   ];
   return (
     <>
-      <PageHead title={`${k.code} – ${k.name}`} sub={k.sector.name}>
+      <PageHead over={t("over.reports")} title={`${k.code} – ${k.name}`} sub={k.sector.name}>
         {can(u, "canAdmin") ? <a className="btn" href={`/bulchiinsa/kpi/${k.id}`}>{t("btn.edit")}</a> : null}
       </PageHead>
       <div className="card"><dl className="def">{dl.map(([a, b], i) => <Fragment key={i}><dt>{a}</dt><dd>{b}</dd></Fragment>)}</dl></div>

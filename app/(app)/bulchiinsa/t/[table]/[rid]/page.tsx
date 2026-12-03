@@ -22,7 +22,7 @@ export default async function TableEdit({ params, searchParams }: { params: Prom
   const f = (await searchParams).f ?? "";
   return (
     <>
-      <PageHead title={`${t("tbl." + table)} – ${id ? t("btn.edit") : t("btn.new")}`}>
+      <PageHead over={t("over.admin")} title={`${t("tbl." + table)} – ${id ? t("btn.edit") : t("btn.new")}`}>
         <a className="btn" href={`/bulchiinsa/t/${table}`}>← {t("btn.back")}</a>
       </PageHead>
       <form action={saveTableAction} className="card form" key={f}>

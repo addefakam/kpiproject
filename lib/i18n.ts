@@ -8,7 +8,7 @@ export type Labels = Record<string, string>;
 export const getLabels = cache(async (): Promise<Labels> => {
   try {
     const rows = await prisma.label.findMany();
-    if (rows.length) return Object.fromEntries(rows.map((r) => [r.key, r.text]));
+    if (rows.length) return { ...(labelsFile as Labels), ...Object.fromEntries(rows.map((r) => [r.key, r.text])) };
   } catch {
     /* kuusdeetaan hin qophoofne */
   }

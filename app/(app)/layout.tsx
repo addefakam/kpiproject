@@ -3,44 +3,57 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser, can } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
-import { setting } from "@/lib/settings";
+import { getSettings } from "@/lib/settings";
 import Nav from "@/components/nav";
 import Flash from "@/components/flash";
-import { logoutAction } from "@/app/actions/auth";
+import { Flag, Icon } from "@/components/icons";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const u = await getUser();
   if (!u) redirect("/seeni");
   const t = await getT();
-  const items: { href: string; label: string; match?: string }[] = [{ href: "/", label: t("nav.dashboard") }];
-  if (can(u, "canEnter")) items.push({ href: "/galtee", label: t("nav.entry") }, { href: "/karoora", label: t("nav.plans") });
-  if (can(u, "canApprove")) items.push({ href: "/mirkaneessa", label: t("nav.approve") });
-  items.push({ href: "/gabaasa", label: t("nav.report") }, { href: "/qulqullina", label: t("nav.quality") }, { href: "/kpi", label: t("nav.kpi") });
-  if (can(u, "canImport")) items.push({ href: "/galchii", label: t("nav.import") });
-  if (can(u, "canAdmin")) items.push({ href: "/bulchiinsa", label: t("nav.admin") });
-  items.push({ href: "/gargaarsa", label: t("nav.help") });
+  const s = await getSettings();
+  const items: { href: string; label: string; icon: string; match?: string }[] = [{ href: "/", label: t("nav.dashboard"), icon: "dashboard" }];
+  if (can(u, "canEnter")) items.push({ href: "/galtee", label: t("nav.entry"), icon: "entry" }, { href: "/karoora", label: t("nav.plans"), icon: "plan" });
+  if (can(u, "canApprove")) items.push({ href: "/mirkaneessa", label: t("nav.approve"), icon: "approve" });
+  items.push({ href: "/gabaasa", label: t("nav.report"), icon: "report" }, { href: "/qulqullina", label: t("nav.quality"), icon: "quality" }, { href: "/kpi", label: t("nav.kpi"), icon: "kpi" });
+  if (can(u, "canImport")) items.push({ href: "/galchii", label: t("nav.import"), icon: "import" });
+  if (can(u, "canAdmin")) items.push({ href: "/bulchiinsa", label: t("nav.admin"), icon: "admin" });
+  items.push({ href: "/gargaarsa", label: t("nav.help"), icon: "help" });
   return (
-    <>
-      <header className="top">
-        <div className="brand">
-          <Link href="/">{await setting("app_title", "")}</Link>
-          <small>{await setting("org_name", "")}</small>
-        </div>
-        <button className="menu-btn" type="button">☰</button>
+    <div className="shell">
+      <aside className="side">
+        <Link href="/" className="side-brand">
+          <Flag url={s.logo_url} w={52} />
+          <span><b>{s.app_title}</b><small>{s.org_name}</small></span>
+        </Link>
         <Nav items={items} />
-        <div className="who">
-          <b>{u.fullName || u.username}</b>
-          <small>{u.role.name}{u.sector ? ` · ${u.sector.name}` : ""}{u.location ? ` · ${u.location.name}` : ""}</small>
-          <Link href="/jecha-icciitii">{t("nav.password")}</Link> ·{" "}
-          <form action={logoutAction} style={{ display: "inline" }}>
-            <button type="submit" className="linkbtn">{t("nav.logout")}</button>
-          </form>
+        <div className="side-foot">
+          <div className="live"><i />{t("side.db_live")}</div>
+          <button type="button" className="collapse" data-collapse="" title={t("side.collapse")}>
+            <Icon name="chevron" size={18} /><span className="lbl">{t("side.collapse")}</span>
+          </button>
         </div>
-      </header>
-      <main>
-        <Suspense fallback={null}><Flash /></Suspense>
-        {children}
-      </main>
-    </>
+      </aside>
+      <div className="content">
+        <header className="banner">
+          <button type="button" className="menu-btn" aria-label="menu"><Icon name="menu" /></button>
+          <Flag url={s.logo_url} w={96} />
+          <div className="banner-main">
+            {s.banner_top ? <div className="banner-top">{s.banner_top}</div> : null}
+            <div className="banner-title">{s.org_name}</div>
+            {s.org_subtitle ? <div className="banner-sub">{s.org_subtitle}</div> : null}
+          </div>
+          <div className="banner-right">
+            <b>{s.app_title}</b>
+            {s.banner_right ? <small>{s.banner_right}</small> : null}
+          </div>
+        </header>
+        <main>
+          <Suspense fallback={null}><Flash /></Suspense>
+          {children}
+        </main>
+      </div>
+    </div>
   );
 }
