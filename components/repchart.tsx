@@ -1,42 +1,74 @@
-// Chaartii gabaasaa: sarara (bar) tokkoon tokkoon KPI/aanaaf, halluun 'Haala' (band) kuusdeeta irraa dhufa.
+// Chaartii gabaasaa (column, gara olii): halluun 'Haala' (band) kuusdeeta irraa dhufa.
+// Column tokko tuquun (click/Enter) odeeffannoo bal'aa isaa chaartii jalatti bana.
+import type { ReactNode } from "react";
 import type { Band } from "@/lib/calc";
 import { fmtPct } from "@/lib/format";
 
-export type BarItem = { key: string | number; label: string; sub?: string; value: number | null; band: Band | null; href?: string; tip: [string, string][] };
+export type BarItem = {
+  key: string | number; label: string; short: string; sub?: string; value: number | null; band: Band | null;
+  tip: [string, string][]; detail: ReactNode;
+};
 
-export function RepChart({ title, items, bands, max, target, noData, targetLabel }: {
-  title: string; items: BarItem[]; bands: Band[]; max: number; target: number; noData: string; targetLabel: string;
+export function RepChart({ id, title, items, bands, max, target, noData, targetLabel, hint, closeLabel }: {
+  id: string; title: string; items: BarItem[]; bands: Band[]; max: number; target: number; noData: string; targetLabel: string; hint: string; closeLabel: string;
 }) {
   const top = Math.max(max, target * 1.05);
-  const w = (v: number | null) => (v === null ? 0 : Math.max(0, Math.min(v, top)) / top) * 100;
+  const h = (v: number | null) => (v === null ? 0 : (Math.max(0, Math.min(v, top)) / top) * 100);
+  const step = top > 2 ? 0.5 : 0.25;
+  const ticks: number[] = [];
+  for (let v = 0; v <= top + 1e-9; v += step) ticks.push(Math.round(v * 100) / 100);
   return (
-    <section className="chart card">
+    <section className="chart card" data-chart={id}>
       <div className="chart-head">
-        <h3>{title}</h3>
+        <div>
+          <h3>{title}</h3>
+          <p className="muted small noprint">{hint}</p>
+        </div>
         <ul className="legend">
           {bands.map((b) => <li key={b.id}><i style={{ background: b.color }} />{b.name} <span className="muted">≥ {fmtPct(b.minPct)}</span></li>)}
           <li><i className="tline" />{targetLabel} {fmtPct(target)}</li>
         </ul>
       </div>
-      <div className="hbars" role="list" style={{ ["--target" as string]: w(target) + "%" }}>
-        {items.map((it) => {
-          const label = it.href ? <a href={it.href}>{it.label}</a> : it.label;
-          return (
-            <div className="hbar" role="listitem" key={it.key} tabIndex={0}>
-              <div className="hb-label">{label}{it.sub ? <small>{it.sub}</small> : null}</div>
-              <div className="hb-track">
-                {it.value === null ? <span className="hb-none">{noData}</span> : (
-                  <span className={"hb-fill" + (it.value > top ? " over" : "")} style={{ width: w(it.value) + "%", background: it.band?.color ?? "#9aa3ad" }} />
-                )}
-              </div>
-              <div className="hb-val">{it.value === null ? "–" : fmtPct(it.value)}</div>
-              <div className="hb-tip" role="tooltip">
-                <b>{it.label}</b>
-                {it.tip.map(([k, v]) => <div key={k}><span>{k}</span><span>{v}</span></div>)}
-              </div>
+      <div className="vchart">
+        <div className="vaxis" aria-hidden="true">
+          {ticks.map((v) => <span key={v} style={{ bottom: h(v) + "%" }}>{Math.round(v * 100)}%</span>)}
+        </div>
+        <div className="vscroll">
+          <div className="vplot" style={{ ["--n" as string]: items.length }}>
+            <div className="varea">
+              {ticks.map((v) => <i key={v} className="vgrid" style={{ bottom: h(v) + "%" }} />)}
+              <i className="vtarget" style={{ bottom: h(target) + "%" }} />
+              {items.map((it) => (
+                <button type="button" className="vcol" key={it.key} data-detail={`${id}-${it.key}`} aria-expanded="false" aria-label={`${it.label}: ${it.value === null ? noData : fmtPct(it.value)}`}>
+                  {it.value === null ? <span className="vnone" /> : (
+                    <span className={"vbar" + (it.value > top ? " over" : "")} style={{ height: h(it.value) + "%", background: it.band?.color ?? "#9aa3ad" }} />
+                  )}
+                  <span className="vval" style={{ bottom: `calc(${h(it.value)}% + 3px)` }}>{it.value === null ? "–" : fmtPct(it.value)}</span>
+                  <span className="vlab" title={it.label}>{it.short}</span>
+                  <span className="hb-tip" role="tooltip">
+                    <b>{it.label}</b>
+                    {it.sub ? <em>{it.sub}</em> : null}
+                    {it.tip.map(([k, v]) => <span className="row" key={k}><span>{k}</span><span>{v}</span></span>)}
+                  </span>
+                </button>
+              ))}
             </div>
-          );
-        })}
+          </div>
+        </div>
+      </div>
+      <div className="vdetails">
+        {items.map((it) => (
+          <div className="vdetail" id={`${id}-${it.key}`} key={it.key} hidden>
+            <div className="vdetail-head">
+              <div>
+                <h4>{it.label}</h4>
+                {it.sub ? <span className="muted small">{it.sub}</span> : null}
+              </div>
+              <button type="button" className="btn" data-detail-close="">{closeLabel}</button>
+            </div>
+            {it.detail}
+          </div>
+        ))}
       </div>
     </section>
   );

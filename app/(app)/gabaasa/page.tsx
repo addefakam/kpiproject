@@ -54,12 +54,52 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   const target = await settingNum("report_chart_target", 1);
   const cmax = await settingNum("report_chart_max", 1.5);
   const kpiHref = (id: number) => `/kpi/${id}` + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status });
+  const stat = (k: string, v: React.ReactNode) => <div key={k}><span>{k}</span><b>{v}</b></div>;
   const kpiBars: BarItem[] = groups.map((g) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const src: any = mode === "sector" ? g.total : g.rows[0];
     const v: number | null = src ? src[measure] ?? null : null;
+    const r0 = g.rows[0];
+    const detail = (
+      <>
+        <div className="vstats">
+          {stat(t("col.annual_plan"), fmtNum(src?.annualPlan ?? null) || "–")}
+          {stat(t("col.plan_td"), fmtNum(src?.planTd ?? null) || "–")}
+          {stat(t("col.actual"), fmtNum(src?.actual ?? null) || "–")}
+          {g.genderSplit ? stat(`${t("col.male")} / ${t("col.female")}`, `${fmtNum(src?.male ?? null) || "–"} / ${fmtNum(src?.female ?? null) || "–"}`) : null}
+          {stat(t("col.pct_td"), <>{fmtPct(src?.pctTd ?? null) || "–"} <BandBadge b={bandFor(bands, src?.pctTd ?? null)} /></>)}
+          {stat(t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null) || "–")}
+          {mode === "sector" && src ? stat(t("rep.tip_reported"), `${src.reported}/${src.expected}`) : null}
+          {mode === "location" && r0 ? stat(t("col.rank"), r0.rank ?? "–") : null}
+          {mode === "location" && r0 ? stat(t("col.status"), <StatusBadge s={r0.status} t={t} />) : null}
+        </div>
+        {mode === "sector" ? (
+          <div className="tblwrap"><table className="tbl">
+            <thead><tr><th>{t("col.location")}</th><th>{t("col.plan_td")}</th><th>{t("col.actual")}</th><th>{t("col.pct_td")}</th><th>{t("col.rank")}</th><th>{t("col.band")}</th><th>{t("col.flags")}</th><th>{t("col.status")}</th></tr></thead>
+            <tbody>
+              {[...g.rows].sort((x, y) => (x.rank ?? 1e9) - (y.rank ?? 1e9)).map((r) => (
+                <tr key={r.locationId} className={r.reported ? "" : "missing"}>
+                  <td>{r.locationName}</td><td className="n">{fmtNum(r.planTd)}</td><td className="n"><b>{fmtNum(r.actual)}</b></td>
+                  <td className="n">{fmtPct(r.pctTd)}</td><td className="n">{r.rank ?? ""}</td><td><BandBadge b={r.band} /></td>
+                  <td><Flags codes={r.flags} /></td><td><StatusBadge s={r.status} t={t} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        ) : r0 ? (
+          <>
+            {r0.flags.length ? <p className="small">{t("col.flags")}: <Flags codes={r0.flags} /></p> : null}
+            {r0.comment ? <p className="small">{t("col.comment")}: {r0.comment}</p> : null}
+          </>
+        ) : null}
+        <div className="links">
+          <a className="btn" href={kpiHref(g.kpiId)}>{t("rep.detail_kpi_page")}</a>
+          <a className="btn" href="#" data-show-row={`tr[data-k="${g.kpiId}"]`}>{t("rep.show_in_table")}</a>
+        </div>
+      </>
+    );
     return {
-      key: g.kpiId, label: `${g.code} · ${g.kpiName}`, sub: mode === "location" ? g.sectorName : g.unit ?? undefined, value: v, band: bandFor(bands, v), href: kpiHref(g.kpiId),
+      key: g.kpiId, label: `${g.code} · ${g.kpiName}`, short: g.code, sub: mode === "location" ? g.sectorName : g.unit ?? undefined, value: v, band: bandFor(bands, v), detail,
       tip: [[t("col.plan_td"), fmtNum(src?.planTd ?? null)], [t("col.actual"), fmtNum(src?.actual ?? null)], [t("col.pct_td"), fmtPct(src?.pctTd ?? null)], [t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null)],
         ...(mode === "sector" && src ? [[t("rep.tip_reported"), `${src.reported}/${src.expected}`] as [string, string]] : [])],
     };
@@ -67,7 +107,35 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   const locBars: BarItem[] = mode === "sector" && groups.length
     ? summarize(allRows(groups), bands, (r) => [r.locationId, r.locationName, r.lsort]).map((s) => {
         const v = measure === "pctAnnual" ? s.avgAnnual : s.avgTd;
-        return { key: s.id, label: s.name, value: v, band: bandFor(bands, v),
+        const detail = (
+          <>
+            <div className="vstats">
+              {stat(t("dash.col.avg_td"), <>{fmtPct(s.avgTd) || "–"} <BandBadge b={s.band} /></>)}
+              {stat(t("dash.col.avg_annual"), fmtPct(s.avgAnnual) || "–")}
+              {stat(t("rep.tip_reported"), `${s.reported}/${s.expected}`)}
+              {stat(t("dash.col.flagged"), s.flagged)}
+            </div>
+            <div className="tblwrap"><table className="tbl">
+              <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.plan_td")}</th><th>{t("col.actual")}</th><th>{t("col.pct_td")}</th><th>{t("col.rank")}</th><th>{t("col.band")}</th><th>{t("col.status")}</th></tr></thead>
+              <tbody>
+                {groups.map((g) => {
+                  const r = g.rows.find((x) => x.locationId === s.id);
+                  return r ? (
+                    <tr key={g.kpiId} className={r.reported ? "" : "missing"}>
+                      <td><a href={kpiHref(g.kpiId)}>{g.code}</a></td><td>{g.kpiName}</td><td className="n">{fmtNum(r.planTd)}</td><td className="n"><b>{fmtNum(r.actual)}</b></td>
+                      <td className="n">{fmtPct(r.pctTd)}</td><td className="n">{r.rank ?? ""}</td><td><BandBadge b={r.band} /></td><td><StatusBadge s={r.status} t={t} /></td>
+                    </tr>
+                  ) : null;
+                })}
+              </tbody>
+            </table></div>
+            <div className="links">
+              <a className="btn" href={"/gabaasa" + qs({ mode: "location", location: s.id, sector: sel.sectorId, fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status })}>{t("rep.detail_location_page")}</a>
+              <a className="btn" href="#" data-show-row={`tr[data-l="${s.id}"]`}>{t("rep.show_in_table")}</a>
+            </div>
+          </>
+        );
+        return { key: s.id, label: s.name, short: s.name, value: v, band: bandFor(bands, v), detail,
           tip: [[t("dash.col.avg_td"), fmtPct(s.avgTd)], [t("dash.col.avg_annual"), fmtPct(s.avgAnnual)], [t("rep.tip_reported"), `${s.reported}/${s.expected}`], [t("dash.col.flagged"), String(s.flagged)]] as [string, string][] };
       }).sort((a, b) => (b.value ?? -1) - (a.value ?? -1))
     : [];
@@ -104,8 +172,8 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
       ) : null}
       {!groups.length ? <div className="card">{t("rep.empty")}</div> : (
         <>
-          <RepChart title={`${t("rep.chart_kpi")} · ${mLabel}`} items={kpiBars} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} />
-          {locBars.length > 1 ? <RepChart title={`${t("rep.chart_location")} · ${mLabel}`} items={locBars} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} /> : null}
+          <RepChart id="ck" title={`${t("rep.chart_kpi")} · ${mLabel}`} items={kpiBars} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />
+          {locBars.length > 1 ? <RepChart id="cl" title={`${t("rep.chart_location")} · ${mLabel}`} items={locBars} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} /> : null}
         </>
       )}
       <details className="repdetail" open={detailsOpen}>
@@ -149,7 +217,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
               <Fragment key={g.kpiId}>
                 {head}
                 {g.rows.map((r, i) => (
-                  <tr key={r.locationId} className={`${i === 0 ? "first" : ""} ${r.reported ? "" : "missing"}`}>
+                  <tr key={r.locationId} data-k={g.kpiId} data-l={r.locationId} className={`${i === 0 ? "first" : ""} ${r.reported ? "" : "missing"}`}>
                     {i === 0 ? (
                       <>
                         <td rowSpan={span} className="n">{gi + 1}</td>
