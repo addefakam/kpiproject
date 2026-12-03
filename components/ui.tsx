@@ -41,11 +41,11 @@ export function PeriodFilter({ sel, t, showStatus = true, showPeriod = true, sta
   );
 }
 
-export function SelectF({ name, label, options, current, blank }: { name: string; label: string; options: Opt[]; current: number | null | undefined; blank?: string | null }) {
+export function SelectF({ name, label, options, current, blank, blankValue = "" }: { name: string; label: string; options: Opt[]; current: number | string | null | undefined; blank?: string | null; blankValue?: string }) {
   return (
     <label>{label}
-      <select name={name} className="autosubmit" defaultValue={current ?? ""}>
-        {blank ? <option value="">{blank}</option> : null}
+      <select name={name} className="autosubmit" defaultValue={current ?? blankValue}>
+        {blank ? <option value={blankValue}>{blank}</option> : null}
         {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
       </select>
     </label>

@@ -67,8 +67,9 @@ export async function reportWorkbook(groups: Group[], ttl: string, sub: string, 
   const NUMK: Record<string, string> = { annual_plan: "annualPlan", plan_td: "planTd", actual: "actual", male: "male", female: "female", pct_td: "pctTd", pct_annual: "pctAnnual" };
   const firstData = cols.findIndex((k) => !["code", "kpi", "unit"].includes(k));
   let r = 5, last: string | null = null;
+  const multiSector = new Set(groups.map((g) => g.sectorId)).size > 1;
   groups.forEach((g, gi) => {
-    if (mode === "location" && g.sectorName !== last) {
+    if ((mode === "location" || multiSector) && g.sectorName !== last) {
       put(ws, r, 1, g.sectorName, { bold: true, fill: TOTAL_FILL });
       if (headers.length > 1) ws.mergeCells(r, 1, r, headers.length);
       last = g.sectorName; r++;
