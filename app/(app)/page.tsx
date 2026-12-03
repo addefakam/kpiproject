@@ -34,6 +34,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <>
       <PageHead over={t("over.monitor")} title={t("dash.title")} sub={sub}>
         <a className="btn" href={"/xlsx/dashboard" + qs(base)}>{t("btn.excel")}</a>
+        <a className="btn" href={"/pptx" + qs(base)}>{t("btn.ppt")}</a>
         <button className="btn" type="button" data-print="">{t("btn.print")}</button>
       </PageHead>
       <form className="filters" method="get" key={JSON.stringify(base)}>

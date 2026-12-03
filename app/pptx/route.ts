@@ -1,0 +1,38 @@
+// PowerPoint gabaasaa buusuu: daataa yeroo filatame irraa ofumaan qophaa'a (server irratti, diskii malee).
+import { requireUser } from "@/lib/auth";
+import { getT } from "@/lib/i18n";
+import { activeRules, allRows, getBands, summarize } from "@/lib/calc";
+import { filters, subtitle, computeF } from "@/lib/view";
+import { getSettings } from "@/lib/settings";
+import { audit } from "@/lib/audit";
+import type { SP } from "@/lib/period";
+import { buildDeck } from "@/lib/pptx";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+export async function GET(req: Request) {
+  const u = await requireUser();
+  const t = await getT();
+  const sp: SP = Object.fromEntries(new URL(req.url).searchParams);
+  const sel = await filters(sp, u, t);
+  const [groups, bands, rules, s] = await Promise.all([computeF(sel), getBands(), activeRules(), getSettings()]);
+  const rows = allRows(groups);
+  // maqaa dhaabbataa irraa kan hafe: bara, yeroo, haala daataa
+  const period = (await subtitle(sel, t)).split(" | ").filter((x) => x !== (s.org_name ?? "")).join(" · ");
+  const buf = await buildDeck({
+    t, s, period, groups, rows, bands, rules, generatedAt: new Date(),
+    bySector: summarize(rows, bands, (r) => [r.sectorId, r.sectorName, r.ssort]),
+    byLocation: summarize(rows, bands, (r) => [r.locationId, r.locationName, r.lsort]),
+    total: summarize(rows, bands, () => [0, "", 0])[0] ?? null,
+  });
+  await audit("ppt_export", u.id, "report", null, period).catch(() => undefined);
+  const name = `${t("ppt.file")} ${sel.fy?.label ?? ""} ${sel.pt?.name ?? ""} ${sel.pno}.pptx`.replace(/\s+/g, " ");
+  return new Response(new Uint8Array(buf), {
+    headers: {
+      "Content-Type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "Content-Disposition": `attachment; filename="${name.replace(/[^\w\- .]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+      "Cache-Control": "no-store",
+    },
+  });
+}
