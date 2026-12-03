@@ -2,7 +2,9 @@ import { Fragment } from "react";
 import type React from "react";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
-import { allRows, getBands, summarize } from "@/lib/calc";
+import { allRows, bandFor, getBands, summarize } from "@/lib/calc";
+import { setting, settingNum } from "@/lib/settings";
+import { RepChart, type BarItem } from "@/components/repchart";
 import { reportData } from "@/lib/reports";
 import { qs } from "@/lib/view";
 import { fmtNum, fmtPct } from "@/lib/format";
@@ -46,6 +48,30 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
       default: return <td key={k} />;
     }
   };
+  // Chaartii: qindaa'ina irraa (safartuu, sarara karooraa, gatii olaanaa)
+  const measure = (await setting("report_chart_measure", "pct_td")) === "pct_annual" ? "pctAnnual" : "pctTd";
+  const mLabel = t(measure === "pctAnnual" ? "col.pct_annual" : "col.pct_td");
+  const target = await settingNum("report_chart_target", 1);
+  const cmax = await settingNum("report_chart_max", 1.5);
+  const kpiHref = (id: number) => `/kpi/${id}` + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status });
+  const kpiBars: BarItem[] = groups.map((g) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const src: any = mode === "sector" ? g.total : g.rows[0];
+    const v: number | null = src ? src[measure] ?? null : null;
+    return {
+      key: g.kpiId, label: `${g.code} · ${g.kpiName}`, sub: mode === "location" ? g.sectorName : g.unit ?? undefined, value: v, band: bandFor(bands, v), href: kpiHref(g.kpiId),
+      tip: [[t("col.plan_td"), fmtNum(src?.planTd ?? null)], [t("col.actual"), fmtNum(src?.actual ?? null)], [t("col.pct_td"), fmtPct(src?.pctTd ?? null)], [t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null)],
+        ...(mode === "sector" && src ? [[t("rep.tip_reported"), `${src.reported}/${src.expected}`] as [string, string]] : [])],
+    };
+  });
+  const locBars: BarItem[] = mode === "sector" && groups.length
+    ? summarize(allRows(groups), bands, (r) => [r.locationId, r.locationName, r.lsort]).map((s) => {
+        const v = measure === "pctAnnual" ? s.avgAnnual : s.avgTd;
+        return { key: s.id, label: s.name, value: v, band: bandFor(bands, v),
+          tip: [[t("dash.col.avg_td"), fmtPct(s.avgTd)], [t("dash.col.avg_annual"), fmtPct(s.avgAnnual)], [t("rep.tip_reported"), `${s.reported}/${s.expected}`], [t("dash.col.flagged"), String(s.flagged)]] as [string, string][] };
+      }).sort((a, b) => (b.value ?? -1) - (a.value ?? -1))
+    : [];
+  const detailsOpen = (await setting("report_details_open", "0")) === "1" || !!sp.colset || !!sp.colreset;
   let lastSector: string | null = null;
   return (
     <>
@@ -69,6 +95,22 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
         )}
         <PeriodFilter sel={sel} t={t} status={sel.status} statusOpts={sel.statusOpts} />
       </form>
+      {summary ? (
+        <p className="summary">
+          {t("rep.summary", { reported: summary.reported, expected: summary.expected })} · {t("dash.col.avg_td")}: <b>{fmtPct(summary.avgTd)}</b> <BandBadge b={summary.band} /> ·{" "}
+          {bands.map((b) => <span key={b.id}>{b.name}: <b>{summary.bands[b.id] ?? 0}</b> · </span>)}
+          {t("dash.col.flagged")}: <b>{summary.flagged}</b>
+        </p>
+      ) : null}
+      {!groups.length ? <div className="card">{t("rep.empty")}</div> : (
+        <>
+          <RepChart title={`${t("rep.chart_kpi")} · ${mLabel}`} items={kpiBars} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} />
+          {locBars.length > 1 ? <RepChart title={`${t("rep.chart_location")} · ${mLabel}`} items={locBars} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} /> : null}
+        </>
+      )}
+      <details className="repdetail" open={detailsOpen}>
+        <summary>{t("rep.details")} <span className="muted small">· {t("rep.details_hint")}</span></summary>
+        <div className="inner">
       <details className="colpick noprint">
         <summary>{t("rep.cols")} <span className="muted small">({cols.length}/{all.length}{custom ? " · " + t("rep.cols_custom") : ""})</span></summary>
         <form method="get" data-colpick={colCookie(u.id)}>
@@ -88,14 +130,6 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
           </div>
         </form>
       </details>
-      {summary ? (
-        <p className="summary">
-          {t("rep.summary", { reported: summary.reported, expected: summary.expected })} · {t("dash.col.avg_td")}: <b>{fmtPct(summary.avgTd)}</b> <BandBadge b={summary.band} /> ·{" "}
-          {bands.map((b) => <span key={b.id}>{b.name}: <b>{summary.bands[b.id] ?? 0}</b> · </span>)}
-          {t("dash.col.flagged")}: <b>{summary.flagged}</b>
-        </p>
-      ) : null}
-      {!groups.length ? <div className="card">{t("rep.empty")}</div> : null}
       <div className="tblwrap"><table className="tbl report">
         <thead><tr>
           <th>{t("col.no")}</th>
@@ -136,6 +170,8 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
           })}
         </tbody>
       </table></div>
+        </div>
+      </details>
       <p className="muted small">{t("rep.footnote")}</p>
     </>
   );
