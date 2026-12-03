@@ -48,7 +48,34 @@ export default function Enhance() {
     };
     const onClick = (e: MouseEvent) => {
       if ((e.target as HTMLElement).closest?.(".side-nav a")) document.body.classList.remove("nav-open");
-      const el = (e.target as HTMLElement).closest?.("[data-confirm],[data-checkall],[data-print],[data-collapse],.menu-btn") as HTMLElement | null;
+      const tgt = e.target as HTMLElement;
+      // Chaartii gabaasaa: column tuquun odeeffannoo bal'aa banuu/cufuu
+      const col = tgt.closest?.("[data-detail]") as HTMLElement | null;
+      const close = tgt.closest?.("[data-detail-close]") as HTMLElement | null;
+      const showRow = tgt.closest?.("[data-show-row]") as HTMLElement | null;
+      if (col || close) {
+        const chart = (col ?? close)!.closest("[data-chart]");
+        const id = col?.dataset.detail;
+        const panel = id ? document.getElementById(id) : null;
+        const wasOpen = !!panel && !panel.hidden;
+        chart?.querySelectorAll<HTMLElement>(".vdetail").forEach((d) => (d.hidden = true));
+        chart?.querySelectorAll<HTMLElement>(".vcol").forEach((c) => { c.classList.remove("active"); c.setAttribute("aria-expanded", "false"); });
+        if (col && panel && !wasOpen) {
+          panel.hidden = false; col.classList.add("active"); col.setAttribute("aria-expanded", "true");
+          panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        return;
+      }
+      if (showRow) {
+        e.preventDefault();
+        const det = document.querySelector<HTMLDetailsElement>("details.repdetail");
+        if (det) det.open = true;
+        const rows = document.querySelectorAll<HTMLElement>(showRow.dataset.showRow!);
+        rows.forEach((r) => { r.classList.add("hl"); setTimeout(() => r.classList.remove("hl"), 2500); });
+        rows[0]?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      const el = tgt.closest?.("[data-confirm],[data-checkall],[data-print],[data-collapse],.menu-btn") as HTMLElement | null;
       if (!el) return;
       if (el.dataset.confirm && !window.confirm(el.dataset.confirm)) { e.preventDefault(); e.stopPropagation(); return; }
       if (el.dataset.checkall !== undefined) document.querySelectorAll<HTMLInputElement>(el.dataset.checkall || ".pick").forEach((c) => (c.checked = (el as HTMLInputElement).checked));
@@ -73,6 +100,16 @@ export default function Enhance() {
       }
     };
     const onBefore = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } };
+    const onOver = (e: Event) => {
+      const c = (e.target as HTMLElement).closest?.(".vcol") as HTMLElement | null;
+      const tip = c?.querySelector<HTMLElement>(".hb-tip");
+      if (!c || !tip) return;
+      const r = c.getBoundingClientRect();
+      tip.style.left = Math.min(Math.max(r.left + r.width / 2, 130), window.innerWidth - 130) + "px";
+      tip.style.top = Math.max(r.top + 20, 8) + "px";
+    };
+    document.addEventListener("mouseover", onOver);
+    document.addEventListener("focusin", onOver);
     const onPrint = () => document.querySelectorAll<HTMLDetailsElement>("details.repdetail").forEach((d) => (d.open = true));
     window.addEventListener("beforeprint", onPrint);
     document.addEventListener("change", onChange);
@@ -87,6 +124,8 @@ export default function Enhance() {
       document.removeEventListener("submit", onSubmit, true);
       window.removeEventListener("beforeunload", onBefore);
       window.removeEventListener("beforeprint", onPrint);
+      document.removeEventListener("mouseover", onOver);
+      document.removeEventListener("focusin", onOver);
     };
   }, []);
   return null;
