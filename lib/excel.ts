@@ -51,41 +51,59 @@ const widths = (ws: ExcelJS.Worksheet, w: number[]) => w.forEach((x, i) => (ws.g
 const bandFill = (b: Band | null | undefined) => (b ? fill(b.color) : null);
 const save = async (wb: ExcelJS.Workbook) => Buffer.from(await wb.xlsx.writeBuffer());
 
-export async function reportWorkbook(groups: Group[], ttl: string, sub: string, mode: "sector" | "location", t: TFn) {
+const REPORT_XL: Record<string, { w: number; fmt?: string }> = {
+  code: { w: 8 }, kpi: { w: 42 }, unit: { w: 12 }, location: { w: 18 }, annual_plan: { w: 14, fmt: NUM }, plan_td: { w: 14, fmt: NUM },
+  actual: { w: 14, fmt: NUM }, male: { w: 10, fmt: NUM }, female: { w: 10, fmt: NUM }, pct_td: { w: 11, fmt: PCT }, pct_annual: { w: 11, fmt: PCT },
+  rank: { w: 9 }, band: { w: 12 }, flags: { w: 12 }, status: { w: 14 }, comment: { w: 30 },
+};
+
+/** Gabaasa Excel: kolomiiwwan `cols` (tartiiba isaaniin) qofa baasa. */
+export async function reportWorkbook(groups: Group[], ttl: string, sub: string, mode: "sector" | "location", t: TFn, cols: string[]) {
   const { wb, ws } = newSheet(t, "xl.sheet_report");
-  const headers = [t("col.no"), t("col.code"), t("col.kpi"), t("col.unit"), ...(mode === "sector" ? [t("col.location")] : []),
-    t("col.annual_plan"), t("col.plan_td"), t("col.actual"), t("col.male"), t("col.female"), t("col.pct_td"), t("col.pct_annual"),
-    t("col.rank"), t("col.band"), t("col.flags"), t("col.comment")];
+  cols = cols.filter((k) => REPORT_XL[k] && (mode === "sector" || k !== "location"));
+  const headers = [t("col.no"), ...cols.map((k) => t("col." + k))];
   title(ws, ttl, sub, headers.length);
   head(ws, 4, headers);
+  const NUMK: Record<string, string> = { annual_plan: "annualPlan", plan_td: "planTd", actual: "actual", male: "male", female: "female", pct_td: "pctTd", pct_annual: "pctAnnual" };
+  const firstData = cols.findIndex((k) => !["code", "kpi", "unit"].includes(k));
   let r = 5, last: string | null = null;
   groups.forEach((g, gi) => {
     if (mode === "location" && g.sectorName !== last) {
       put(ws, r, 1, g.sectorName, { bold: true, fill: TOTAL_FILL });
-      ws.mergeCells(r, 1, r, headers.length);
+      if (headers.length > 1) ws.mergeCells(r, 1, r, headers.length);
       last = g.sectorName; r++;
     }
     const items: [Partial<Row> & Record<string, any>, boolean][] = g.rows.map((x) => [x, false]);
     if (mode === "sector" && g.total) items.push([g.total as any, true]);
     items.forEach(([row, isTotal], j) => {
       const f = isTotal ? TOTAL_FILL : null;
-      let c = 1;
-      put(ws, r, c++, j === 0 ? gi + 1 : null, { fill: f });
-      put(ws, r, c++, g.code, { fill: f });
-      put(ws, r, c++, j === 0 ? g.kpiName : null, { fill: f });
-      put(ws, r, c++, j === 0 ? g.unit : null, { fill: f });
-      if (mode === "sector") put(ws, r, c++, isTotal ? t("rep.total") : row.locationName, { fill: f, bold: isTotal });
-      for (const k of ["annualPlan", "planTd", "actual", "male", "female"]) put(ws, r, c++, row[k] ?? null, { fmt: NUM, fill: f, bold: isTotal });
-      put(ws, r, c++, row.pctTd ?? null, { fmt: PCT, fill: f, bold: isTotal });
-      put(ws, r, c++, row.pctAnnual ?? null, { fmt: PCT, fill: f });
-      put(ws, r, c++, isTotal ? null : row.rank ?? null, { fill: f });
-      put(ws, r, c++, row.band?.name ?? null, { fill: bandFill(row.band) ?? f });
-      put(ws, r, c++, isTotal ? null : (row.flags ?? []).join(", "), { fill: f });
-      put(ws, r, c++, isTotal ? null : row.comment ?? null, { fill: f });
+      put(ws, r, 1, j === 0 ? gi + 1 : null, { fill: f });
+      let totalLabelDone = false;
+      cols.forEach((k, ci) => {
+        const c = ci + 2;
+        const o = { fill: f, bold: isTotal, fmt: REPORT_XL[k].fmt };
+        let v: unknown = null;
+        if (k === "code") v = g.code;
+        else if (k === "kpi") v = j === 0 ? g.kpiName : null;
+        else if (k === "unit") v = j === 0 ? g.unit : null;
+        else if (k === "location") { v = isTotal ? t("rep.total") : row.locationName; if (isTotal) totalLabelDone = true; }
+        else if (NUMK[k]) v = row[NUMK[k]] ?? null;
+        else if (k === "rank") v = isTotal ? null : row.rank ?? null;
+        else if (k === "band") { put(ws, r, c, row.band?.name ?? null, { fill: bandFill(row.band) ?? f }); return; }
+        else if (k === "flags") v = isTotal ? null : (row.flags ?? []).join(", ");
+        else if (k === "status") v = isTotal ? null : row.status ? t("status." + row.status) : null;
+        else if (k === "comment") v = isTotal ? null : row.comment ?? null;
+        put(ws, r, c, v, o);
+      });
+      // Kolomiin aanaa yoo hin mul'anne, maqaa 'Ida'ama' kolomii KPI irratti barreessi
+      if (isTotal && !totalLabelDone) {
+        const ki = cols.indexOf("kpi");
+        if (ki >= 0 && (firstData < 0 || ki < firstData)) put(ws, r, ki + 2, t("rep.total"), { fill: f, bold: true });
+      }
       r++;
     });
   });
-  widths(ws, [5, 8, 42, 12, ...(mode === "sector" ? [18] : []), 14, 14, 14, 10, 10, 11, 11, 9, 12, 12, 30]);
+  widths(ws, [5, ...cols.map((k) => REPORT_XL[k].w)]);
   ws.views = [{ state: "frozen", ySplit: 4 }];
   return save(wb);
 }

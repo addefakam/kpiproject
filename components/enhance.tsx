@@ -59,7 +59,19 @@ export default function Enhance() {
         try { localStorage.setItem("kpi.side", c ? "1" : "0"); } catch { /* */ }
       }
     };
-    const onSubmit = () => { dirty = false; };
+    const onSubmit = (e: SubmitEvent) => {
+      dirty = false;
+      const f = e.target as HTMLFormElement;
+      const name = f?.dataset?.colpick;
+      if (!name) return;
+      const reset = (e.submitter as HTMLButtonElement | null)?.name === "colreset";
+      const year = 60 * 60 * 24 * 365;
+      if (reset) document.cookie = `${name}=; path=/; max-age=0; samesite=lax`;
+      else {
+        const v = Array.from(new Set(Array.from(f.querySelectorAll<HTMLInputElement>("input[name=c]")).filter((i) => i.type === "hidden" || i.checked).map((i) => i.value))).join(",");
+        document.cookie = `${name}=${encodeURIComponent(v)}; path=/; max-age=${year}; samesite=lax`;
+      }
+    };
     const onBefore = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } };
     document.addEventListener("change", onChange);
     document.addEventListener("input", onInput);

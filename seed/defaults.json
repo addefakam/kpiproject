@@ -19,6 +19,12 @@
       "description": "all = hunda; submitted = ergame fi mirkanaa'e; approved = mirkanaa'e qofa"
     },
     {
+      "key": "report_columns",
+      "value": "code,kpi,unit,location,annual_plan,plan_td,actual,male,female,pct_td,pct_annual,rank,band,flags,status",
+      "label": "Kolomiiwwan gabaasaa (durtii)",
+      "description": "Kolomiiwwan gabaasa irratti durtiin mul'atan (',' n): code, kpi, unit, location, annual_plan, plan_td, actual, male, female, pct_td, pct_annual, rank, band, flags, status, comment. Fayyadamaan tokkoon tokkoon isaa fuula Gabaasaa irraa jijjiiruu danda'a."
+    },
+    {
       "key": "gender_tolerance",
       "value": "0.5",
       "label": "Garaagarummaa saalaa hayyamamu",

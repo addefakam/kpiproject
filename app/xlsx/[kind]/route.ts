@@ -6,6 +6,7 @@ import { getT } from "@/lib/i18n";
 import { allRows, compute, getBands, summarize } from "@/lib/calc";
 import { filters, subtitle, computeF } from "@/lib/view";
 import { reportData } from "@/lib/reports";
+import { reportColumns } from "@/lib/repcols";
 import { kpiList } from "@/lib/kpis";
 import { selection, int, one, periodLabel, type SP } from "@/lib/period";
 import { setting } from "@/lib/settings";
@@ -41,7 +42,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ kind: string }>
   if (kind === "report") {
     const u = await requireUser();
     const { mode, groups, title, sub } = await reportData(sp, u, t);
-    return file(await X.reportWorkbook(groups, title, sub, mode, t), title.slice(0, 60) + ".xlsx");
+    const { cols } = await reportColumns(sp, u.id, mode);
+    return file(await X.reportWorkbook(groups, title, sub, mode, t, cols), title.slice(0, 60) + ".xlsx");
   }
   if (kind === "data") {
     const u = await requireUser();
