@@ -25,6 +25,30 @@
       "description": "Kolomiiwwan gabaasa irratti durtiin mul'atan (',' n): code, kpi, unit, location, annual_plan, plan_td, actual, male, female, pct_td, pct_annual, rank, band, flags, status, comment. Fayyadamaan tokkoon tokkoon isaa fuula Gabaasaa irraa jijjiiruu danda'a."
     },
     {
+      "key": "report_chart_measure",
+      "value": "pct_td",
+      "label": "Chaartii gabaasaa: safartuu",
+      "description": "pct_td = % Karoora Hanga; pct_annual = % Karoora Waggaa"
+    },
+    {
+      "key": "report_chart_target",
+      "value": "1",
+      "label": "Chaartii gabaasaa: sarara karooraa",
+      "description": "Sarara karooraa chaartii irratti (1 = 100%)"
+    },
+    {
+      "key": "report_chart_max",
+      "value": "1.5",
+      "label": "Chaartii gabaasaa: gatii olaanaa",
+      "description": "Chaartiin hanga gatii kanaatti mul'isa (1.5 = 150%); kanaa ol kan ta'e ni muramu"
+    },
+    {
+      "key": "report_details_open",
+      "value": "0",
+      "label": "Gabatee gabaasaa banaa ta'ee haa jalqabu",
+      "description": "1 = gabateen bal'inaa yeroo hunda banaa; 0 = chaartii qofa, gabateen cufaa"
+    },
+    {
       "key": "gender_tolerance",
       "value": "0.5",
       "label": "Garaagarummaa saalaa hayyamamu",

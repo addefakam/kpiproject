@@ -73,6 +73,8 @@ export default function Enhance() {
       }
     };
     const onBefore = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } };
+    const onPrint = () => document.querySelectorAll<HTMLDetailsElement>("details.repdetail").forEach((d) => (d.open = true));
+    window.addEventListener("beforeprint", onPrint);
     document.addEventListener("change", onChange);
     document.addEventListener("input", onInput);
     document.addEventListener("click", onClick, true);
@@ -84,6 +86,7 @@ export default function Enhance() {
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("submit", onSubmit, true);
       window.removeEventListener("beforeunload", onBefore);
+      window.removeEventListener("beforeprint", onPrint);
     };
   }, []);
   return null;
