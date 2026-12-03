@@ -49,6 +49,8 @@ export default function Enhance() {
     const onClick = (e: MouseEvent) => {
       if ((e.target as HTMLElement).closest?.(".side-nav a")) document.body.classList.remove("nav-open");
       const tgt = e.target as HTMLElement;
+      // filannoo baay'ee: ala tuquun cufi
+      document.querySelectorAll<HTMLDetailsElement>("details.msel-box[open]").forEach((dd) => { if (!dd.contains(tgt)) dd.open = false; });
       // Chaartii gabaasaa: column tuquun odeeffannoo bal'aa banuu/cufuu
       const col = tgt.closest?.("[data-detail]") as HTMLElement | null;
       const close = tgt.closest?.("[data-detail-close]") as HTMLElement | null;

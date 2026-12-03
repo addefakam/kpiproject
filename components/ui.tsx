@@ -41,11 +41,11 @@ export function PeriodFilter({ sel, t, showStatus = true, showPeriod = true, sta
   );
 }
 
-export function SelectF({ name, label, options, current, blank }: { name: string; label: string; options: Opt[]; current: number | null | undefined; blank?: string | null }) {
+export function SelectF({ name, label, options, current, blank, blankValue = "" }: { name: string; label: string; options: Opt[]; current: number | string | null | undefined; blank?: string | null; blankValue?: string }) {
   return (
     <label>{label}
-      <select name={name} className="autosubmit" defaultValue={current ?? ""}>
-        {blank ? <option value="">{blank}</option> : null}
+      <select name={name} className="autosubmit" defaultValue={current ?? blankValue}>
+        {blank ? <option value={blankValue}>{blank}</option> : null}
         {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
       </select>
     </label>
@@ -84,3 +84,28 @@ export function PageHead({ title, sub, over, children }: { title: React.ReactNod
 }
 
 export const Pct = ({ v }: { v: number | null | undefined }) => <>{fmtPct(v)}</>;
+
+/** Filannoo baay'ee (dropdown sanduuqa mirkaneessaa qabu). Foomii GET waliin 'name' irra deddeebi'ee ergama. */
+export function MultiSelectF({ name, label, options, selected, allLabel, applyLabel, summary }: {
+  name: string; label: string; options: Opt[]; selected: number[]; allLabel: string; applyLabel: string; summary: string;
+}) {
+  const sel = new Set(selected);
+  const cls = `msel-${name}`;
+  return (
+    <div className={`msel ${cls}`}>
+      <span className="msel-label">{label}</span>
+      <details className="msel-box">
+        <summary>{summary}</summary>
+        <div className="msel-menu">
+          <label className="msel-all"><input type="checkbox" data-checkall={`.${cls} .pickm`} defaultChecked={options.length > 0 && options.every((o) => sel.has(o.id))} /> {allLabel}</label>
+          <div className="msel-list">
+            {options.map((o) => (
+              <label key={o.id}><input type="checkbox" className="pickm" name={name} value={o.id} defaultChecked={sel.has(o.id)} /> {o.name}</label>
+            ))}
+          </div>
+          <button className="btn primary" type="submit">{applyLabel}</button>
+        </div>
+      </details>
+    </div>
+  );
+}

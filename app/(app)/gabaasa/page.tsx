@@ -10,7 +10,7 @@ import { qs } from "@/lib/view";
 import { fmtNum, fmtPct } from "@/lib/format";
 import type { SP } from "@/lib/period";
 import { LEAD, REPORT_COLUMNS, colCookie, reportColumns, type ColKey } from "@/lib/repcols";
-import { BandBadge, Flags, PageHead, PeriodFilter, SelectF, StatusBadge } from "@/components/ui";
+import { BandBadge, Flags, MultiSelectF, PageHead, PeriodFilter, SelectF, StatusBadge } from "@/components/ui";
 
 const NOPRINT = new Set<string>(["flags", "status"]);
 
@@ -18,11 +18,12 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   const u = await requireUser();
   const t = await getT();
   const sp = await searchParams;
-  const { sel, mode, groups, title, sub } = await reportData(sp, u, t);
+  const { sel, mode, sectorIds, groups, title, sub } = await reportData(sp, u, t);
+  const multi = mode === "sector" && sectorIds.length > 1;
   const bands = await getBands();
   const summary = groups.length ? summarize(allRows(groups), bands, () => [0, "", 0])[0] : null;
   const all = REPORT_COLUMNS.filter((k) => mode === "sector" || k !== "location");
-  const base = { mode, fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status, sector: sel.sectorId, location: mode === "location" ? sel.locationId : null };
+  const base = { mode, fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status, sector: mode === "sector" ? sectorIds : sel.sectorId, location: mode === "location" ? sel.locationId : null };
   const { cols, custom } = await reportColumns(sp, u.id, mode);
   const lead = LEAD.filter((k) => cols.includes(k));
   const mid = cols.filter((k) => !LEAD.includes(k));
@@ -145,8 +146,8 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
     <>
       <PageHead over={t("over.reports")} title={title} sub={sub}>
         <a className="btn" href={"/xlsx/report" + qs({ ...base, cols: colsParam })}>{t("btn.excel")}</a>
-        <a className="btn" href={"/xlsx/data" + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, sector: mode === "sector" ? sel.sectorId : null, location: mode === "location" ? sel.locationId : null, all_periods: 1 })}>{t("btn.export_data")}</a>
-        <a className="btn" href={"/pptx" + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status })}>{t("btn.ppt")}</a>
+        <a className="btn" href={"/xlsx/data" + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, sector: mode === "sector" && !multi ? sel.sectorId : null, location: mode === "location" ? sel.locationId : null, all_periods: 1 })}>{t("btn.export_data")}</a>
+        <a className="btn" href={"/pptx" + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status, sector: mode === "sector" ? sectorIds : [] })}>{t("btn.ppt")}</a>
         <button className="btn" type="button" data-print="">{t("btn.print")}</button>
       </PageHead>
       <form className="filters noprint" method="get" key={JSON.stringify(base)}>
@@ -156,7 +157,10 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
             <option value="location">{t("rep.mode_location")}</option>
           </select>
         </label>
-        {mode === "sector" ? <SelectF name="sector" label={t("flt.sector")} options={sel.sectors} current={sel.sectorId} /> : (
+        {mode === "sector" ? (sel.sectors.length > 1 ? (
+          <MultiSelectF name="sector" label={t("flt.sector")} options={sel.sectors} selected={sectorIds} allLabel={t("rep.all_sectors")} applyLabel={t("rep.cols_apply")}
+            summary={sectorIds.length === sel.sectors.length ? t("rep.all_sectors") : sectorIds.length === 1 ? sel.sectors.find((x) => x.id === sectorIds[0])?.name ?? "" : t("rep.n_sectors", { n: sectorIds.length })} />
+        ) : <SelectF name="sector" label={t("flt.sector")} options={sel.sectors} current={sel.sectorId} />) : (
           <>
             <SelectF name="location" label={t("flt.location")} options={sel.locations} current={sel.locationId} />
             <SelectF name="sector" label={t("flt.sector")} options={sel.sectors} current={sel.sectorId} blank={t("flt.all")} />
@@ -207,7 +211,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
         </tr></thead>
         <tbody>
           {groups.map((g, gi) => {
-            const head = mode === "location" && g.sectorName !== lastSector ? (lastSector = g.sectorName, <tr className="grp"><td colSpan={ncols}>{g.sectorName}</td></tr>) : null;
+            const head = (mode === "location" || multi) && g.sectorName !== lastSector ? (lastSector = g.sectorName, <tr className="grp"><td colSpan={ncols}>{g.sectorName}</td></tr>) : null;
             const showTotal = !!g.total && mode === "sector";
             const span = mode === "sector" ? g.rows.length : 1;
             const leadCell: Record<string, React.ReactNode> = {

@@ -4,6 +4,15 @@ export type FY = { id: number; label: string; startDate: string | null; endDate:
 export type PT = { id: number; name: string; periodsPerYear: number; deadlineDays: number; sort: number; active: boolean; names: { number: number; name: string }[] };
 export type SP = Record<string, string | string[] | undefined>;
 
+/** URLSearchParams → SP (furtuuwwan irra deddeebi'an array ta'u). */
+export function spFrom(params: URLSearchParams): SP {
+  const out: SP = {};
+  for (const k of new Set(params.keys())) { const v = params.getAll(k); out[k] = v.length > 1 ? v : v[0]; }
+  return out;
+}
+/** Gatii hunda (array ta'us baay'ee) */
+export const many = (sp: SP, k: string): string[] => { const v = sp[k]; return v === undefined ? [] : Array.isArray(v) ? v : [v]; };
+
 export const one = (sp: SP, k: string): string | undefined => {
   const v = sp[k];
   return Array.isArray(v) ? v[0] : v;

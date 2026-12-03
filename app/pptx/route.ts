@@ -5,7 +5,7 @@ import { activeRules, allRows, getBands, summarize } from "@/lib/calc";
 import { filters, subtitle, computeF } from "@/lib/view";
 import { getSettings } from "@/lib/settings";
 import { audit } from "@/lib/audit";
-import type { SP } from "@/lib/period";
+import { many, spFrom, type SP } from "@/lib/period";
 import { buildDeck } from "@/lib/pptx";
 
 export const runtime = "nodejs";
@@ -14,9 +14,13 @@ export const maxDuration = 120;
 export async function GET(req: Request) {
   const u = await requireUser();
   const t = await getT();
-  const sp: SP = Object.fromEntries(new URL(req.url).searchParams);
+  const sp: SP = spFrom(new URL(req.url).searchParams);
   const sel = await filters(sp, u, t);
-  const [groups, bands, rules, s] = await Promise.all([computeF(sel), getBands(), activeRules(), getSettings()]);
+  let [groups, bands, rules, s] = await Promise.all([computeF(sel), getBands(), activeRules(), getSettings()]);
+  // Dameelee filataman (yoo jiraatan) qofa
+  const allowed = new Set(sel.sectors.map((x) => x.id));
+  const pick = new Set(many(sp, "sector").map(Number).filter((n) => allowed.has(n)));
+  if (pick.size) groups = groups.filter((g) => pick.has(g.sectorId));
   const rows = allRows(groups);
   // maqaa dhaabbataa irraa kan hafe: bara, yeroo, haala daataa
   const period = (await subtitle(sel, t)).split(" | ").filter((x) => x !== (s.org_name ?? "")).join(" · ");
