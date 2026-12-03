@@ -1,0 +1,20 @@
+import { requireUser } from "@/lib/auth";
+import { getT } from "@/lib/i18n";
+import { changePasswordAction } from "@/app/actions/auth";
+
+export default async function PasswordPage() {
+  const u = await requireUser(undefined, { allowPwChange: true });
+  const t = await getT();
+  return (
+    <div className="card narrow">
+      <h2>{t("auth.change_title")}</h2>
+      {u.mustChangePw ? <div className="flash warning">{t("auth.must_change")}</div> : null}
+      <form action={changePasswordAction} className="stack">
+        <label>{t("auth.old")}<input name="old" type="password" required /></label>
+        <label>{t("auth.new")}<input name="new" type="password" required /></label>
+        <label>{t("auth.new2")}<input name="new2" type="password" required /></label>
+        <button className="btn primary">{t("btn.save")}</button>
+      </form>
+    </div>
+  );
+}

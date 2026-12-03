@@ -1,0 +1,100 @@
+import { Fragment } from "react";
+import { requireUser } from "@/lib/auth";
+import { getT } from "@/lib/i18n";
+import { allRows } from "@/lib/calc";
+import { entrySelection } from "@/lib/entrysel";
+import { periodDue, type SP } from "@/lib/period";
+import { qs } from "@/lib/view";
+import { fmtNum, fmtPct, fmtRaw } from "@/lib/format";
+import { settingNum } from "@/lib/settings";
+import { editable, planEditable, requiredCommentCodes } from "@/lib/workflow";
+import { Flags, PageHead, PeriodFilter, SelectF, StatusBadge } from "@/components/ui";
+import { saveEntryAction } from "@/app/actions/entry";
+
+const dmy = (d: Date) => `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+
+export default async function EntryPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const u = await requireUser("canEnter");
+  const t = await getT();
+  const sp = await searchParams;
+  const { sel, locations, sectors, locId, sectorId, load } = await entrySelection(sp, u);
+  const { fy, pt, pno } = sel;
+  const key = JSON.stringify([fy?.id, pt?.id, pno, locId, sectorId]);
+  const filtersForm = (
+    <form className="filters" method="get" key={key}>
+      <SelectF name="location" label={t("flt.location")} options={locations} current={locId} />
+      <SelectF name="sector" label={t("flt.sector")} options={sectors} current={sectorId} blank={sectors.length > 1 ? t("flt.all") : null} />
+      <PeriodFilter sel={sel} t={t} showStatus={false} />
+    </form>
+  );
+  if (!fy || !pt || !locId) {
+    return (<><PageHead title={t("entry.title")} sub={t("entry.help")} />{filtersForm}<div className="flash warning">{t("entry.no_setup")}</div></>);
+  }
+  const groups = await load();
+  const edit = new Map<string, boolean>();
+  for (const r of allRows(groups)) edit.set(`${r.kpiId}`, await editable(u, r.entryId ? r.status : null, fy));
+  const planOk = planEditable(u, fy);
+  const due = periodDue(fy, pt, pno);
+  const need = await requiredCommentCodes();
+  const tol = await settingNum("gender_tolerance", 0.5);
+  let lastSector: string | null = null;
+  return (
+    <>
+      <PageHead title={t("entry.title")} sub={<>{t("entry.help")}{due ? <> <b>{t("entry.due", { date: dmy(due) })}</b></> : null}</>}>
+        <a className="btn" href={"/xlsx/template" + qs({ fy: fy.id, pt: pt.id, pno, location: locId, sector: sectorId })}>{t("btn.template")}</a>
+      </PageHead>
+      {filtersForm}
+      {fy.locked ? <div className="flash warning">{t("entry.fy_locked")}</div> : null}
+      {need.length ? <p className="small muted">{t("entry.comment_rule", { codes: need.join(", ") })}</p> : null}
+      {groups.length ? (
+        <form action={saveEntryAction} id="entryform" data-dirty="" key={"f" + key + String(sp.f ?? "")}>
+          <input type="hidden" name="fy" value={fy.id} /><input type="hidden" name="pt" value={pt.id} />
+          <input type="hidden" name="pno" value={pno} /><input type="hidden" name="location" value={locId} />
+          <input type="hidden" name="sector" value={sectorId ?? ""} />
+          <div className="tblwrap"><table className="tbl entry">
+            <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.unit")}</th><th>{t("col.annual_plan")}</th><th>{t("col.plan_td")}</th>
+              <th>{t("col.actual")} <small>({t("rep.to_date")})</small></th><th>{t("col.male")}</th><th>{t("col.female")}</th><th>{t("col.pct_td")}</th>
+              <th>{t("col.flags")}</th><th>{t("col.comment")}</th><th>{t("col.status")}</th></tr></thead>
+            <tbody>
+              {groups.map((g) => {
+                const r = g.rows[0], k = g.kpiId, ed = edit.get(`${k}`);
+                const head = g.sectorName !== lastSector ? (lastSector = g.sectorName, <tr className="grp"><td colSpan={12}>{g.sectorName}</td></tr>) : null;
+                return (
+                  <Fragment key={k}>
+                    {head}
+                    <tr id={`k${k}`} className={`calc ${ed ? "" : "ro"}`} data-kind={r.planKind} data-n={pt.periodsPerYear} data-pno={pno} data-hib={g.higherIsBetter ? 1 : 0} data-tol={tol}>
+                      <td><a href={`/kpi/${k}`} target="_blank">{g.code}</a></td>
+                      <td>{g.kpiName}{r.returnReason && r.status === "returned" ? <div className="ret">↩ {r.returnReason}</div> : null}</td>
+                      <td className="small">{g.unit ?? ""}</td>
+                      <td>{planOk ? <input className="num plan" name={`p_${k}`} defaultValue={fmtRaw(r.annualPlan)} /> : <span className="plan" data-v={r.annualPlan ?? ""}>{fmtNum(r.annualPlan)}</span>}</td>
+                      {ed ? (
+                        <>
+                          <td><input className="num ovr" name={`o_${k}`} defaultValue={fmtRaw(r.planOverride)} placeholder={fmtNum(r.planTd)} title={t("entry.override_hint")} /></td>
+                          <td><input className="num act" name={`a_${k}`} defaultValue={fmtRaw(r.actual)} /></td>
+                          <td>{g.genderSplit ? <input className="num m" name={`m_${k}`} defaultValue={fmtRaw(r.male)} /> : null}</td>
+                          <td>{g.genderSplit ? <input className="num f" name={`f_${k}`} defaultValue={fmtRaw(r.female)} /> : null}</td>
+                        </>
+                      ) : (
+                        <>
+                          <td className="n">{fmtNum(r.planTd)}</td><td className="n"><b>{fmtNum(r.actual)}</b></td><td className="n">{fmtNum(r.male)}</td><td className="n">{fmtNum(r.female)}</td>
+                        </>
+                      )}
+                      <td className="n pct">{fmtPct(r.pctTd)}</td>
+                      <td><Flags codes={r.flags} /></td>
+                      <td>{ed ? <input className="cmt" name={`c_${k}`} defaultValue={r.comment ?? ""} /> : <span className="small">{r.comment ?? ""}</span>}</td>
+                      <td><StatusBadge s={r.status} t={t} /></td>
+                    </tr>
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table></div>
+          <div className="bar-actions">
+            <button className="btn" name="action" value="save">{t("btn.save_draft")}</button>
+            <button className="btn primary" name="action" value="submit" data-confirm={t("entry.confirm_submit")}>{t("btn.save_submit")}</button>
+          </div>
+        </form>
+      ) : <div className="card">{t("entry.no_kpis")}</div>}
+    </>
+  );
+}

@@ -1,0 +1,320 @@
+{
+  "settings": [
+    {
+      "key": "app_title",
+      "value": "Sirna Gabaasa Raawwii KPI",
+      "label": "Maqaa sirnaa",
+      "description": "Mata duree gubbaa fuula hundaa irratti mul'atu"
+    },
+    {
+      "key": "org_name",
+      "value": "Kutaa Magaalaa Dhibaayyuu",
+      "label": "Maqaa dhaabbataa",
+      "description": "Gabaasa fi Excel irratti mul'ata"
+    },
+    {
+      "key": "report_default_status",
+      "value": "all",
+      "label": "Haala daataa gabaasaa (durtii)",
+      "description": "all = hunda; submitted = ergame fi mirkanaa'e; approved = mirkanaa'e qofa"
+    },
+    {
+      "key": "gender_tolerance",
+      "value": "0.5",
+      "label": "Garaagarummaa saalaa hayyamamu",
+      "description": "Dhiira + Dubartii fi Raawwii gidduutti garaagarummaa hayyamamu (C6)"
+    },
+    {
+      "key": "comment_required_rules",
+      "value": "C5,C8",
+      "label": "Mirkaneessota yaada barbaadan",
+      "description": "Koodiiwwan mirkaneessaa (',' n) sarara ergamuu dura 'Yaada' barbaadan"
+    },
+    {
+      "key": "allow_edit_after_approval",
+      "value": "0",
+      "label": "Mirkanaa'ee booda gulaaluu",
+      "description": "1 = galchaan daataa mirkanaa'e gulaaluu danda'a; 0 = bulchaa qofa"
+    },
+    {
+      "key": "min_password_length",
+      "value": "6",
+      "label": "Dheerina jecha icciitii xiqqaa",
+      "description": "Lakkoofsa qubee xiqqaa jecha icciitii"
+    },
+    {
+      "key": "session_minutes",
+      "value": "240",
+      "label": "Yeroo seenii (daqiiqaa)",
+      "description": "Daqiiqaa booda fayyadamaan ofumaan ba'a"
+    },
+    {
+      "key": "decimal_places",
+      "value": "2",
+      "label": "Lakkoofsa tuqaa booda",
+      "description": "Lakkoofsa lakkoofsota gabaasa keessatti agarsiifamu"
+    },
+    {
+      "key": "fy_start_eth_month",
+      "value": "11",
+      "label": "Ji'a jalqaba bara baajataa (Lakk. ji'a Itoophiyaa)",
+      "description": "11 = Hamle (Adoolessa). Bara baajataa haaraa yeroo uumamu guyyaan jalqabaa fi xumuraa ofumaan herregama"
+    },
+    {
+      "key": "fy_start_eth_day",
+      "value": "1",
+      "label": "Guyyaa jalqaba bara baajataa",
+      "description": "Guyyaa ji'a jalqabaa (fkn. 1)"
+    },
+    {
+      "key": "login_max_attempts",
+      "value": "5",
+      "label": "Yaalii seenii dogoggoraa hayyamamu",
+      "description": "Yaalii dogoggoraa kana booda maqaan fayyadamaa yeroof cufama (0 = hin cufu)"
+    },
+    {
+      "key": "login_lock_minutes",
+      "value": "15",
+      "label": "Yeroo cufamaa (daqiiqaa)",
+      "description": "Yaalii dogoggoraa baay'ee booda daqiiqaa meeqaaf seeniin dhorkama"
+    },
+    {
+      "key": "import_conflict_default",
+      "value": "skip",
+      "label": "Walitti bu'iinsa Excel (durtii)",
+      "description": "skip = sarara server irratti erga unkaan buufamee jijjiirame hin jijjiirin; overwrite = faayiliidhaan jijjiiri"
+    }
+  ],
+  "roles": [
+    {
+      "name": "Bulchaa Sirnaa",
+      "can_admin": 1,
+      "can_enter": 1,
+      "can_approve": 1,
+      "can_import": 1,
+      "can_view_all": 1,
+      "sort": 1
+    },
+    {
+      "name": "Galchaa Daataa",
+      "can_admin": 0,
+      "can_enter": 1,
+      "can_approve": 0,
+      "can_import": 1,
+      "can_view_all": 0,
+      "sort": 2
+    },
+    {
+      "name": "Mirkaneessaa",
+      "can_admin": 0,
+      "can_enter": 1,
+      "can_approve": 1,
+      "can_import": 1,
+      "can_view_all": 0,
+      "sort": 3
+    },
+    {
+      "name": "Hoggansa (Ilaalaa)",
+      "can_admin": 0,
+      "can_enter": 0,
+      "can_approve": 0,
+      "can_import": 0,
+      "can_view_all": 1,
+      "sort": 4
+    }
+  ],
+  "location_levels": [
+    {
+      "code": "AANAA",
+      "name": "Aanaa",
+      "sort": 1
+    },
+    {
+      "code": "KM",
+      "name": "Waajjira Kutaa Magaalaa",
+      "sort": 2
+    }
+  ],
+  "rating_bands": [
+    {
+      "name": "Magariisa",
+      "min_pct": 0.85,
+      "color": "#2e7d32",
+      "sort": 1
+    },
+    {
+      "name": "Keelloo",
+      "min_pct": 0.6,
+      "color": "#f9a825",
+      "sort": 2
+    },
+    {
+      "name": "Diimaa",
+      "min_pct": 0.0,
+      "color": "#c62828",
+      "sort": 3
+    }
+  ],
+  "directions": [
+    {
+      "name": "Ol",
+      "higher_is_better": 1,
+      "sort": 1
+    },
+    {
+      "name": "Gadi",
+      "higher_is_better": 0,
+      "sort": 2
+    }
+  ],
+  "plan_methods": [
+    {
+      "name": "Walqixa",
+      "kind": "prorata",
+      "description": "Karoora hanga = Karoora waggaa × Lakk. yeroo ÷ Baay'ina yeroo waggaa",
+      "sort": 1
+    },
+    {
+      "name": "Waggaa",
+      "kind": "annual",
+      "description": "Karoora hanga = Karoora waggaa guutuu (hojii yeroo tokko raawwatamu)",
+      "sort": 2
+    }
+  ],
+  "aggregations": [
+    {
+      "name": "Ida'ama",
+      "kind": "sum",
+      "sort": 1
+    },
+    {
+      "name": "Giddugaleessa",
+      "kind": "avg",
+      "sort": 2
+    },
+    {
+      "name": "Isa guddaa",
+      "kind": "max",
+      "sort": 3
+    },
+    {
+      "name": "Isa xiqqaa",
+      "kind": "min",
+      "sort": 4
+    }
+  ],
+  "period_types": [
+    {
+      "name": "Torban",
+      "periods_per_year": 52,
+      "deadline_days": 2,
+      "sort": 1
+    },
+    {
+      "name": "Ji'a",
+      "periods_per_year": 12,
+      "deadline_days": 5,
+      "sort": 2
+    },
+    {
+      "name": "Kurmaana",
+      "periods_per_year": 4,
+      "deadline_days": 10,
+      "sort": 3
+    }
+  ],
+  "period_names": {
+    "Ji'a": [
+      "Adoolessa",
+      "Hagayya",
+      "Fulbaana",
+      "Onkoloolessa",
+      "Sadaasa",
+      "Mudde",
+      "Amajjii",
+      "Guraandhala",
+      "Bitootessa",
+      "Elba",
+      "Caamsaa",
+      "Waxabajjii"
+    ],
+    "Kurmaana": [
+      "Kurmaana 1ffaa",
+      "Kurmaana 2ffaa",
+      "Kurmaana 3ffaa",
+      "Kurmaana 4ffaa"
+    ]
+  },
+  "check_rules": [
+    {
+      "code": "C1",
+      "kind": "unknown_kpi",
+      "name": "Koodiin KPI tarree keessa hin jiru",
+      "advice": "Koodii sirrii filadhu, yookaan KPI haaraa 'Bulchiinsa > KPI' irratti dura galmeessi.",
+      "param": null,
+      "sort": 1
+    },
+    {
+      "code": "C2",
+      "kind": "unknown_location",
+      "name": "Maqaan aanaa tarree waliin hin walsimu",
+      "advice": "Maqaa aanaa tarree keessaa qofa fayyadami; maqaa biraa 'Maqaalee biroo' aanaa sanaa keessatti galmeessi.",
+      "param": null,
+      "sort": 2
+    },
+    {
+      "code": "C3",
+      "kind": "plan_missing",
+      "name": "Karoorri waggaa hin jiru yookaan 0",
+      "advice": "Karoora waggaa 'Karoora Waggaa' irratti galchi. Karoora malee % herregamuu hin danda'u.",
+      "param": null,
+      "sort": 3
+    },
+    {
+      "code": "C4",
+      "kind": "actual_missing",
+      "name": "Raawwiin hin galchamne",
+      "advice": "Raawwii hanga ammaa galchi. Raawwiin yoo hin jirre 0 galchi; duwwaa hin dhiisin.",
+      "param": null,
+      "sort": 4
+    },
+    {
+      "code": "C5",
+      "kind": "over_plan",
+      "name": "Raawwiin karoora waggaa caala",
+      "advice": "Daataa mirkaneessi; dhugaa yoo ta'e sababa isaa 'Yaada' keessatti barreessi.",
+      "param": 1.0,
+      "sort": 5
+    },
+    {
+      "code": "C6",
+      "kind": "gender_mismatch",
+      "name": "Dhiira + Dubartii ≠ Raawwii, yookaan qoodni saalaa hin jiru",
+      "advice": "KPI saalaan qoodamu hundaaf Dhiira fi Dubartii galchi; ida'amni isaanii raawwii waliin wal qixa ta'uu qaba.",
+      "param": null,
+      "sort": 6
+    },
+    {
+      "code": "C7",
+      "kind": "duplicate",
+      "name": "Sarara irra deebii (yeroo, aanaa fi KPI tokkoof sarara lama)",
+      "advice": "Faayilii Excel keessatti sarara tokko qofa dhiisi.",
+      "param": null,
+      "sort": 7
+    },
+    {
+      "code": "C8",
+      "kind": "decreased",
+      "name": "Raawwiin hanga ammaa yeroo darbe irra gadi bu'e",
+      "advice": "Raawwiin HANGA AMMAA (ida'ama) ta'uu qaba; yeroo darbe irra xiqqaachuu hin qabu. Mirkaneessi yookaan sababa barreessi.",
+      "param": null,
+      "sort": 8
+    }
+  ],
+  "statuses": [
+    "draft",
+    "submitted",
+    "approved",
+    "returned"
+  ]
+}

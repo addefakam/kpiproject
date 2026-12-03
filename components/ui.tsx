@@ -1,0 +1,76 @@
+// Qaamota UI waliinii (server). Barreeffamni hundi label irraa (t) dhufa.
+import type { Band } from "@/lib/calc";
+import type { TFn } from "@/lib/i18n";
+import type { Selection } from "@/lib/period";
+import type { Opt } from "@/lib/view";
+import { fmtPct } from "@/lib/format";
+
+export function PeriodFilter({ sel, t, showStatus = true, showPeriod = true, status, statusOpts }: {
+  sel: Selection; t: TFn; showStatus?: boolean; showPeriod?: boolean; status?: string; statusOpts?: [string, string][];
+}) {
+  return (
+    <>
+      <label>{t("flt.fy")}
+        <select name="fy" className="autosubmit" defaultValue={sel.fy?.id}>
+          {sel.fys.map((f) => <option key={f.id} value={f.id}>{f.label}{f.isCurrent ? " *" : ""}</option>)}
+        </select>
+      </label>
+      {showPeriod && (
+        <>
+          <label>{t("flt.pt")}
+            <select name="pt" className="autosubmit reset-pno" defaultValue={sel.pt?.id}>
+              {sel.pts.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </label>
+          <label>{t("flt.pno")}
+            <select name="pno" className="autosubmit" defaultValue={sel.pno}>
+              {sel.periodOpts.map(([n, l]) => <option key={n} value={n}>{l}</option>)}
+            </select>
+          </label>
+        </>
+      )}
+      {showStatus && statusOpts && (
+        <label>{t("flt.status")}
+          <select name="status" className="autosubmit" defaultValue={status}>
+            {statusOpts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </label>
+      )}
+    </>
+  );
+}
+
+export function SelectF({ name, label, options, current, blank }: { name: string; label: string; options: Opt[]; current: number | null | undefined; blank?: string | null }) {
+  return (
+    <label>{label}
+      <select name={name} className="autosubmit" defaultValue={current ?? ""}>
+        {blank ? <option value="">{blank}</option> : null}
+        {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+      </select>
+    </label>
+  );
+}
+
+export const BandBadge = ({ b }: { b: Band | null | undefined }) => (b ? <span className="band" style={{ background: b.color }}>{b.name}</span> : null);
+
+export const StatusBadge = ({ s, t }: { s: string | null | undefined; t: TFn }) =>
+  s ? <span className={`st st-${s}`}>{t("status." + s)}</span> : <span className="st st-none">{t("status.none")}</span>;
+
+export const Flags = ({ codes }: { codes: string[] }) => <>{codes.map((c) => <span key={c} className="flag" title={c}>{c}</span>)}</>;
+
+export function Bar({ v, bands }: { v: number | null | undefined; bands: Band[] }) {
+  if (v === null || v === undefined) return null;
+  const b = bands.find((x) => v >= x.minPct) ?? bands[bands.length - 1];
+  return <span className="bar"><span style={{ width: `${Math.min(v * 100, 100)}%`, background: b ? b.color : "#999" }} /></span>;
+}
+
+export function PageHead({ title, sub, children }: { title: React.ReactNode; sub?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className="head">
+      <div><h1>{title}</h1>{sub ? <p className="muted">{sub}</p> : null}</div>
+      {children ? <div className="actions noprint">{children}</div> : null}
+    </div>
+  );
+}
+
+export const Pct = ({ v }: { v: number | null | undefined }) => <>{fmtPct(v)}</>;

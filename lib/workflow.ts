@@ -1,0 +1,77 @@
+// Seerota hojii: eenyu maal gulaaluu danda'a, karoora/galtee olkaa'uu, erguu.
+import prisma from "./prisma";
+import { audit } from "./audit";
+import { can, type CurrentUser } from "./auth";
+import { setting } from "./settings";
+import type { FY, PT } from "./period";
+import type { Row } from "./calc";
+
+export async function editable(u: CurrentUser, status: string | null, fy: FY | null) {
+  if (!fy || fy.locked || !can(u, "canEnter")) return false;
+  if (status === null || status === "draft" || status === "returned") return true;
+  if (status === "submitted") return can(u, "canApprove");
+  if (status === "approved") return u.role.canAdmin || (await setting("allow_edit_after_approval", "0")) === "1";
+  return false;
+}
+
+export function planEditable(u: CurrentUser, fy: FY | null) {
+  if (!fy || fy.locked || !can(u, "canEnter")) return false;
+  return !fy.plansLocked || u.role.canAdmin;
+}
+
+export async function requiredCommentCodes() {
+  return (await setting("comment_required_rules", "")).split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+export async function upsertPlan(u: CurrentUser, fyId: number, locationId: number, kpiId: number, value: number | null) {
+  const old = await prisma.plan.findUnique({ where: { fyId_locationId_kpiId: { fyId, locationId, kpiId } } });
+  if (old) {
+    if (old.annualPlan === value) return false;
+    await prisma.plan.update({ where: { id: old.id }, data: { annualPlan: value, updatedBy: u.id, updatedAt: new Date() } });
+    await audit("plan_update", u.id, "plan", old.id, { old: old.annualPlan, new: value });
+    return true;
+  }
+  if (value === null) return false;
+  const p = await prisma.plan.create({ data: { fyId, locationId, kpiId, annualPlan: value, updatedBy: u.id, updatedAt: new Date() } });
+  await audit("plan_create", u.id, "plan", p.id, { new: value });
+  return true;
+}
+
+export type EntryVals = { planOverride: number | null; actual: number | null; male: number | null; female: number | null; comment: string | null };
+const FIELDS = ["planOverride", "actual", "male", "female", "comment"] as const;
+type ExistingEntry = Awaited<ReturnType<typeof prisma.entry.findUnique>>;
+
+/** Galtee haaraa uumi yookaan jijjiiri. true = jijjiirameera. */
+export async function upsertEntry(u: CurrentUser, fy: FY, pt: PT, pno: number, locationId: number, kpiId: number, vals: EntryVals, existing: ExistingEntry) {
+  if (existing) {
+    if (FIELDS.every((f) => (existing[f] ?? null) === (vals[f] ?? null))) return false;
+    let status = existing.status;
+    if (status === "approved" && !u.role.canAdmin) status = "draft";
+    if (status === "returned") status = "draft";
+    await prisma.entry.update({ where: { id: existing.id }, data: { ...vals, status, updatedBy: u.id, updatedAt: new Date(), version: { increment: 1 } } });
+    await audit("entry_update", u.id, "entry", existing.id, { old: Object.fromEntries(FIELDS.map((f) => [f, existing[f]])), new: vals });
+    return true;
+  }
+  if (FIELDS.every((f) => vals[f] === null || vals[f] === "")) return false;
+  const e = await prisma.entry.create({
+    data: { fyId: fy.id, periodTypeId: pt.id, periodNo: pno, locationId, kpiId, ...vals, status: "draft", createdBy: u.id, updatedBy: u.id, updatedAt: new Date() },
+  });
+  await audit("entry_create", u.id, "entry", e.id, vals);
+  return true;
+}
+
+/** Sarara qophaa'an ergi: [ergaman, kan yaada barbaadan] */
+export async function submitRows(u: CurrentUser, rows: Row[], fy: FY): Promise<[number, Row[]]> {
+  const need = await requiredCommentCodes();
+  let done = 0;
+  const skipped: Row[] = [];
+  for (const r of rows) {
+    if (!r.entryId || !(r.status === "draft" || r.status === "returned") || r.actual === null) continue;
+    if (!(await editable(u, r.status, fy))) continue;
+    if (r.flags.some((f) => need.includes(f)) && !(r.comment ?? "").trim()) { skipped.push(r); continue; }
+    await prisma.entry.update({ where: { id: r.entryId }, data: { status: "submitted", submittedBy: u.id, submittedAt: new Date(), returnReason: null } });
+    await audit("entry_submit", u.id, "entry", r.entryId);
+    done++;
+  }
+  return [done, skipped];
+}

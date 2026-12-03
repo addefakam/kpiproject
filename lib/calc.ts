@@ -1,0 +1,186 @@
+// Moottora herregaa: karoora hanga, %, sadarkaa, haala (band), ida'ama fi mirkaneessa C3–C8.
+// Daangaaleen, gosti yeroo, akkaataan karoora fi mirkaneessi kuusdeeta irraa dubbifamu.
+import prisma from "./prisma";
+import type { FY, PT } from "./period";
+import { getSettings } from "./settings";
+
+export type Band = { id: number; name: string; minPct: number; color: string };
+export type Rule = { id: number; code: string; kind: string; name: string; advice: string | null; param: number | null; active: boolean; sort: number };
+
+export type Row = {
+  kpiId: number; code: string; kpiName: string; genderSplit: boolean; ksort: number;
+  sectorId: number; sectorName: string; ssort: number; unit: string | null;
+  higherIsBetter: boolean; planKind: string; aggKind: string;
+  locationId: number; locationName: string; lsort: number;
+  entryId: number | null; status: string | null; returnReason: string | null; version: number;
+  planOverride: number | null; actual: number | null; male: number | null; female: number | null; comment: string | null;
+  prevActual: number | null; annualPlan: number | null; reported: boolean;
+  planTd: number | null; pctTd: number | null; pctAnnual: number | null; band: Band | null; flags: string[]; rank: number | null;
+};
+export type Total = { annualPlan: number | null; planTd: number | null; actual: number | null; male: number | null; female: number | null; pctTd: number | null; pctAnnual: number | null; band: Band | null; reported: number; expected: number };
+export type Group = { kpiId: number; code: string; kpiName: string; unit: string | null; sectorId: number; sectorName: string; genderSplit: boolean; aggKind: string; higherIsBetter: boolean; rows: Row[]; total: Total | null };
+
+export function planToDate(annual: number | null, kind: string, pno: number, n: number, override: number | null) {
+  if (override !== null) return override;
+  if (annual === null) return null;
+  if (kind === "annual") return annual;
+  return n ? (annual * pno) / n : null;
+}
+
+export function score(actual: number | null, plan: number | null, hib = true) {
+  if (actual === null || plan === null) return null;
+  if (hib) return plan ? actual / plan : null;
+  return actual === 0 ? null : plan / actual;
+}
+
+export function aggregate(vals: (number | null)[], kind: string) {
+  const v = vals.filter((x): x is number => x !== null);
+  if (!v.length) return null;
+  if (kind === "avg") return v.reduce((a, b) => a + b, 0) / v.length;
+  if (kind === "max") return Math.max(...v);
+  if (kind === "min") return Math.min(...v);
+  return v.reduce((a, b) => a + b, 0);
+}
+
+export async function getBands(): Promise<Band[]> {
+  return prisma.ratingBand.findMany({ orderBy: { minPct: "desc" } });
+}
+export function bandFor(bands: Band[], s: number | null) {
+  if (s === null) return null;
+  return bands.find((b) => s >= b.minPct) ?? bands[bands.length - 1] ?? null;
+}
+export async function activeRules(): Promise<Rule[]> {
+  return prisma.checkRule.findMany({ where: { active: true }, orderBy: [{ sort: "asc" }, { code: "asc" }] });
+}
+
+export function rowFlags(r: Row, rules: Rule[], tol: number) {
+  const out: string[] = [];
+  if (!r.reported) return out;
+  for (const rule of rules) {
+    let hit = false;
+    switch (rule.kind) {
+      case "plan_missing": hit = !r.annualPlan; break;
+      case "actual_missing": hit = r.actual === null; break;
+      case "over_plan": hit = !!r.annualPlan && r.actual !== null && r.actual > r.annualPlan * (rule.param ?? 1); break;
+      case "gender_mismatch":
+        if (r.genderSplit && r.actual !== null)
+          hit = r.male === null || r.female === null || Math.abs(r.male + r.female - r.actual) > tol;
+        break;
+      case "decreased": hit = r.prevActual !== null && r.actual !== null && r.actual < r.prevActual; break;
+    }
+    if (hit) out.push(rule.code);
+  }
+  return out;
+}
+
+export type ComputeOpts = {
+  sectorId?: number | null; locationId?: number | null; kpiId?: number | null;
+  statuses?: string[] | null; scopeSector?: number | null; scopeLocation?: number | null;
+};
+
+/** Sarara (KPI × aanaa) yeroo filatameef hunda herrega */
+export async function compute(fy: FY, pt: PT, pno: number, o: ComputeOpts = {}): Promise<Group[]> {
+  const sector = o.sectorId ?? o.scopeSector ?? null;
+  if (o.sectorId && o.scopeSector && o.sectorId !== o.scopeSector) return [];
+  const loc = o.locationId ?? o.scopeLocation ?? null;
+  if (o.locationId && o.scopeLocation && o.locationId !== o.scopeLocation) return [];
+  const [kpis, entries, prev, plans, bands, rules, settings] = await Promise.all([
+    prisma.kpi.findMany({
+      where: { active: true, sector: { active: true }, ...(sector ? { sectorId: sector } : {}), ...(o.kpiId ? { id: o.kpiId } : {}) },
+      include: {
+        sector: true, unit: true, direction: true, planMethod: true, aggregation: true,
+        locations: { where: { location: { active: true }, ...(loc ? { locationId: loc } : {}) }, include: { location: true } },
+      },
+    }),
+    prisma.entry.findMany({ where: { fyId: fy.id, periodTypeId: pt.id, periodNo: pno, ...(loc ? { locationId: loc } : {}) } }),
+    prisma.entry.findMany({ where: { fyId: fy.id, periodTypeId: pt.id, periodNo: pno - 1, ...(loc ? { locationId: loc } : {}) }, select: { kpiId: true, locationId: true, actual: true } }),
+    prisma.plan.findMany({ where: { fyId: fy.id, ...(loc ? { locationId: loc } : {}) } }),
+    getBands(), activeRules(), getSettings(),
+  ]);
+  const tol = Number(settings["gender_tolerance"] ?? "0.5") || 0.5;
+  const k = (a: number, b: number) => a + ":" + b;
+  const eMap = new Map(entries.map((e) => [k(e.kpiId, e.locationId), e]));
+  const pMap = new Map(prev.map((e) => [k(e.kpiId, e.locationId), e.actual]));
+  const plMap = new Map(plans.map((p) => [k(p.kpiId, p.locationId), p.annualPlan]));
+  kpis.sort((a, b) => a.sector.sort - b.sector.sort || a.sector.name.localeCompare(b.sector.name) || a.sort - b.sort || a.code.localeCompare(b.code));
+  const groups: Group[] = [];
+  for (const kp of kpis) {
+    const locs = kp.locations.map((x) => x.location).sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+    if (!locs.length) continue;
+    const hib = kp.direction ? kp.direction.higherIsBetter : true;
+    const g: Group = {
+      kpiId: kp.id, code: kp.code, kpiName: kp.name, unit: kp.unit?.name ?? null, sectorId: kp.sectorId, sectorName: kp.sector.name,
+      genderSplit: kp.genderSplit, aggKind: kp.aggregation?.kind ?? "sum", higherIsBetter: hib, rows: [], total: null,
+    };
+    for (const l of locs) {
+      const e = eMap.get(k(kp.id, l.id));
+      const reported = !!e && (!o.statuses || o.statuses.includes(e.status));
+      const r: Row = {
+        kpiId: kp.id, code: kp.code, kpiName: kp.name, genderSplit: kp.genderSplit, ksort: kp.sort,
+        sectorId: kp.sectorId, sectorName: kp.sector.name, ssort: kp.sector.sort, unit: kp.unit?.name ?? null,
+        higherIsBetter: hib, planKind: kp.planMethod?.kind ?? "prorata", aggKind: g.aggKind,
+        locationId: l.id, locationName: l.name, lsort: l.sort,
+        entryId: e?.id ?? null, status: e?.status ?? null, returnReason: e?.returnReason ?? null, version: e?.version ?? 0,
+        planOverride: reported ? e!.planOverride : null, actual: reported ? e!.actual : null,
+        male: reported ? e!.male : null, female: reported ? e!.female : null, comment: reported ? e!.comment : null,
+        prevActual: reported ? pMap.get(k(kp.id, l.id)) ?? null : null,
+        annualPlan: plMap.get(k(kp.id, l.id)) ?? null, reported,
+        planTd: null, pctTd: null, pctAnnual: null, band: null, flags: [], rank: null,
+      };
+      r.planTd = planToDate(r.annualPlan, r.planKind, pno, pt.periodsPerYear, r.planOverride);
+      r.pctTd = score(r.actual, r.planTd, hib);
+      r.pctAnnual = score(r.actual, r.annualPlan, hib);
+      r.band = bandFor(bands, r.pctTd);
+      r.flags = rowFlags(r, rules, tol);
+      g.rows.push(r);
+    }
+    // sadarkaa
+    const scored = g.rows.filter((r) => r.pctTd !== null).sort((a, b) => b.pctTd! - a.pctTd!);
+    let prevS: number | null = null, rank = 0;
+    scored.forEach((r, i) => { if (r.pctTd !== prevS) { rank = i + 1; prevS = r.pctTd; } r.rank = rank; });
+    if (g.rows.length > 1) {
+      const rep = g.rows.filter((r) => r.reported);
+      const agg = (f: keyof Row) => aggregate(rep.map((r) => r[f] as number | null), g.aggKind);
+      const t: Total = { annualPlan: agg("annualPlan"), planTd: agg("planTd"), actual: agg("actual"), male: agg("male"), female: agg("female"), pctTd: null, pctAnnual: null, band: null, reported: rep.length, expected: g.rows.length };
+      t.pctTd = score(t.actual, t.planTd, hib);
+      t.pctAnnual = score(t.actual, t.annualPlan, hib);
+      t.band = bandFor(bands, t.pctTd);
+      g.total = t;
+    }
+    groups.push(g);
+  }
+  return groups;
+}
+
+export const allRows = (gs: Group[]) => gs.flatMap((g) => g.rows);
+
+export type Summary = { id: number; name: string; sort: number; kpiCount: number; expected: number; reported: number; missing: number; flagged: number; avgTd: number | null; avgAnnual: number | null; band: Band | null; completeness: number | null; bands: Record<number, number> };
+
+export function summarize(rows: Row[], bands: Band[], key: (r: Row) => [number, string, number]): Summary[] {
+  const m = new Map<number, Summary & { kp: Set<number>; td: number[]; an: number[] }>();
+  for (const r of rows) {
+    const [id, name, sort] = key(r);
+    let s = m.get(id);
+    if (!s) { s = { id, name, sort, kpiCount: 0, expected: 0, reported: 0, missing: 0, flagged: 0, avgTd: null, avgAnnual: null, band: null, completeness: null, bands: {}, kp: new Set(), td: [], an: [] }; m.set(id, s); }
+    s.kp.add(r.kpiId); s.expected++;
+    if (r.reported) {
+      s.reported++;
+      if (r.pctTd !== null) s.td.push(r.pctTd);
+      if (r.pctAnnual !== null) s.an.push(r.pctAnnual);
+      if (r.band) s.bands[r.band.id] = (s.bands[r.band.id] ?? 0) + 1;
+      if (r.flags.length) s.flagged++;
+    } else s.missing++;
+  }
+  const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  return [...m.values()].map(({ kp, td, an, ...s }) => {
+    s.kpiCount = kp.size; s.avgTd = avg(td); s.avgAnnual = avg(an); s.band = bandFor(bands, s.avgTd);
+    s.completeness = s.expected ? s.reported / s.expected : null;
+    return s;
+  }).sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+}
+
+export function statusesFor(filter: string): string[] | null {
+  if (filter === "approved") return ["approved"];
+  if (filter === "submitted") return ["submitted", "approved"];
+  return null;
+}

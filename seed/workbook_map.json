@@ -1,0 +1,54 @@
+{
+  "_ibsa": "Akkaataa workbook standaardii (Gabaasa_KPI_Standaardii_KMDH.xlsx) itti dubbifamu. Workbook kee yoo jijjiirame, as qofa sirreessi.",
+  "lists": {
+    "sheet": "Tarree",
+    "first_row": 2,
+    "locations_col": "A",
+    "period_types_col": "B",
+    "periods_per_year_col": "G",
+    "sectors_col": "C",
+    "directions_col": "D",
+    "plan_methods_col": "E"
+  },
+  "options": {
+    "sheet": "Filannoo",
+    "fiscal_year_cell": "B4",
+    "green_cell": "B10",
+    "amber_cell": "B11",
+    "org_name_cell": "B13"
+  },
+  "kpis": {
+    "sheet": "Hiika KPI",
+    "first_row": 5,
+    "columns": {
+      "code": "A", "sector": "B", "name": "C", "unit": "D", "direction": "E",
+      "plan_method": "F", "gender_split": "G", "level": "H", "formula": "I",
+      "data_source": "J", "frequency": "K", "owner": "L", "notes": "M"
+    },
+    "yes_values": ["Eeyyee", "Yes", "1"]
+  },
+  "data": {
+    "sheet": "Galtee Daataa",
+    "first_row": 5,
+    "columns": {
+      "fiscal_year": "A", "period_type": "B", "period_no": "C", "location": "D",
+      "kpi_code": "E", "annual_plan": "F", "plan_override": "G", "actual": "H",
+      "male": "I", "female": "J", "comment": "K"
+    }
+  },
+  "location_levels": {
+    "default": "AANAA",
+    "by_name": {"KM Dhibaayyuu": "KM"}
+  },
+  "location_aliases": {
+    "Dhakaa Boraa": ["Dh.Booraa", "Dh/Boor", "Dhakaboora", "Dh. Boraa"],
+    "Dhankakaa": ["Biftuu", "Dhankaaka", "Dhankaka"],
+    "KM Dhibaayyuu": ["WgKM/Dhibaayyuu", "Dhibaayyuu"]
+  },
+  "reporting_levels": {
+    "Aanaa": ["AANAA"],
+    "KM": ["KM"],
+    "Aanaa+KM": ["AANAA", "KM"]
+  },
+  "imported_status": "approved"
+}

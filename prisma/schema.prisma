@@ -1,0 +1,326 @@
+// Sirna Gabaasa KPI: caasaa kuusdeetaa (PostgreSQL)
+// Gatiin hundi (aanaa, damee, KPI, safartuu, daangaa, bara, gosa yeroo, fayyadamaa, jechoota fuulaa) daataa dha.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Setting {
+  key         String  @id
+  value       String?
+  label       String?
+  description String?
+
+  @@map("setting")
+}
+
+model Label {
+  key  String @id
+  text String
+
+  @@map("label")
+}
+
+model LocationLevel {
+  id        Int        @id @default(autoincrement())
+  code      String     @unique
+  name      String
+  sort      Int        @default(0)
+  locations Location[]
+
+  @@map("location_level")
+}
+
+model Location {
+  id       Int            @id @default(autoincrement())
+  code     String         @unique
+  name     String         @unique
+  levelId  Int?
+  level    LocationLevel? @relation(fields: [levelId], references: [id])
+  aliases  String?
+  sort     Int            @default(0)
+  active   Boolean        @default(true)
+  kpis     KpiLocation[]
+  users    User[]
+  plans    Plan[]
+  entries  Entry[]
+
+  @@map("location")
+}
+
+model Sector {
+  id      Int     @id @default(autoincrement())
+  code    String  @unique
+  name    String  @unique
+  owner   String?
+  aliases String?
+  sort    Int     @default(0)
+  active  Boolean @default(true)
+  kpis    Kpi[]
+  users   User[]
+
+  @@map("sector")
+}
+
+model Unit {
+  id     Int     @id @default(autoincrement())
+  name   String  @unique
+  sort   Int     @default(0)
+  active Boolean @default(true)
+  kpis   Kpi[]
+
+  @@map("unit")
+}
+
+model Direction {
+  id             Int     @id @default(autoincrement())
+  name           String  @unique
+  higherIsBetter Boolean @default(true)
+  sort           Int     @default(0)
+  kpis           Kpi[]
+
+  @@map("direction")
+}
+
+/// kind: prorata = karoora × yeroo ÷ baay'ina; annual = karoora waggaa guutuu
+model PlanMethod {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique
+  kind        String
+  description String?
+  sort        Int     @default(0)
+  kpis        Kpi[]
+
+  @@map("plan_method")
+}
+
+/// kind: sum | avg | max | min
+model Aggregation {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+  kind String
+  sort Int    @default(0)
+  kpis Kpi[]
+
+  @@map("aggregation")
+}
+
+model PeriodType {
+  id             Int          @id @default(autoincrement())
+  name           String       @unique
+  periodsPerYear Int
+  deadlineDays   Int          @default(0)
+  sort           Int          @default(0)
+  active         Boolean      @default(true)
+  names          PeriodName[]
+  entries        Entry[]
+
+  @@map("period_type")
+}
+
+model PeriodName {
+  id           Int        @id @default(autoincrement())
+  periodTypeId Int
+  periodType   PeriodType @relation(fields: [periodTypeId], references: [id], onDelete: Cascade)
+  number       Int
+  name         String
+
+  @@unique([periodTypeId, number])
+  @@map("period_name")
+}
+
+model FiscalYear {
+  id          Int     @id @default(autoincrement())
+  label       String  @unique
+  startDate   String?
+  endDate     String?
+  isCurrent   Boolean @default(false)
+  plansLocked Boolean @default(false)
+  locked      Boolean @default(false)
+  plans       Plan[]
+  entries     Entry[]
+
+  @@map("fiscal_year")
+}
+
+model RatingBand {
+  id     Int    @id @default(autoincrement())
+  name   String @unique
+  minPct Float
+  color  String
+  sort   Int    @default(0)
+
+  @@map("rating_band")
+}
+
+/// kind: unknown_kpi | unknown_location | plan_missing | actual_missing | over_plan | gender_mismatch | duplicate | decreased
+model CheckRule {
+  id     Int     @id @default(autoincrement())
+  code   String  @unique
+  kind   String
+  name   String
+  advice String?
+  param  Float?
+  active Boolean @default(true)
+  sort   Int     @default(0)
+
+  @@map("check_rule")
+}
+
+model Kpi {
+  id            Int           @id @default(autoincrement())
+  code          String        @unique
+  sectorId      Int
+  sector        Sector        @relation(fields: [sectorId], references: [id])
+  name          String
+  unitId        Int?
+  unit          Unit?         @relation(fields: [unitId], references: [id])
+  directionId   Int?
+  direction     Direction?    @relation(fields: [directionId], references: [id])
+  planMethodId  Int?
+  planMethod    PlanMethod?   @relation(fields: [planMethodId], references: [id])
+  aggregationId Int?
+  aggregation   Aggregation?  @relation(fields: [aggregationId], references: [id])
+  genderSplit   Boolean       @default(false)
+  formula       String?
+  dataSource    String?
+  frequency     String?
+  owner         String?
+  notes         String?
+  sort          Int           @default(0)
+  active        Boolean       @default(true)
+  locations     KpiLocation[]
+  plans         Plan[]
+  entries       Entry[]
+
+  @@map("kpi")
+}
+
+model KpiLocation {
+  kpiId      Int
+  kpi        Kpi      @relation(fields: [kpiId], references: [id], onDelete: Cascade)
+  locationId Int
+  location   Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@id([kpiId, locationId])
+  @@map("kpi_location")
+}
+
+model Role {
+  id         Int     @id @default(autoincrement())
+  name       String  @unique
+  canAdmin   Boolean @default(false)
+  canEnter   Boolean @default(false)
+  canApprove Boolean @default(false)
+  canImport  Boolean @default(false)
+  canViewAll Boolean @default(false)
+  sort       Int     @default(0)
+  users      User[]
+
+  @@map("role")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  username     String    @unique
+  fullName     String?
+  phone        String?
+  passwordHash String
+  roleId       Int
+  role         Role      @relation(fields: [roleId], references: [id])
+  sectorId     Int?
+  sector       Sector?   @relation(fields: [sectorId], references: [id])
+  locationId   Int?
+  location     Location? @relation(fields: [locationId], references: [id])
+  active       Boolean   @default(true)
+  mustChangePw Boolean   @default(true)
+  lastLogin    DateTime?
+
+  @@map("app_user")
+}
+
+model Plan {
+  id         Int       @id @default(autoincrement())
+  fyId       Int
+  fy         FiscalYear @relation(fields: [fyId], references: [id])
+  locationId Int
+  location   Location  @relation(fields: [locationId], references: [id])
+  kpiId      Int
+  kpi        Kpi       @relation(fields: [kpiId], references: [id])
+  annualPlan Float?
+  updatedBy  Int?
+  updatedAt  DateTime?
+
+  @@unique([fyId, locationId, kpiId])
+  @@map("plan")
+}
+
+/// status: draft | submitted | approved | returned
+model Entry {
+  id           Int        @id @default(autoincrement())
+  fyId         Int
+  fy           FiscalYear @relation(fields: [fyId], references: [id])
+  periodTypeId Int
+  periodType   PeriodType @relation(fields: [periodTypeId], references: [id])
+  periodNo     Int
+  locationId   Int
+  location     Location   @relation(fields: [locationId], references: [id])
+  kpiId        Int
+  kpi          Kpi        @relation(fields: [kpiId], references: [id])
+  planOverride Float?
+  actual       Float?
+  male         Float?
+  female       Float?
+  comment      String?
+  status       String     @default("draft")
+  returnReason String?
+  createdBy    Int?
+  updatedBy    Int?
+  updatedAt    DateTime?
+  submittedBy  Int?
+  submittedAt  DateTime?
+  approvedBy   Int?
+  approvedAt   DateTime?
+  /// jijjiirama hundaan dabala (Excel offline irratti walitti bu'iinsa adda baasuuf)
+  version      Int        @default(1)
+
+  @@unique([fyId, periodTypeId, periodNo, locationId, kpiId])
+  @@index([fyId, periodTypeId, periodNo])
+  @@map("entry")
+}
+
+model Audit {
+  id        Int      @id @default(autoincrement())
+  ts        DateTime @default(now())
+  userId    Int?
+  action    String
+  tableName String?
+  rowId     Int?
+  detail    String?
+
+  @@map("audit")
+}
+
+model LoginFail {
+  id       Int      @id @default(autoincrement())
+  username String
+  ip       String?
+  ts       DateTime @default(now())
+
+  @@index([username, ts])
+  @@map("login_fail")
+}
+
+model ImportPending {
+  token     String   @id
+  userId    Int
+  payload   String
+  createdAt DateTime @default(now())
+
+  @@map("import_pending")
+}

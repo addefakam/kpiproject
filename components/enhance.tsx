@@ -1,0 +1,72 @@
+"use client";
+// Gargaarsa browser: filannoo ofumaan erguu, % yeroo barreeffamu herreguu, jijjiirama hin olkaa'amne akeekachiisuu,
+// mirkaneessa (confirm) fi ergaa (flash) URL irraa haquu. Event delegation: fuula haaraa irrattis ni hojjeta.
+import { useEffect } from "react";
+
+const num = (v: string | null | undefined) => {
+  if (v === undefined || v === null) return null;
+  const s = String(v).replace(/\s/g, "").replace(/,/g, "");
+  if (s === "") return null;
+  const n = parseFloat(s);
+  return isNaN(n) ? null : n;
+};
+
+function recalc(tr: HTMLElement) {
+  const planEl = tr.querySelector<HTMLInputElement | HTMLElement>(".plan");
+  const plan = planEl ? num("value" in planEl ? (planEl as HTMLInputElement).value : (planEl as HTMLElement).dataset.v) : null;
+  const ovr = tr.querySelector<HTMLInputElement>(".ovr"), act = tr.querySelector<HTMLInputElement>(".act");
+  if (!act) return;
+  const n = +(tr.dataset.n ?? 0), pno = +(tr.dataset.pno ?? 0);
+  const ptd = ovr && num(ovr.value) !== null ? num(ovr.value) : plan === null ? null : tr.dataset.kind === "annual" ? plan : (plan * pno) / n;
+  if (ovr && ptd !== null) ovr.placeholder = ptd.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const a = num(act.value), cell = tr.querySelector(".pct");
+  let pct: number | null = null;
+  if (a !== null && ptd) pct = tr.dataset.hib === "1" ? a / ptd : a ? ptd / a : null;
+  if (cell) cell.textContent = pct === null ? "" : (pct * 100).toFixed(1) + "%";
+  const m = tr.querySelector<HTMLInputElement>(".m"), f = tr.querySelector<HTMLInputElement>(".f");
+  if (m && f && a !== null && num(m.value) !== null && num(f.value) !== null) {
+    const bad = Math.abs(num(m.value)! + num(f.value)! - a) > Number(tr.dataset.tol ?? 0.5);
+    m.style.borderColor = f.style.borderColor = bad ? "#c62828" : "";
+  }
+}
+
+export default function Enhance() {
+  useEffect(() => {
+    let dirty = false;
+    const onChange = (e: Event) => {
+      const s = e.target as HTMLSelectElement;
+      if (!(s instanceof HTMLSelectElement) || !s.classList.contains("autosubmit") || !s.form) return;
+      if (s.classList.contains("reset-pno")) s.form.querySelector("select[name=pno]")?.remove();
+      s.form.requestSubmit ? s.form.requestSubmit() : s.form.submit();
+    };
+    const onInput = (e: Event) => {
+      const i = e.target as HTMLInputElement;
+      const tr = i.closest?.("tr.calc") as HTMLElement | null;
+      if (i.closest?.("form[data-dirty]")) { i.classList.add("dirty"); dirty = true; }
+      if (tr) recalc(tr);
+    };
+    const onClick = (e: MouseEvent) => {
+      const el = (e.target as HTMLElement).closest?.("[data-confirm],[data-checkall],[data-print],.menu-btn") as HTMLElement | null;
+      if (!el) return;
+      if (el.dataset.confirm && !window.confirm(el.dataset.confirm)) { e.preventDefault(); e.stopPropagation(); return; }
+      if (el.dataset.checkall !== undefined) document.querySelectorAll<HTMLInputElement>(el.dataset.checkall || ".pick").forEach((c) => (c.checked = (el as HTMLInputElement).checked));
+      if (el.dataset.print !== undefined) window.print();
+      if (el.classList.contains("menu-btn")) document.body.classList.toggle("nav-open");
+    };
+    const onSubmit = () => { dirty = false; };
+    const onBefore = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } };
+    document.addEventListener("change", onChange);
+    document.addEventListener("input", onInput);
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("submit", onSubmit, true);
+    window.addEventListener("beforeunload", onBefore);
+    return () => {
+      document.removeEventListener("change", onChange);
+      document.removeEventListener("input", onInput);
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("submit", onSubmit, true);
+      window.removeEventListener("beforeunload", onBefore);
+    };
+  }, []);
+  return null;
+}
