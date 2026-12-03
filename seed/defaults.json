@@ -137,6 +137,54 @@
       "value": "",
       "label": "Logoo (URL suuraa)",
       "description": "Duwwaa yoo ta'e alaabaa Oromiyaa (SVG) mul'ata. Fkn. https://.../logo.png"
+    },
+    {
+      "key": "ppt_title",
+      "value": "",
+      "label": "PowerPoint: mata duree",
+      "description": "Duwwaa yoo ta'e mata dureen durtii (jechoota) fayyadama"
+    },
+    {
+      "key": "ppt_closing_title",
+      "value": "",
+      "label": "PowerPoint: mata duree xumuraa",
+      "description": "Duwwaa = 'Galatoomaa!'"
+    },
+    {
+      "key": "ppt_closing_text",
+      "value": "",
+      "label": "PowerPoint: ergaa xumuraa",
+      "description": "Duwwaa = ergaa durtii"
+    },
+    {
+      "key": "ppt_font_head",
+      "value": "Georgia",
+      "label": "PowerPoint: qubee mata dureewwanii",
+      "description": ""
+    },
+    {
+      "key": "ppt_font_body",
+      "value": "Calibri",
+      "label": "PowerPoint: qubee barreeffamaa",
+      "description": ""
+    },
+    {
+      "key": "ppt_color_accent",
+      "value": "#1D2329",
+      "label": "PowerPoint: halluu ijoo",
+      "description": "Halluu fuula jalqabaa fi xumuraa"
+    },
+    {
+      "key": "ppt_kpis_per_slide",
+      "value": "10",
+      "label": "PowerPoint: KPI fuula tokko irratti",
+      "description": "Baay'ina KPI fuula damee tokko irratti"
+    },
+    {
+      "key": "ppt_locations_per_slide",
+      "value": "14",
+      "label": "PowerPoint: sarara fuula wal bira qabuu tokko irratti",
+      "description": "Baay'ina aanaalee/dameelee fuula tokko irratti"
     }
   ],
   "roles": [
