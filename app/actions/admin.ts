@@ -190,3 +190,42 @@ export async function createSectorAction(fd: FormData) {
   await audit("create", u.id, "sector", sid, { code, name });
   redirect(withFlash(`/karoora?sector=${sid}${fy ? `&fy=${encodeURIComponent(fy)}` : ""}`, [["success", t("plan.sector_created")]]));
 }
+
+/** KPI haaraa Karoora Waggaa fuula irraa uumi (bulchaa qofa). Damee filatamaa irratti. */
+export async function createKpiAction(fd: FormData) {
+  const u = await requireUser("canAdmin");
+  const t = await getT();
+  const code = String(fd.get("code") ?? "").trim().toUpperCase();
+  const name = String(fd.get("name") ?? "").trim();
+  const sectorId = Number(fd.get("sectorId")) || null;
+  const unitId = Number(fd.get("unitId")) || null;
+  const fy = String(fd.get("fy") ?? "");
+  const back = "/karoora" + (sectorId ? `?sector=${sectorId}${fy ? `&fy=${encodeURIComponent(fy)}` : ""}` : (fy ? `?fy=${encodeURIComponent(fy)}` : ""));
+  const errors: Flash[] = [];
+  if (!code) errors.push(["danger", t("adm.required", { field: t("f.code") })]);
+  if (!name) errors.push(["danger", t("adm.required", { field: t("f.name") })]);
+  if (errors.length) redirect(withFlash(back, errors));
+  // damee jiraachuu mirkaneessi: redirect 'never' ta'uun sectorId lakkoofsaa gadi buusa
+  if (!sectorId || !(await prisma.sector.findUnique({ where: { id: sectorId } }))) redirect(withFlash(back, [["danger", t("adm.required", { field: t("flt.sector") })]]));
+  const chosen = fd.getAll("locations").map(Number).filter(Number.isInteger);
+  // gulaalaa KPI wajjin walgitu: direction/planMethod/aggregation jalqabaa + tartiiba itti aanu
+  const [direction, planMethod, aggregation, maxSort] = await Promise.all([
+    prisma.direction.findFirst({ orderBy: { sort: "asc" } }),
+    prisma.planMethod.findFirst({ orderBy: { sort: "asc" } }),
+    prisma.aggregation.findFirst({ orderBy: { sort: "asc" } }),
+    prisma.kpi.aggregate({ _max: { sort: true } }),
+  ]);
+  let kid: number;
+  try {
+    kid = (await prisma.kpi.create({
+      data: { code, name, sectorId, unitId: unitId || null,
+        directionId: direction?.id ?? null, planMethodId: planMethod?.id ?? null, aggregationId: aggregation?.id ?? null,
+        sort: (maxSort._max.sort ?? 0) + 1, active: true },
+    })).id;
+  } catch (e) {
+    redirect(withFlash(back, [["danger", prismaCode(e) === "P2002" ? t("adm.duplicate") : t("adm.bad_value", { field: String((e as Error).message).slice(0, 120) })]]));
+  }
+  if (chosen.length) await prisma.kpiLocation.createMany({ data: chosen.map((locationId) => ({ kpiId: kid, locationId })) });
+  await audit("create", u.id, "kpi", kid, { code, name, sectorId, unitId: unitId || null, locations: chosen.sort() });
+  redirect(withFlash(`/karoora?sector=${sectorId}${fy ? `&fy=${encodeURIComponent(fy)}` : ""}`, [["success", t("kpi.created")]]));
+}

@@ -7,7 +7,7 @@ import { fmtNum, fmtRaw } from "@/lib/format";
 import { planEditable } from "@/lib/workflow";
 import { PageHead, PeriodFilter, SelectF } from "@/components/ui";
 import { savePlansAction } from "@/app/actions/entry";
-import { createSectorAction } from "@/app/actions/admin";
+import { createSectorAction, createKpiAction } from "@/app/actions/admin";
 
 export default async function PlansPage({ searchParams }: { searchParams: Promise<SP> }) {
   const u = await requireUser("canEnter");
@@ -15,7 +15,11 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const sel = await selection(sp);
   const fy = sel.fy;
-  const [sectors, locations] = await Promise.all([sectorsFor(u, false), locationsFor(u, false)]);
+  const [sectors, locations, units] = await Promise.all([
+    sectorsFor(u, false),
+    locationsFor(u, false),
+    prisma.unit.findMany({ where: { active: true }, orderBy: [{ sort: "asc" }, { name: "asc" }], select: { id: true, name: true } }),
+  ]);
   let sectorId = int(sp, "sector");
   if (!sectors.some((s) => s.id === sectorId)) sectorId = sectors[0]?.id ?? null;
   const kpis = sectorId ? await prisma.kpi.findMany({ where: { active: true, sectorId }, orderBy: [{ sort: "asc" }, { code: "asc" }], include: { unit: true, locations: true } }) : [];
@@ -44,6 +48,25 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
           </form>
         </details>
       ) : null}
+      {admin && sectorId ? (
+        <details className="card noprint" style={{ maxWidth: 620, marginTop: 12 }} open={kpis.length === 0}>
+          <summary><b>{t("kpi.add")}</b></summary>
+          <form action={createKpiAction} className="form" style={{ marginTop: 10 }}>
+            <input type="hidden" name="sectorId" value={sectorId} />
+            <input type="hidden" name="fy" value={fy?.id ?? ""} />
+            <label>{t("f.code")}<input name="code" required autoComplete="off" /></label>
+            <label>{t("f.name")}<input name="name" required autoComplete="off" /></label>
+            <label>{t("f.unit_id")}
+              <select name="unitId"><option value="" />{units.map((un) => <option key={un.id} value={un.id}>{un.name}</option>)}</select>
+            </label>
+            <fieldset><legend>{t("f.locations")}</legend>
+              <p className="small muted">{t("hint.locations")}</p>
+              {locations.map((l) => <label key={l.id} className="chk"><input type="checkbox" name="locations" value={l.id} /> {l.name}</label>)}
+            </fieldset>
+            <div className="bar-actions"><button className="btn primary" type="submit">{t("btn.new")}</button></div>
+          </form>
+        </details>
+      ) : null}
       {fy?.plansLocked ? <div className="flash warning">{t("plan.locked")}</div> : null}
       {admin && sectorId && !kpis.length ? <div className="flash info">{t("plan.empty_kpis")}</div> : null}
       {admin && kpis.length ? <p className="muted small">{t("plan.admin_full")}</p> : null}
@@ -55,7 +78,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
             {kpis.map((k) => {
               let tot = 0, any = false;
               return (
-                <tr key={k.id}><td>{k.code}</td><td>{k.name}</td><td className="small">{k.unit?.name ?? ""}</td>
+                <tr key={k.id}><td>{admin ? <a href={`/bulchiinsa/kpi/${k.id}`}>{k.code}</a> : k.code}</td><td>{k.name}</td><td className="small">{k.unit?.name ?? ""}</td>
                   {cols.map((l) => {
                     const key = `${k.id}:${l.id}`;
                     const v = values.get(key) ?? null;
