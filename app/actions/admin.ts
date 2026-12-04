@@ -166,3 +166,27 @@ export async function workbookAction(fd: FormData) {
   const lines = Object.entries(stats).map(([k, v]) => `${t("tbl." + k) === "tbl." + k ? k : t("tbl." + k)}: ${Array.isArray(v) ? v.join(", ") : v}`).join(" · ");
   redirect(withFlash("/bulchiinsa/workbook", [["success", t("wb.done")], ["info", lines]]));
 }
+
+/** Damee haaraa Karoora Waggaa fuula irraa uumi (bulchaa qofa). */
+export async function createSectorAction(fd: FormData) {
+  const u = await requireUser("canAdmin");
+  const t = await getT();
+  const code = String(fd.get("code") ?? "").trim().toUpperCase();
+  const name = String(fd.get("name") ?? "").trim();
+  const fy = String(fd.get("fy") ?? "");
+  const back = "/karoora" + (fy ? `?fy=${encodeURIComponent(fy)}` : "");
+  const errors: Flash[] = [];
+  if (!code) errors.push(["danger", t("adm.required", { field: t("f.code") })]);
+  if (!name) errors.push(["danger", t("adm.required", { field: t("f.name") })]);
+  if (errors.length) redirect(withFlash(back, errors));
+  // tartiiba itti aanu: guddina sadarkaa ilaalcha keessatti
+  const nextSort = ((await prisma.sector.aggregate({ _max: { sort: true } }))._max.sort ?? 0) + 1;
+  let sid: number;
+  try {
+    sid = (await prisma.sector.create({ data: { code, name, sort: nextSort, active: true } })).id;
+  } catch (e) {
+    redirect(withFlash(back, [["danger", prismaCode(e) === "P2002" ? t("adm.duplicate") : t("adm.bad_value", { field: String((e as Error).message).slice(0, 120) })]]));
+  }
+  await audit("create", u.id, "sector", sid, { code, name });
+  redirect(withFlash(`/karoora?sector=${sid}${fy ? `&fy=${encodeURIComponent(fy)}` : ""}`, [["success", t("plan.sector_created")]]));
+}

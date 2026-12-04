@@ -61,18 +61,31 @@ export async function savePlansAction(fd: FormData) {
   let sectorId = Number(fd.get("sector")) || null;
   if (!sectors.some((s) => s.id === sectorId)) sectorId = sectors[0]?.id ?? null;
   if (!fy || !sectorId || !planEditable(u, fy)) forbidden();
-  const locIds = new Set((await locationsFor(u, false)).map((l) => l.id));
-  const applic = await prisma.kpiLocation.findMany({ where: { kpi: { sectorId, active: true } }, include: { kpi: { select: { code: true } } } });
+  const locs = await locationsFor(u, false);
+  const kpis = await prisma.kpi.findMany({ where: { sectorId, active: true }, select: { id: true, code: true } });
+  const linked = new Set((await prisma.kpiLocation.findMany({ where: { kpi: { sectorId, active: true } }, select: { kpiId: true, locationId: true } })).map((r) => `${r.kpiId}:${r.locationId}`));
+  const admin = !!u.role.canAdmin;
+  // Bulchaan kartoora guutuu (KPI × Aanaa hunda) gula; mit-bulchaa kpiLocation walitti hidhame qofa.
   const msgs: Flash[] = [];
   let changed = 0;
-  for (const a of applic) {
-    const key = `p_${a.kpiId}_${a.locationId}`;
-    if (!fd.has(key) || !locIds.has(a.locationId)) continue;
-    let v: number | null;
-    try { v = parseNum(fd.get(key)); } catch { msgs.push(["danger", t("entry.bad_number", { code: a.kpi.code, value: fd.get(key) })]); continue; }
-    if (await upsertPlan(u, fy.id, a.locationId, a.kpiId, v)) changed++;
+  let linksMade = 0;
+  for (const k of kpis) {
+    for (const l of locs) {
+      const key = `p_${k.id}_${l.id}`;
+      if (!fd.has(key)) continue;
+      const combo = `${k.id}:${l.id}`;
+      if (!admin && !linked.has(combo)) continue;
+      let v: number | null;
+      try { v = parseNum(fd.get(key)); } catch { msgs.push(["danger", t("entry.bad_number", { code: k.code, value: fd.get(key) })]); continue; }
+      // Bulchaan gatii galchuun KPI san aanaa sanaatti hidhata (records guutuu).
+      if (admin && v !== null && !linked.has(combo)) {
+        try { await prisma.kpiLocation.create({ data: { kpiId: k.id, locationId: l.id } }); linked.add(combo); linksMade++; } catch { /* waldaa: duraan jira */ }
+      }
+      if (await upsertPlan(u, fy.id, l.id, k.id, v)) changed++;
+    }
   }
   msgs.push(["success", t("entry.saved", { n: changed })]);
+  if (admin && linksMade) msgs.push(["info", t("plan.links_made", { n: linksMade })]);
   redirect(withFlash("/karoora" + qs({ fy: fy.id, sector: sectorId }), msgs));
 }
 
