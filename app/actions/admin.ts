@@ -11,6 +11,7 @@ import { TABLES, REQUIRED, KPI_FIELDS } from "@/lib/adminmeta";
 import { coerce, delegate, prismaCode } from "@/lib/admin";
 import { importStandardWorkbook } from "@/lib/seed";
 import { nextSectorCode, nextKpiCode } from "@/lib/codes";
+import { kpiDefaults } from "@/lib/kpidefaults";
 
 export async function saveTableAction(fd: FormData) {
   const u = await requireUser("canAdmin");
@@ -84,15 +85,33 @@ export async function saveKpiAction(fd: FormData) {
     try { vals[f] = coerce(ft, fd.get(f), fd.has(f)); } catch { errors.push(["danger", t("adm.bad_value", { field: t("f." + snake(f)) })]); }
   }
   if (vals.code) vals.code = String(vals.code).toUpperCase().replace(/\s+/g, "");
+  const old = id ? await prisma.kpi.findUnique({ where: { id }, select: { code: true, sectorId: true, owner: true, sector: { select: { owner: true, name: true } } } }) : null;
   if (!vals.name) errors.push(["danger", t("adm.required", { field: t("f.kpi_name") })]);
   if (!vals.sectorId || !(await prisma.sector.findUnique({ where: { id: vals.sectorId } }))) errors.push(["danger", t("adm.required", { field: t("f.sector_id") })]);
   // Koodii KPI: duwwaa yoo ta'e (KPI haaraa) koodii damee + lakkoofsa itti aanu; KPI jiru koodii isaa eeggata
-  if (!errors.length && !vals.code) {
-    vals.code = id ? (await prisma.kpi.findUnique({ where: { id }, select: { code: true } }))?.code : await nextKpiCode(vals.sectorId);
+  const info: Flash[] = [];
+  if (!errors.length && old && vals.sectorId !== old.sectorId) {
+    // Damee jijjiirame: koodiin KPI damee haaraa jalatti haaromfama (bulchaan koodii adda yoo hin galchine).
+    // Daataan (karoora, galtee) kpiId irratti hidhame waan ta'eef hin badu.
+    if (!vals.code || vals.code === old.code) {
+      vals.code = await nextKpiCode(vals.sectorId);
+      info.push(["info", t("kpi.code_changed", { old: old.code, code: vals.code })]);
+    }
+    // itti gaafatamaan damee duraanii irraa dhufe yoo ta'e, damee haaraa fudhata
+    if (!vals.owner || vals.owner === (old.sector.owner || old.sector.name)) {
+      const ns = await prisma.sector.findUnique({ where: { id: vals.sectorId }, select: { owner: true, name: true } });
+      vals.owner = ns?.owner || ns?.name || null;
+    }
   }
+  if (!errors.length && !vals.code) vals.code = old ? old.code : await nextKpiCode(vals.sectorId);
   if (vals.sort === null) vals.sort = 0;
   if (errors.length) redirect(withFlash(self, errors));
   const chosen = fd.getAll("locations").map(Number).filter(Number.isInteger);
+  // KPI haaraa: foormulaa/madda daataa/yeroo/abbaa duwwaa yoo ta'an, KPI jiran irraa ofumaan guutamu
+  if (!id) {
+    const d = await kpiDefaults(vals.sectorId, chosen);
+    for (const f of ["formula", "dataSource", "frequency", "owner"] as const) if (!vals[f]) vals[f] = d[f];
+  }
   let kid = id;
   try {
     if (id) await prisma.kpi.update({ where: { id }, data: vals as any });
@@ -105,7 +124,7 @@ export async function saveKpiAction(fd: FormData) {
     prisma.kpiLocation.createMany({ data: chosen.map((locationId) => ({ kpiId: kid!, locationId })) }),
   ]);
   await audit(id ? "update" : "create", u.id, "kpi", kid, { ...vals, locations: chosen.sort() });
-  redirect(withFlash(`/kpi/${kid}`, [["success", t("adm.saved")]]));
+  redirect(withFlash(`/kpi/${kid}`, [["success", t("adm.saved")], ...info]));
 }
 
 export async function saveUserAction(fd: FormData) {
@@ -232,8 +251,9 @@ export async function createKpiAction(fd: FormData) {
     prisma.aggregation.findFirst({ orderBy: { sort: "asc" } }),
     prisma.kpi.aggregate({ _max: { sort: true } }),
   ]);
+  const def = await kpiDefaults(sectorId, chosen);
   const data = {
-    name, sectorId, unitId: num("unitId"),
+    name, sectorId, unitId: num("unitId"), ...def,
     directionId: num("directionId") ?? direction?.id ?? null, planMethodId: num("planMethodId") ?? planMethod?.id ?? null,
     aggregationId: num("aggregationId") ?? aggregation?.id ?? null, genderSplit: fd.has("genderSplit"),
     sort: (maxSort._max.sort ?? 0) + 1, active: true,

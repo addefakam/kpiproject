@@ -34,27 +34,34 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   // Unka KPI haaraa: filannoo gulaalaa KPI guutuu wajjin tokko; koodiin itti aanu dursee agarsiifama
   const ord = [{ sort: "asc" as const }, { name: "asc" as const }];
   const form = admin && sectorId ? await (async () => {
-    const [units, directions, planMethods, aggregations, locLevels, sector, nextCode] = await Promise.all([
+    const [units, directions, planMethods, aggregations, locLevels, sector, codes] = await Promise.all([
       prisma.unit.findMany({ where: { active: true }, orderBy: ord, select: { id: true, name: true } }),
       prisma.direction.findMany({ orderBy: ord, select: { id: true, name: true } }),
       prisma.planMethod.findMany({ orderBy: ord, select: { id: true, name: true } }),
       prisma.aggregation.findMany({ orderBy: ord, select: { id: true, name: true } }),
       prisma.location.findMany({ where: { active: true }, select: { id: true, level: { select: { code: true, name: true } } } }),
       prisma.sector.findUnique({ where: { id: sectorId }, select: { code: true, name: true } }),
-      nextKpiCode(sectorId),
+      // damee hundaaf koodii KPI itti aanu (filannoo Damee keessatti agarsiifama)
+      Promise.all(sectors.map(async (x) => [x.id, x.name, await nextKpiCode(x.id)] as const)),
     ]);
     // aanaaleen sadarkaa durtii (workbook_map: location_levels.default) ofumaan filatamu; yoo hin jiraanne hunduu
     const lv = new Map(locLevels.map((l) => [l.id, l.level]));
     const dflt = (wbMap as any).location_levels?.default as string | undefined;
     const anyDefault = locations.some((l) => lv.get(l.id)?.code === dflt);
     const checked = new Set(locations.filter((l) => !anyDefault || lv.get(l.id)?.code === dflt).map((l) => l.id));
-    return { units, directions, planMethods, aggregations, lv, checked, sector, nextCode };
+    return { units, directions, planMethods, aggregations, lv, checked, sector, codes };
   })() : null;
   return (
     <>
       <PageHead over={t("over.data")} title={t("plan.title")} sub={t("plan.help")} />
       <form className="filters" method="get" key={`${fy?.id}-${sectorId}`}>
         <SelectF name="sector" label={t("flt.sector")} options={sectors} current={sectorId} />
+        {admin ? (
+          <div className="add-btns noprint">
+            <a className="btn" href={`/karoora?add=sector${fy ? `&fy=${fy.id}` : ""}${sectorId ? `&sector=${sectorId}` : ""}#add-sector`}>+ {t("plan.add_sector")}</a>
+            {sectorId ? <a className="btn" href={`/karoora?add=kpi&sector=${sectorId}${fy ? `&fy=${fy.id}` : ""}#add-kpi`}>+ {t("kpi.add")}</a> : null}
+          </div>
+        ) : null}
         <PeriodFilter sel={sel} t={t} showStatus={false} showPeriod={false} />
       </form>
       {admin ? (
@@ -74,10 +81,9 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
         <details key={`k-${add}-${sectorId}`} id="add-kpi" className="card noprint" style={{ maxWidth: 680, marginTop: 12 }} open={add === "kpi" || kpis.length === 0}>
           <summary><b>{t("kpi.add")}</b> <span className="muted small">– {form.sector?.name}</span></summary>
           <form action={createKpiAction} className="form" style={{ marginTop: 10 }}>
-            <input type="hidden" name="sectorId" value={sectorId!} />
-            <input type="hidden" name="fy" value={fy?.id ?? ""} />
-            <label>{t("f.code")}<input value={form.nextCode ?? ""} readOnly disabled />
-              <small className="hint">{t("hint.kpi_code_auto", { prefix: form.sector?.code ?? "" })}</small></label>
+            <label>{t("kpi.sector_pick")}
+              <select name="sectorId" defaultValue={sectorId!}>{form.codes.map(([id, n, c]) => <option key={id} value={id}>{n} ({c})</option>)}</select>
+            </label>
             <label>{t("f.kpi_name")}<input name="name" required autoComplete="off" /></label>
             <label>{t("f.unit_id")}
               <select name="unitId"><option value="" />{form.units.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>

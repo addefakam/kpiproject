@@ -17,7 +17,7 @@ export default async function KpiList({ searchParams }: { searchParams: Promise<
   return (
     <>
       <PageHead over={t("over.reports")} title={t("kpi.title")} sub={t("kpi.subtitle", { n: kpis.length })}>
-        {admin ? <a className="btn primary" href={"/bulchiinsa/kpi/haaraa" + qs({ sector: sectorId })}>{t("btn.new_kpi")}</a> : null}
+        {admin ? <a className="btn primary" href={"/karoora" + qs({ sector: sectorId, add: "kpi" }) + "#add-kpi"}>{t("btn.new_kpi")}</a> : null}
         <a className="btn" href={"/xlsx/kpi" + qs({ sector: sectorId, q: term })}>{t("btn.excel")}</a>
       </PageHead>
       <form className="filters" method="get" key={`${sectorId}-${term}`}>

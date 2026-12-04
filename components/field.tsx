@@ -2,7 +2,7 @@ import type { FType } from "@/lib/adminmeta";
 import { snake, type TFn, type Labels } from "@/lib/i18n";
 
 /** lk: furtuu label adda (fkn. KPI irratti 'name' → 'kpi_name' = Agarsiistuu); ph: placeholder */
-export function Field({ f, ft, v, refs, t, labels, lk, ph }: { f: string; ft: FType; v: unknown; refs: Record<string, [number, string][]>; t: TFn; labels: Labels; lk?: string; ph?: string }) {
+export function Field({ f, ft, v, refs, t, labels, lk, ph, hint }: { f: string; ft: FType; v: unknown; refs: Record<string, [number, string][]>; t: TFn; labels: Labels; lk?: string; ph?: string; hint?: string }) {
   const key = lk ?? snake(f);
   const val = v === null || v === undefined ? "" : String(v);
   let input: React.ReactNode;
@@ -21,7 +21,7 @@ export function Field({ f, ft, v, refs, t, labels, lk, ph }: { f: string; ft: FT
   return (
     <label className={ft === "bool" ? "" : undefined}>{t("f." + key)}
       {input}
-      <small className="hint">{labels["hint." + key] ?? ""}</small>
+      <small className="hint">{hint ?? labels["hint." + key] ?? ""}</small>
     </label>
   );
 }
