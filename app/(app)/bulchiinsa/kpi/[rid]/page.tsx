@@ -51,14 +51,7 @@ export default async function KpiEdit({ params, searchParams }: { params: Promis
       </PageHead>
       <form action={saveKpiAction} className="card form" key={sp.f ?? ""}>
         <input type="hidden" name="_id" value={id ?? ""} />
-        {/* Dameen KPI jiru hin jijjiiramu (koodiin KPI koodii damee irratti hundaa'a) */}
-        {KPI_FIELDS.map(([f, ft]) => id && f === "sectorId" ? (
-          <label key={f}>{t("f.sector_id")}
-            <select disabled defaultValue={String(row!.sectorId)}>{refs.sectorId.map(([sid, n]) => <option key={sid} value={sid}>{n}</option>)}</select>
-            <input type="hidden" name="sectorId" value={String(row!.sectorId)} />
-            <small className="hint">{t("hint.sector_locked")}</small>
-          </label>
-        ) : <Field key={f} f={f} ft={ft} v={row![f]} refs={refs} t={t} labels={labels} lk={LABEL_KEYS["kpi." + f]} ph={f === "code" ? codeHint : undefined} />)}
+        {KPI_FIELDS.map(([f, ft]) => <Field key={f} f={f} ft={ft} v={row![f]} refs={refs} t={t} labels={labels} lk={LABEL_KEYS["kpi." + f]} ph={f === "code" ? codeHint : undefined} hint={f === "sectorId" && id ? t("hint.sector_change") : undefined} />)}
         <fieldset><legend>{t("f.locations")}</legend>
           <p className="small muted">{t("hint.locations")}</p>
           {locations.map((l) => <label key={l.id} className="chk"><input type="checkbox" name="locations" value={l.id} defaultChecked={chosen.has(l.id)} /> {l.name} <small className="muted">({l.level?.name ?? ""})</small></label>)}

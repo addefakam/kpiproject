@@ -85,14 +85,25 @@ export async function saveKpiAction(fd: FormData) {
     try { vals[f] = coerce(ft, fd.get(f), fd.has(f)); } catch { errors.push(["danger", t("adm.bad_value", { field: t("f." + snake(f)) })]); }
   }
   if (vals.code) vals.code = String(vals.code).toUpperCase().replace(/\s+/g, "");
-  // KPI jiru damee biraatti hin jijjiiramu (koodii fi gabaasni damee irratti hundaa'u)
-  if (id) vals.sectorId = (await prisma.kpi.findUnique({ where: { id }, select: { sectorId: true } }))?.sectorId ?? vals.sectorId;
+  const old = id ? await prisma.kpi.findUnique({ where: { id }, select: { code: true, sectorId: true, owner: true, sector: { select: { owner: true, name: true } } } }) : null;
   if (!vals.name) errors.push(["danger", t("adm.required", { field: t("f.kpi_name") })]);
   if (!vals.sectorId || !(await prisma.sector.findUnique({ where: { id: vals.sectorId } }))) errors.push(["danger", t("adm.required", { field: t("f.sector_id") })]);
   // Koodii KPI: duwwaa yoo ta'e (KPI haaraa) koodii damee + lakkoofsa itti aanu; KPI jiru koodii isaa eeggata
-  if (!errors.length && !vals.code) {
-    vals.code = id ? (await prisma.kpi.findUnique({ where: { id }, select: { code: true } }))?.code : await nextKpiCode(vals.sectorId);
+  const info: Flash[] = [];
+  if (!errors.length && old && vals.sectorId !== old.sectorId) {
+    // Damee jijjiirame: koodiin KPI damee haaraa jalatti haaromfama (bulchaan koodii adda yoo hin galchine).
+    // Daataan (karoora, galtee) kpiId irratti hidhame waan ta'eef hin badu.
+    if (!vals.code || vals.code === old.code) {
+      vals.code = await nextKpiCode(vals.sectorId);
+      info.push(["info", t("kpi.code_changed", { old: old.code, code: vals.code })]);
+    }
+    // itti gaafatamaan damee duraanii irraa dhufe yoo ta'e, damee haaraa fudhata
+    if (!vals.owner || vals.owner === (old.sector.owner || old.sector.name)) {
+      const ns = await prisma.sector.findUnique({ where: { id: vals.sectorId }, select: { owner: true, name: true } });
+      vals.owner = ns?.owner || ns?.name || null;
+    }
   }
+  if (!errors.length && !vals.code) vals.code = old ? old.code : await nextKpiCode(vals.sectorId);
   if (vals.sort === null) vals.sort = 0;
   if (errors.length) redirect(withFlash(self, errors));
   const chosen = fd.getAll("locations").map(Number).filter(Number.isInteger);
@@ -113,7 +124,7 @@ export async function saveKpiAction(fd: FormData) {
     prisma.kpiLocation.createMany({ data: chosen.map((locationId) => ({ kpiId: kid!, locationId })) }),
   ]);
   await audit(id ? "update" : "create", u.id, "kpi", kid, { ...vals, locations: chosen.sort() });
-  redirect(withFlash(`/kpi/${kid}`, [["success", t("adm.saved")]]));
+  redirect(withFlash(`/kpi/${kid}`, [["success", t("adm.saved")], ...info]));
 }
 
 export async function saveUserAction(fd: FormData) {
