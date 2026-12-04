@@ -29,6 +29,7 @@ h1{font-size:34px;margin:0;line-height:1.15}h2{font-size:21px;margin:26px 0 10px
 .side-nav a:hover{background:var(--soft);text-decoration:none}
 .side-nav a.on{background:#eceef1;color:var(--ink);font-weight:650}
 .side-nav a.on::before{content:"";position:absolute;left:-14px;top:8px;bottom:8px;width:4px;border-radius:0 3px 3px 0;background:var(--ink)}
+.side-nav a.sub{padding:7px 14px 7px 36px;font-size:14px;color:#5a626b}
 .side-foot{border-top:1px solid var(--line);padding-top:12px;margin-top:10px}
 .live{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px;padding:6px 10px}
 .live i{width:9px;height:9px;border-radius:50%;background:#2fb56a;box-shadow:0 0 0 3px #d8f3e3}
@@ -37,6 +38,7 @@ h1{font-size:34px;margin:0;line-height:1.15}h2{font-size:21px;margin:26px 0 10px
 body.side-collapsed{--side:76px}
 body.side-collapsed .side .lbl,body.side-collapsed .side-brand span,body.side-collapsed .live{display:none}
 body.side-collapsed .side-nav a{justify-content:center;padding:11px 0}
+body.side-collapsed .side-nav a.sub{padding:7px 0}
 body.side-collapsed .collapse{justify-content:center}
 body.side-collapsed .collapse .ico{transform:rotate(180deg)}
 .content{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}

@@ -30,6 +30,9 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   const values = new Map<string, number | null>();
   if (fy) for (const p of await prisma.plan.findMany({ where: { fyId: fy.id, kpi: { sectorId: sectorId ?? -1 } } })) values.set(`${p.kpiId}:${p.locationId}`, p.annualPlan);
   const ok = planEditable(u, fy);
+  // Sidebar irraa: ?add=sector | ?add=kpi unka walfakkaatu bana. Damee tokkollee yoo hin jiraanne, unka damee bana.
+  const add = String(sp.add ?? "");
+  const openSector = add === "sector" || (add === "kpi" && !sectorId);
   return (
     <>
       <PageHead over={t("over.data")} title={t("plan.title")} sub={t("plan.help")} />
@@ -38,7 +41,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
         <PeriodFilter sel={sel} t={t} showStatus={false} showPeriod={false} />
       </form>
       {admin ? (
-        <details className="card noprint" style={{ maxWidth: 460, marginTop: 12 }}>
+        <details key={`s-${add}`} id="add-sector" className="card noprint" style={{ maxWidth: 460, marginTop: 12 }} open={openSector}>
           <summary><b>{t("plan.add_sector")}</b></summary>
           <form action={createSectorAction} className="filters" style={{ marginTop: 10, alignItems: "end" }}>
             <input type="hidden" name="fy" value={fy?.id ?? ""} />
@@ -49,7 +52,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
         </details>
       ) : null}
       {admin && sectorId ? (
-        <details className="card noprint" style={{ maxWidth: 620, marginTop: 12 }} open={kpis.length === 0}>
+        <details key={`k-${add}-${sectorId}`} id="add-kpi" className="card noprint" style={{ maxWidth: 620, marginTop: 12 }} open={add === "kpi" || kpis.length === 0}>
           <summary><b>{t("kpi.add")}</b></summary>
           <form action={createKpiAction} className="form" style={{ marginTop: 10 }}>
             <input type="hidden" name="sectorId" value={sectorId} />
