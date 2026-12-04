@@ -8,3 +8,4 @@ UPDATE "kpi" SET "frequency" = (SELECT "frequency" FROM "kpi" WHERE "frequency" 
 -- Itti gaafatamaa duwwaa: damee KPI sanaa (abbaa damee, yoo hin jiraanne maqaa damee).
 UPDATE "kpi" k SET "owner" = COALESCE(NULLIF(s."owner", ''), s."name") FROM "sector" s
  WHERE s."id" = k."sectorId" AND (k."owner" IS NULL OR k."owner" = '');
+INSERT INTO "label" ("key", "text") SELECT 'hint.sector_locked', 'Dameen KPI uumame booda hin jijjiiramu (koodiin KPI koodii damee irraa ijaarame). Damee biraaf KPI haaraa dabali.' WHERE EXISTS (SELECT 1 FROM "label") ON CONFLICT ("key") DO NOTHING;

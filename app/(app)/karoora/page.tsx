@@ -55,6 +55,12 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
       <PageHead over={t("over.data")} title={t("plan.title")} sub={t("plan.help")} />
       <form className="filters" method="get" key={`${fy?.id}-${sectorId}`}>
         <SelectF name="sector" label={t("flt.sector")} options={sectors} current={sectorId} />
+        {admin ? (
+          <div className="add-btns noprint">
+            <a className="btn" href={`/karoora?add=sector${fy ? `&fy=${fy.id}` : ""}${sectorId ? `&sector=${sectorId}` : ""}#add-sector`}>+ {t("plan.add_sector")}</a>
+            {sectorId ? <a className="btn" href={`/karoora?add=kpi&sector=${sectorId}${fy ? `&fy=${fy.id}` : ""}#add-kpi`}>+ {t("kpi.add")}</a> : null}
+          </div>
+        ) : null}
         <PeriodFilter sel={sel} t={t} showStatus={false} showPeriod={false} />
       </form>
       {admin ? (

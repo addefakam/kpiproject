@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { getT, getLabels } from "@/lib/i18n";
@@ -16,6 +16,11 @@ export default async function KpiEdit({ params, searchParams }: { params: Promis
   const t = await getT();
   const labels = await getLabels();
   const { rid } = await params;
+  // KPI haaraa: adeemsa tokko qofa (Karoora Waggaa > KPI Haaraa Dabali), koodii fi gatii durtii ofumaan
+  if (rid === "haaraa") {
+    const s = Number((await searchParams).sector) || null;
+    redirect("/karoora?" + (s ? `sector=${s}&` : "") + "add=kpi#add-kpi");
+  }
   const id = rid === "haaraa" ? null : Number(rid);
   let row: Record<string, unknown> | null = id ? await prisma.kpi.findUnique({ where: { id }, include: { locations: true } }) : null;
   if (rid !== "haaraa" && !row) notFound();
@@ -46,7 +51,14 @@ export default async function KpiEdit({ params, searchParams }: { params: Promis
       </PageHead>
       <form action={saveKpiAction} className="card form" key={sp.f ?? ""}>
         <input type="hidden" name="_id" value={id ?? ""} />
-        {KPI_FIELDS.map(([f, ft]) => <Field key={f} f={f} ft={ft} v={row![f]} refs={refs} t={t} labels={labels} lk={LABEL_KEYS["kpi." + f]} ph={f === "code" ? codeHint : undefined} />)}
+        {/* Dameen KPI jiru hin jijjiiramu (koodiin KPI koodii damee irratti hundaa'a) */}
+        {KPI_FIELDS.map(([f, ft]) => id && f === "sectorId" ? (
+          <label key={f}>{t("f.sector_id")}
+            <select disabled defaultValue={String(row!.sectorId)}>{refs.sectorId.map(([sid, n]) => <option key={sid} value={sid}>{n}</option>)}</select>
+            <input type="hidden" name="sectorId" value={String(row!.sectorId)} />
+            <small className="hint">{t("hint.sector_locked")}</small>
+          </label>
+        ) : <Field key={f} f={f} ft={ft} v={row![f]} refs={refs} t={t} labels={labels} lk={LABEL_KEYS["kpi." + f]} ph={f === "code" ? codeHint : undefined} />)}
         <fieldset><legend>{t("f.locations")}</legend>
           <p className="small muted">{t("hint.locations")}</p>
           {locations.map((l) => <label key={l.id} className="chk"><input type="checkbox" name="locations" value={l.id} defaultChecked={chosen.has(l.id)} /> {l.name} <small className="muted">({l.level?.name ?? ""})</small></label>)}

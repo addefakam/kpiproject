@@ -85,6 +85,8 @@ export async function saveKpiAction(fd: FormData) {
     try { vals[f] = coerce(ft, fd.get(f), fd.has(f)); } catch { errors.push(["danger", t("adm.bad_value", { field: t("f." + snake(f)) })]); }
   }
   if (vals.code) vals.code = String(vals.code).toUpperCase().replace(/\s+/g, "");
+  // KPI jiru damee biraatti hin jijjiiramu (koodii fi gabaasni damee irratti hundaa'u)
+  if (id) vals.sectorId = (await prisma.kpi.findUnique({ where: { id }, select: { sectorId: true } }))?.sectorId ?? vals.sectorId;
   if (!vals.name) errors.push(["danger", t("adm.required", { field: t("f.kpi_name") })]);
   if (!vals.sectorId || !(await prisma.sector.findUnique({ where: { id: vals.sectorId } }))) errors.push(["danger", t("adm.required", { field: t("f.sector_id") })]);
   // Koodii KPI: duwwaa yoo ta'e (KPI haaraa) koodii damee + lakkoofsa itti aanu; KPI jiru koodii isaa eeggata

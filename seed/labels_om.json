@@ -212,6 +212,7 @@
  "hint.password_new": "Fayyadamaa haaraaf dirqama",
  "hint.periods_per_year": "Torban 52, Ji'a 12, Kurmaana 4",
  "hint.sector_code_auto": "Koodiin damee qubee 2 maqaa damee irraa ofumaan uumama (fkn. Galii → GL). Koodiin KPI damee kanaa koodii kana fayyadamu (GL01, GL02 …).",
+ "hint.sector_locked": "Dameen KPI uumame booda hin jijjiiramu (koodiin KPI koodii damee irraa ijaarame). Damee biraaf KPI haaraa dabali.",
  "hint.start_date": "Duwwaa yoo dhiifte bara Itoophiyaa irraa ofumaan herregama (fkn. 2026-07-08)",
  "hint.user_location": "Duwwaa = aanaa hunda",
  "hint.user_sector": "Duwwaa = damee hunda",
