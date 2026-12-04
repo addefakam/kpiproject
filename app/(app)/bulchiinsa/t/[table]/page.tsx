@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getT, snake } from "@/lib/i18n";
-import { TABLES } from "@/lib/adminmeta";
+import { TABLES, LABEL_KEYS } from "@/lib/adminmeta";
 import { delegate, refOptions } from "@/lib/admin";
 import { fmtPct } from "@/lib/format";
 import { PageHead } from "@/components/ui";
@@ -22,7 +22,7 @@ export default async function TableList({ params }: { params: Promise<{ table: s
         <a className="btn primary" href={`/bulchiinsa/t/${table}/haaraa`}>{t("btn.new")}</a>
       </PageHead>
       <div className="tblwrap"><table className="tbl">
-        <thead><tr>{meta.fields.map(([f]) => <th key={f}>{t("f." + snake(f))}</th>)}<th /></tr></thead>
+        <thead><tr>{meta.fields.map(([f]) => <th key={f}>{t("f." + (LABEL_KEYS[table + "." + f] ?? snake(f)))}</th>)}<th /></tr></thead>
         <tbody>{rows.map((r: any) => (
           <tr key={r.id}>
             {meta.fields.map(([f, ft]) => {

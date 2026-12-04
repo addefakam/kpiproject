@@ -91,6 +91,8 @@ Gatiin kamiyyuu sirna keessatti hin galfamne; hundi **Bulchiinsa** irraa jijjiir
 | Maqaa dhaabbataa, seerota biroo | Bulchiinsa > Qindaa'ina waliigalaa |
 | Barreeffama fuulaa hunda | Bulchiinsa > Jechoota fuulaa (UI) |
 
+Damee fi KPI haaraa: *Karoora Waggaa > Damee Haaraa Dabali* (maqaa damee qofa galchi) achii *KPI Haaraa Dabali* (Agarsiistuu, safartuu, kallattii, akkaataa karoora, aanaalee). **Koodiin ofumaan uumama**: koodii damee qubee 2 maqaa irraa (fkn. Fayyaa Hawaasaa → FH), koodii KPI koodii damee + lakkoofsa itti aanu (FH01, FH02 …). Sana booda karoora waggaa gabatee keessatti galchi; KPI haaraan galtee daataa, gabaasa, chaartii, Excel fi PowerPoint keessatti akkuma KPI kaanii ni mul'ata. Koodiin damee booda jijjiirame koodii KPI jiranii hin jijjiiru (unka Excel duraan raabsame akka hin cabneef).
+
 Bara baajataa haaraa jalqabuuf: *Bara baajataa > Haaraa dabali*, "Bara ammaa" filadhu, guyyaa jalqabaa fi xumuraa galchi; sana booda karoora waggaa galchi. Bara darbe "Cufameera" godhi.
 
 Waan haquu: daataa qabu (fkn. KPI gabaafame) haquun hin danda'amu; "Hojii irra jira" haquun dhoksi.

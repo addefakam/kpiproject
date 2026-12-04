@@ -10,6 +10,7 @@ import { fiscalYearDates } from "@/lib/period";
 import { TABLES, REQUIRED, KPI_FIELDS } from "@/lib/adminmeta";
 import { coerce, delegate, prismaCode } from "@/lib/admin";
 import { importStandardWorkbook } from "@/lib/seed";
+import { nextSectorCode, nextKpiCode } from "@/lib/codes";
 
 export async function saveTableAction(fd: FormData) {
   const u = await requireUser("canAdmin");
@@ -32,9 +33,17 @@ export async function saveTableAction(fd: FormData) {
   }
   const vals: Record<string, unknown> = {};
   const errors: Flash[] = [];
+  // Koodii damee: duwwaa yoo ta'e ofumaan uumama (maqaa irraa)
+  const autoCode = table === "sector";
   for (const [f, ft] of meta.fields) {
     try { vals[f] = coerce(ft, fd.get(f), fd.has(f)); } catch { errors.push(["danger", t("adm.bad_value", { field: t("f." + snake(f)) })]); }
+    if (autoCode && f === "code") continue;
     if (REQUIRED.has(f) && (vals[f] === null || vals[f] === "")) errors.push(["danger", t("adm.required", { field: t("f." + snake(f)) })]);
+  }
+  if (autoCode && !errors.length) {
+    if (vals.code) vals.code = String(vals.code).toUpperCase().replace(/\s+/g, "");
+    else if (id) vals.code = (await prisma.sector.findUnique({ where: { id }, select: { code: true } }))?.code;
+    else vals.code = await nextSectorCode(String(vals.name ?? ""));
   }
   if (!errors.length && table === "fiscal_year" && vals.label && !(vals.startDate && vals.endDate)) {
     try {
@@ -42,6 +51,10 @@ export async function saveTableAction(fd: FormData) {
     } catch { errors.push(["danger", t("adm.bad_value", { field: t("f.label") })]); }
   }
   if (errors.length) redirect(withFlash(self, errors));
+  // dirree lakkoofsaa duwwaa (tartiiba, guyyaa) null ta'uu hin danda'an: haaraaf tartiiba itti aanu, kaan 0
+  if (meta.fields.some(([f]) => f === "sort") && vals.sort === null)
+    vals.sort = id ? 0 : (((await m.aggregate({ _max: { sort: true } }))._max.sort as number | null) ?? 0) + 1;
+  if (meta.fields.some(([f]) => f === "deadlineDays") && vals.deadlineDays === null) vals.deadlineDays = 0;
   let newId = id;
   try {
     if (id) await m.update({ where: { id }, data: vals });
@@ -70,8 +83,13 @@ export async function saveKpiAction(fd: FormData) {
   for (const [f, ft] of KPI_FIELDS) {
     try { vals[f] = coerce(ft, fd.get(f), fd.has(f)); } catch { errors.push(["danger", t("adm.bad_value", { field: t("f." + snake(f)) })]); }
   }
-  if (vals.code) vals.code = String(vals.code).toUpperCase();
-  for (const f of ["code", "name", "sectorId"]) if (!vals[f]) errors.push(["danger", t("adm.required", { field: t("f." + snake(f)) })]);
+  if (vals.code) vals.code = String(vals.code).toUpperCase().replace(/\s+/g, "");
+  if (!vals.name) errors.push(["danger", t("adm.required", { field: t("f.kpi_name") })]);
+  if (!vals.sectorId || !(await prisma.sector.findUnique({ where: { id: vals.sectorId } }))) errors.push(["danger", t("adm.required", { field: t("f.sector_id") })]);
+  // Koodii KPI: duwwaa yoo ta'e (KPI haaraa) koodii damee + lakkoofsa itti aanu; KPI jiru koodii isaa eeggata
+  if (!errors.length && !vals.code) {
+    vals.code = id ? (await prisma.kpi.findUnique({ where: { id }, select: { code: true } }))?.code : await nextKpiCode(vals.sectorId);
+  }
   if (vals.sort === null) vals.sort = 0;
   if (errors.length) redirect(withFlash(self, errors));
   const chosen = fd.getAll("locations").map(Number).filter(Number.isInteger);
@@ -167,65 +185,69 @@ export async function workbookAction(fd: FormData) {
   redirect(withFlash("/bulchiinsa/workbook", [["success", t("wb.done")], ["info", lines]]));
 }
 
-/** Damee haaraa Karoora Waggaa fuula irraa uumi (bulchaa qofa). */
+/** Damee haaraa Karoora Waggaa fuula irraa uumi (bulchaa qofa). Koodiin damee ofumaan uumama. */
 export async function createSectorAction(fd: FormData) {
   const u = await requireUser("canAdmin");
   const t = await getT();
-  const code = String(fd.get("code") ?? "").trim().toUpperCase();
-  const name = String(fd.get("name") ?? "").trim();
+  const name = String(fd.get("name") ?? "").trim().replace(/\s+/g, " ");
+  const owner = String(fd.get("owner") ?? "").trim() || null;
   const fy = String(fd.get("fy") ?? "");
-  const back = "/karoora" + (fy ? `?fy=${encodeURIComponent(fy)}` : "");
-  const errors: Flash[] = [];
-  if (!code) errors.push(["danger", t("adm.required", { field: t("f.code") })]);
-  if (!name) errors.push(["danger", t("adm.required", { field: t("f.name") })]);
-  if (errors.length) redirect(withFlash(back, errors));
+  const back = "/karoora" + (fy ? `?fy=${encodeURIComponent(fy)}&add=sector` : "?add=sector");
+  if (!name) redirect(withFlash(back, [["danger", t("adm.required", { field: t("f.sector_name") })]]));
+  if (await prisma.sector.findFirst({ where: { name: { equals: name, mode: "insensitive" } } })) redirect(withFlash(back, [["danger", t("plan.sector_exists", { name })]]));
   // tartiiba itti aanu: guddina sadarkaa ilaalcha keessatti
   const nextSort = ((await prisma.sector.aggregate({ _max: { sort: true } }))._max.sort ?? 0) + 1;
-  let sid: number;
-  try {
-    sid = (await prisma.sector.create({ data: { code, name, sort: nextSort, active: true } })).id;
-  } catch (e) {
-    redirect(withFlash(back, [["danger", prismaCode(e) === "P2002" ? t("adm.duplicate") : t("adm.bad_value", { field: String((e as Error).message).slice(0, 120) })]]));
+  let sid = 0, code = "";
+  // koodiin walfakkaataan (bulchaa lama yeroo tokko) yoo uumame, irra deebi'ii yaali
+  for (let attempt = 0; attempt < 3 && !sid; attempt++) {
+    code = await nextSectorCode(name);
+    try {
+      sid = (await prisma.sector.create({ data: { code, name, owner, sort: nextSort, active: true } })).id;
+    } catch (e) {
+      if (prismaCode(e) !== "P2002" || attempt === 2) redirect(withFlash(back, [["danger", prismaCode(e) === "P2002" ? t("adm.duplicate") : t("adm.bad_value", { field: String((e as Error).message).slice(0, 120) })]]));
+    }
   }
-  await audit("create", u.id, "sector", sid, { code, name });
-  redirect(withFlash(`/karoora?sector=${sid}${fy ? `&fy=${encodeURIComponent(fy)}` : ""}`, [["success", t("plan.sector_created")]]));
+  await audit("create", u.id, "sector", sid, { code, name, owner });
+  redirect(withFlash(`/karoora?sector=${sid}&add=kpi${fy ? `&fy=${encodeURIComponent(fy)}` : ""}#add-kpi`, [["success", t("plan.sector_created", { code, name })]]));
 }
 
-/** KPI haaraa Karoora Waggaa fuula irraa uumi (bulchaa qofa). Damee filatamaa irratti. */
+/** KPI haaraa Karoora Waggaa fuula irraa uumi (bulchaa qofa). Damee filatamaa irratti; koodiin KPI ofumaan (koodii damee + lakkoofsa). */
 export async function createKpiAction(fd: FormData) {
   const u = await requireUser("canAdmin");
   const t = await getT();
-  const code = String(fd.get("code") ?? "").trim().toUpperCase();
-  const name = String(fd.get("name") ?? "").trim();
+  const name = String(fd.get("name") ?? "").trim().replace(/\s+/g, " ");
   const sectorId = Number(fd.get("sectorId")) || null;
-  const unitId = Number(fd.get("unitId")) || null;
+  const num = (k: string) => Number(fd.get(k)) || null;
   const fy = String(fd.get("fy") ?? "");
-  const back = "/karoora" + (sectorId ? `?sector=${sectorId}${fy ? `&fy=${encodeURIComponent(fy)}` : ""}` : (fy ? `?fy=${encodeURIComponent(fy)}` : ""));
-  const errors: Flash[] = [];
-  if (!code) errors.push(["danger", t("adm.required", { field: t("f.code") })]);
-  if (!name) errors.push(["danger", t("adm.required", { field: t("f.name") })]);
-  if (errors.length) redirect(withFlash(back, errors));
+  const back = "/karoora" + (sectorId ? `?sector=${sectorId}&add=kpi${fy ? `&fy=${encodeURIComponent(fy)}` : ""}` : (fy ? `?fy=${encodeURIComponent(fy)}` : ""));
+  if (!name) redirect(withFlash(back, [["danger", t("adm.required", { field: t("f.kpi_name") })]]));
   // damee jiraachuu mirkaneessi: redirect 'never' ta'uun sectorId lakkoofsaa gadi buusa
-  if (!sectorId || !(await prisma.sector.findUnique({ where: { id: sectorId } }))) redirect(withFlash(back, [["danger", t("adm.required", { field: t("flt.sector") })]]));
+  if (!sectorId || !(await prisma.sector.findUnique({ where: { id: sectorId } }))) redirect(withFlash(back, [["danger", t("adm.required", { field: t("f.sector_id") })]]));
+  if (await prisma.kpi.findFirst({ where: { sectorId, name: { equals: name, mode: "insensitive" } } })) redirect(withFlash(back, [["danger", t("kpi.exists", { name })]]));
   const chosen = fd.getAll("locations").map(Number).filter(Number.isInteger);
-  // gulaalaa KPI wajjin walgitu: direction/planMethod/aggregation jalqabaa + tartiiba itti aanu
+  // gulaalaa KPI wajjin walgitu: filannoon hin kennamne yoo ta'e direction/planMethod/aggregation jalqabaa
   const [direction, planMethod, aggregation, maxSort] = await Promise.all([
     prisma.direction.findFirst({ orderBy: { sort: "asc" } }),
     prisma.planMethod.findFirst({ orderBy: { sort: "asc" } }),
     prisma.aggregation.findFirst({ orderBy: { sort: "asc" } }),
     prisma.kpi.aggregate({ _max: { sort: true } }),
   ]);
-  let kid: number;
-  try {
-    kid = (await prisma.kpi.create({
-      data: { code, name, sectorId, unitId: unitId || null,
-        directionId: direction?.id ?? null, planMethodId: planMethod?.id ?? null, aggregationId: aggregation?.id ?? null,
-        sort: (maxSort._max.sort ?? 0) + 1, active: true },
-    })).id;
-  } catch (e) {
-    redirect(withFlash(back, [["danger", prismaCode(e) === "P2002" ? t("adm.duplicate") : t("adm.bad_value", { field: String((e as Error).message).slice(0, 120) })]]));
+  const data = {
+    name, sectorId, unitId: num("unitId"),
+    directionId: num("directionId") ?? direction?.id ?? null, planMethodId: num("planMethodId") ?? planMethod?.id ?? null,
+    aggregationId: num("aggregationId") ?? aggregation?.id ?? null, genderSplit: fd.has("genderSplit"),
+    sort: (maxSort._max.sort ?? 0) + 1, active: true,
+  };
+  let kid = 0, code = "";
+  for (let attempt = 0; attempt < 3 && !kid; attempt++) {
+    code = (await nextKpiCode(sectorId))!;
+    try {
+      kid = (await prisma.kpi.create({ data: { ...data, code } })).id;
+    } catch (e) {
+      if (prismaCode(e) !== "P2002" || attempt === 2) redirect(withFlash(back, [["danger", prismaCode(e) === "P2002" ? t("adm.duplicate") : t("adm.bad_value", { field: String((e as Error).message).slice(0, 120) })]]));
+    }
   }
-  if (chosen.length) await prisma.kpiLocation.createMany({ data: chosen.map((locationId) => ({ kpiId: kid, locationId })) });
-  await audit("create", u.id, "kpi", kid, { code, name, sectorId, unitId: unitId || null, locations: chosen.sort() });
-  redirect(withFlash(`/karoora?sector=${sectorId}${fy ? `&fy=${encodeURIComponent(fy)}` : ""}`, [["success", t("kpi.created")]]));
+  if (chosen.length) await prisma.kpiLocation.createMany({ data: chosen.map((locationId) => ({ kpiId: kid, locationId })), skipDuplicates: true });
+  await audit("create", u.id, "kpi", kid, { ...data, code, locations: chosen.sort((a, b) => a - b) });
+  redirect(withFlash(`/karoora?sector=${sectorId}&add=kpi${fy ? `&fy=${encodeURIComponent(fy)}` : ""}`, [["success", t("kpi.created", { code, name })]]));
 }
