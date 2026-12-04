@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import type React from "react";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
-import { allRows, bandFor, getBands, summarize } from "@/lib/calc";
+import { allRows, bandFor, getBands, summarize, type Group } from "@/lib/calc";
 import { setting, settingNum } from "@/lib/settings";
 import { RepChart, type BarItem } from "@/components/repchart";
 import { reportData } from "@/lib/reports";
@@ -56,7 +56,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   const cmax = await settingNum("report_chart_max", 1.5);
   const kpiHref = (id: number) => `/kpi/${id}` + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status });
   const stat = (k: string, v: React.ReactNode) => <div key={k}><span>{k}</span><b>{v}</b></div>;
-  const kpiBars: BarItem[] = groups.map((g) => {
+  const buildKpiBars = (gs: Group[]): BarItem[] => gs.map((g) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const src: any = mode === "sector" ? g.total : g.rows[0];
     const v: number | null = src ? src[measure] ?? null : null;
@@ -177,7 +177,16 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
       ) : null}
       {!groups.length ? <div className="card">{t("rep.empty")}</div> : (
         <>
-          <RepChart id="ck" title={`${t("rep.chart_kpi")} · ${mLabel}`} items={kpiBars} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />
+          {multi ? (
+            // Dameewwan baay'ee filataman: chaartii tokko tokkoonfuula qajeelcha (vertical), mit-mitii mitirraa hin qabatin.
+            sel.sectors.filter((s) => sectorIds.includes(s.id)).map((s) => {
+              const gs = groups.filter((g) => g.sectorId === s.id);
+              if (!gs.length) return null;
+              return <RepChart key={`ck-${s.id}`} id={`ck-${s.id}`} title={`${s.name} · ${mLabel}`} items={buildKpiBars(gs)} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />;
+            })
+          ) : (
+            <RepChart id="ck" title={`${t("rep.chart_kpi")} · ${mLabel}`} items={buildKpiBars(groups)} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />
+          )}
           {locBars.length > 1 ? <RepChart id="cl" title={`${t("rep.chart_location")} · ${mLabel}`} items={locBars} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} /> : null}
         </>
       )}
