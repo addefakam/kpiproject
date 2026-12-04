@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { getT, getLabels } from "@/lib/i18n";
 import { KPI_FIELDS, LABEL_KEYS } from "@/lib/adminmeta";
 import { nextKpiCode } from "@/lib/codes";
+import { kpiDefaults } from "@/lib/kpidefaults";
 import wbMap from "@/seed/workbook_map.json";
 import { refOptions } from "@/lib/admin";
 import { PageHead } from "@/components/ui";
@@ -33,7 +34,7 @@ export default async function KpiEdit({ params, searchParams }: { params: Promis
     if (nc) codeHint = `${nc} (${t("code.auto")})`;
     const first = async (m: "direction" | "planMethod" | "aggregation") => ((await (prisma as any)[m].findFirst({ orderBy: { sort: "asc" } }))?.id ?? null);
     row = { active: true, sort: ((await prisma.kpi.aggregate({ _max: { sort: true } }))._max.sort ?? 0) + 1,
-      sectorId, directionId: await first("direction"), planMethodId: await first("planMethod"), aggregationId: await first("aggregation") };
+      sectorId, ...(await kpiDefaults(sectorId, [...chosen])), directionId: await first("direction"), planMethodId: await first("planMethod"), aggregationId: await first("aggregation") };
   }
   const refs: Record<string, [number, string][]> = {};
   for (const [f, ft] of KPI_FIELDS) if (ft.startsWith("ref:")) refs[f] = await refOptions(ft.slice(4));

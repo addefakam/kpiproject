@@ -11,6 +11,7 @@ import { TABLES, REQUIRED, KPI_FIELDS } from "@/lib/adminmeta";
 import { coerce, delegate, prismaCode } from "@/lib/admin";
 import { importStandardWorkbook } from "@/lib/seed";
 import { nextSectorCode, nextKpiCode } from "@/lib/codes";
+import { kpiDefaults } from "@/lib/kpidefaults";
 
 export async function saveTableAction(fd: FormData) {
   const u = await requireUser("canAdmin");
@@ -93,6 +94,11 @@ export async function saveKpiAction(fd: FormData) {
   if (vals.sort === null) vals.sort = 0;
   if (errors.length) redirect(withFlash(self, errors));
   const chosen = fd.getAll("locations").map(Number).filter(Number.isInteger);
+  // KPI haaraa: foormulaa/madda daataa/yeroo/abbaa duwwaa yoo ta'an, KPI jiran irraa ofumaan guutamu
+  if (!id) {
+    const d = await kpiDefaults(vals.sectorId, chosen);
+    for (const f of ["formula", "dataSource", "frequency", "owner"] as const) if (!vals[f]) vals[f] = d[f];
+  }
   let kid = id;
   try {
     if (id) await prisma.kpi.update({ where: { id }, data: vals as any });
@@ -232,8 +238,9 @@ export async function createKpiAction(fd: FormData) {
     prisma.aggregation.findFirst({ orderBy: { sort: "asc" } }),
     prisma.kpi.aggregate({ _max: { sort: true } }),
   ]);
+  const def = await kpiDefaults(sectorId, chosen);
   const data = {
-    name, sectorId, unitId: num("unitId"),
+    name, sectorId, unitId: num("unitId"), ...def,
     directionId: num("directionId") ?? direction?.id ?? null, planMethodId: num("planMethodId") ?? planMethod?.id ?? null,
     aggregationId: num("aggregationId") ?? aggregation?.id ?? null, genderSplit: fd.has("genderSplit"),
     sort: (maxSort._max.sort ?? 0) + 1, active: true,
