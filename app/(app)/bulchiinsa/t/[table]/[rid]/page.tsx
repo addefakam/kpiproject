@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getT, getLabels } from "@/lib/i18n";
-import { TABLES } from "@/lib/adminmeta";
+import { TABLES, LABEL_KEYS } from "@/lib/adminmeta";
 import { delegate, refOptions } from "@/lib/admin";
 import { PageHead } from "@/components/ui";
 import { Field } from "@/components/field";
@@ -27,7 +27,7 @@ export default async function TableEdit({ params, searchParams }: { params: Prom
       </PageHead>
       <form action={saveTableAction} className="card form" key={f}>
         <input type="hidden" name="_table" value={table} /><input type="hidden" name="_id" value={id ?? ""} />
-        {meta.fields.map(([fl, ft]) => <Field key={fl} f={fl} ft={ft} v={row ? row[fl] : ft === "bool" && fl === "active" ? true : null} refs={refs} t={t} labels={labels} />)}
+        {meta.fields.map(([fl, ft]) => <Field key={fl} f={fl} ft={ft} v={row ? row[fl] : ft === "bool" && fl === "active" ? true : null} refs={refs} t={t} labels={labels} lk={LABEL_KEYS[table + "." + fl]} ph={table === "sector" && fl === "code" ? t("code.auto") : undefined} />)}
         <div className="bar-actions">
           <button className="btn primary">{t("btn.save")}</button>
           {row ? <button className="btn danger" name="delete" value="1" data-confirm={t("adm.confirm_delete")}>{t("btn.delete")}</button> : null}

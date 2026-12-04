@@ -8,6 +8,8 @@ import { planEditable } from "@/lib/workflow";
 import { PageHead, PeriodFilter, SelectF } from "@/components/ui";
 import { savePlansAction } from "@/app/actions/entry";
 import { createSectorAction, createKpiAction } from "@/app/actions/admin";
+import { nextKpiCode } from "@/lib/codes";
+import wbMap from "@/seed/workbook_map.json";
 
 export default async function PlansPage({ searchParams }: { searchParams: Promise<SP> }) {
   const u = await requireUser("canEnter");
@@ -15,16 +17,12 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const sel = await selection(sp);
   const fy = sel.fy;
-  const [sectors, locations, units] = await Promise.all([
-    sectorsFor(u, false),
-    locationsFor(u, false),
-    prisma.unit.findMany({ where: { active: true }, orderBy: [{ sort: "asc" }, { name: "asc" }], select: { id: true, name: true } }),
-  ]);
+  const admin = !!u.role.canAdmin;
+  const [sectors, locations] = await Promise.all([sectorsFor(u, false), locationsFor(u, false)]);
   let sectorId = int(sp, "sector");
   if (!sectors.some((s) => s.id === sectorId)) sectorId = sectors[0]?.id ?? null;
   const kpis = sectorId ? await prisma.kpi.findMany({ where: { active: true, sectorId }, orderBy: [{ sort: "asc" }, { code: "asc" }], include: { unit: true, locations: true } }) : [];
   const applic = new Set(kpis.flatMap((k) => k.locations.map((l) => `${k.id}:${l.locationId}`)));
-  const admin = !!u.role.canAdmin;
   // Bulchaan kartoora guutuu (aanaa hunda) argata; mit-bulchaa kpiLocation walitti hidhame qofa.
   const cols = admin ? locations : locations.filter((l) => kpis.some((k) => applic.has(`${k.id}:${l.id}`)));
   const values = new Map<string, number | null>();
@@ -32,7 +30,26 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   const ok = planEditable(u, fy);
   // Sidebar irraa: ?add=sector | ?add=kpi unka walfakkaatu bana. Damee tokkollee yoo hin jiraanne, unka damee bana.
   const add = String(sp.add ?? "");
-  const openSector = add === "sector" || (add === "kpi" && !sectorId);
+  const openSector = add === "sector" || (add === "kpi" && !sectorId) || (admin && !sectors.length);
+  // Unka KPI haaraa: filannoo gulaalaa KPI guutuu wajjin tokko; koodiin itti aanu dursee agarsiifama
+  const ord = [{ sort: "asc" as const }, { name: "asc" as const }];
+  const form = admin && sectorId ? await (async () => {
+    const [units, directions, planMethods, aggregations, locLevels, sector, nextCode] = await Promise.all([
+      prisma.unit.findMany({ where: { active: true }, orderBy: ord, select: { id: true, name: true } }),
+      prisma.direction.findMany({ orderBy: ord, select: { id: true, name: true } }),
+      prisma.planMethod.findMany({ orderBy: ord, select: { id: true, name: true } }),
+      prisma.aggregation.findMany({ orderBy: ord, select: { id: true, name: true } }),
+      prisma.location.findMany({ where: { active: true }, select: { id: true, level: { select: { code: true, name: true } } } }),
+      prisma.sector.findUnique({ where: { id: sectorId }, select: { code: true, name: true } }),
+      nextKpiCode(sectorId),
+    ]);
+    // aanaaleen sadarkaa durtii (workbook_map: location_levels.default) ofumaan filatamu; yoo hin jiraanne hunduu
+    const lv = new Map(locLevels.map((l) => [l.id, l.level]));
+    const dflt = (wbMap as any).location_levels?.default as string | undefined;
+    const anyDefault = locations.some((l) => lv.get(l.id)?.code === dflt);
+    const checked = new Set(locations.filter((l) => !anyDefault || lv.get(l.id)?.code === dflt).map((l) => l.id));
+    return { units, directions, planMethods, aggregations, lv, checked, sector, nextCode };
+  })() : null;
   return (
     <>
       <PageHead over={t("over.data")} title={t("plan.title")} sub={t("plan.help")} />
@@ -45,27 +62,42 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
           <summary><b>{t("plan.add_sector")}</b></summary>
           <form action={createSectorAction} className="filters" style={{ marginTop: 10, alignItems: "end" }}>
             <input type="hidden" name="fy" value={fy?.id ?? ""} />
-            <label>{t("f.code")}<input name="code" required autoComplete="off" /></label>
-            <label>{t("f.name")}<input name="name" required autoComplete="off" /></label>
+            <label>{t("f.sector_name")}<input name="name" required autoComplete="off" /></label>
+            <label>{t("f.owner")}<input name="owner" autoComplete="off" /></label>
+            <label>{t("f.code")}<input value={t("code.auto")} readOnly disabled /></label>
             <button className="btn primary" type="submit">{t("btn.new")}</button>
           </form>
+          <p className="small muted">{t("hint.sector_code_auto")}</p>
         </details>
       ) : null}
-      {admin && sectorId ? (
-        <details key={`k-${add}-${sectorId}`} id="add-kpi" className="card noprint" style={{ maxWidth: 620, marginTop: 12 }} open={add === "kpi" || kpis.length === 0}>
-          <summary><b>{t("kpi.add")}</b></summary>
+      {form ? (
+        <details key={`k-${add}-${sectorId}`} id="add-kpi" className="card noprint" style={{ maxWidth: 680, marginTop: 12 }} open={add === "kpi" || kpis.length === 0}>
+          <summary><b>{t("kpi.add")}</b> <span className="muted small">– {form.sector?.name}</span></summary>
           <form action={createKpiAction} className="form" style={{ marginTop: 10 }}>
-            <input type="hidden" name="sectorId" value={sectorId} />
+            <input type="hidden" name="sectorId" value={sectorId!} />
             <input type="hidden" name="fy" value={fy?.id ?? ""} />
-            <label>{t("f.code")}<input name="code" required autoComplete="off" /></label>
-            <label>{t("f.name")}<input name="name" required autoComplete="off" /></label>
+            <label>{t("f.code")}<input value={form.nextCode ?? ""} readOnly disabled />
+              <small className="hint">{t("hint.kpi_code_auto", { prefix: form.sector?.code ?? "" })}</small></label>
+            <label>{t("f.kpi_name")}<input name="name" required autoComplete="off" /></label>
             <label>{t("f.unit_id")}
-              <select name="unitId"><option value="" />{units.map((un) => <option key={un.id} value={un.id}>{un.name}</option>)}</select>
+              <select name="unitId"><option value="" />{form.units.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
             </label>
+            <label>{t("f.direction_id")}
+              <select name="directionId">{form.directions.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+            </label>
+            <label>{t("f.plan_method_id")}
+              <select name="planMethodId">{form.planMethods.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+            </label>
+            <label>{t("f.aggregation_id")}
+              <select name="aggregationId">{form.aggregations.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+            </label>
+            <label><span><input type="checkbox" name="genderSplit" value="1" /> {t("f.gender_split")}</span></label>
             <fieldset><legend>{t("f.locations")}</legend>
               <p className="small muted">{t("hint.locations")}</p>
-              {locations.map((l) => <label key={l.id} className="chk"><input type="checkbox" name="locations" value={l.id} /> {l.name}</label>)}
+              <label className="chk"><input type="checkbox" data-checkall=".kloc" /> <b>{t("kpi.all_locations")}</b></label>
+              {locations.map((l) => <label key={l.id} className="chk"><input type="checkbox" className="kloc" name="locations" value={l.id} defaultChecked={form.checked.has(l.id)} /> {l.name} <small className="muted">({form.lv.get(l.id)?.name ?? ""})</small></label>)}
             </fieldset>
+            <p className="small muted">{t("hint.kpi_more_fields")}</p>
             <div className="bar-actions"><button className="btn primary" type="submit">{t("btn.new")}</button></div>
           </form>
         </details>

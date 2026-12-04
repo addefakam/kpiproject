@@ -23,6 +23,8 @@ export const TABLES: Record<string, TableMeta> = {
   role: { model: "role", fields: [["name", "text"], ["canAdmin", "bool"], ["canEnter", "bool"], ["canApprove", "bool"], ["canImport", "bool"], ["canViewAll", "bool"], ["sort", "int"]], order: [{ sort: "asc" }, { id: "asc" }] },
 };
 export const REQUIRED = new Set(["code", "name", "label", "periodsPerYear", "minPct", "kind", "number", "periodTypeId"]);
+/** Dirree label adda qaban (gabatee.dirree → furtuu label): KPI maqaa isaa "Agarsiistuu" jedhama */
+export const LABEL_KEYS: Record<string, string> = { "kpi.name": "kpi_name", "sector.name": "sector_name" };
 export const GROUPS: [string, string[]][] = [
   ["adm.grp_org", ["location", "location_level", "sector"]],
   ["adm.grp_kpi", ["unit", "direction", "plan_method", "aggregation"]],
