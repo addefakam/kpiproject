@@ -30,7 +30,10 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   const ok = planEditable(u, fy);
   // Sidebar irraa: ?add=sector | ?add=kpi unka walfakkaatu bana. Damee tokkollee yoo hin jiraanne, unka damee bana.
   const add = String(sp.add ?? "");
+  // Unkaaleen tuqaa "Damee/KPI Haaraa Dabali" (cinaa Damee) qofaan banamu; damee yookaan KPI tokkollee yoo hin jiraanne ofumaan
   const openSector = add === "sector" || (add === "kpi" && !sectorId) || (admin && !sectors.length);
+  const openKpi = !openSector && add === "kpi";
+  const closeHref = "/karoora?" + [sectorId ? `sector=${sectorId}` : "", fy ? `fy=${fy.id}` : ""].filter(Boolean).join("&");
   // Unka KPI haaraa: filannoo gulaalaa KPI guutuu wajjin tokko; koodiin itti aanu dursee agarsiifama
   const ord = [{ sort: "asc" as const }, { name: "asc" as const }];
   const form = admin && sectorId ? await (async () => {
@@ -64,9 +67,9 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
         ) : null}
         <PeriodFilter sel={sel} t={t} showStatus={false} showPeriod={false} />
       </form>
-      {admin ? (
-        <details key={`s-${add}`} id="add-sector" className="card noprint" style={{ maxWidth: 460, marginTop: 12 }} open={openSector}>
-          <summary><b>{t("plan.add_sector")}</b></summary>
+      {admin && openSector ? (
+        <section id="add-sector" className="card noprint" style={{ maxWidth: 460, marginTop: 12 }}>
+          <div className="add-head"><b>{t("plan.add_sector")}</b>{sectors.length ? <a className="muted" href={closeHref} title={t("btn.close")}>✕</a> : null}</div>
           <form action={createSectorAction} className="filters" style={{ marginTop: 10, alignItems: "end" }}>
             <input type="hidden" name="fy" value={fy?.id ?? ""} />
             <label>{t("f.sector_name")}<input name="name" required autoComplete="off" /></label>
@@ -75,11 +78,11 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
             <button className="btn primary" type="submit">{t("btn.new")}</button>
           </form>
           <p className="small muted">{t("hint.sector_code_auto")}</p>
-        </details>
+        </section>
       ) : null}
-      {form ? (
-        <details key={`k-${add}-${sectorId}`} id="add-kpi" className="card noprint" style={{ maxWidth: 680, marginTop: 12 }} open={add === "kpi" || kpis.length === 0}>
-          <summary><b>{t("kpi.add")}</b> <span className="muted small">– {form.sector?.name}</span></summary>
+      {form && openKpi ? (
+        <section id="add-kpi" className="card noprint" style={{ maxWidth: 680, marginTop: 12 }}>
+          <div className="add-head"><b>{t("kpi.add")}</b><a className="muted" href={closeHref} title={t("btn.close")}>✕</a></div>
           <form action={createKpiAction} className="form" style={{ marginTop: 10 }}>
             <label>{t("kpi.sector_pick")}
               <select name="sectorId" defaultValue={sectorId!}>{form.codes.map(([id, n, c]) => <option key={id} value={id}>{n} ({c})</option>)}</select>
@@ -106,7 +109,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
             <p className="small muted">{t("hint.kpi_more_fields")}</p>
             <div className="bar-actions"><button className="btn primary" type="submit">{t("btn.new")}</button></div>
           </form>
-        </details>
+        </section>
       ) : null}
       {fy?.plansLocked ? <div className="flash warning">{t("plan.locked")}</div> : null}
       {admin && sectorId && !kpis.length ? <div className="flash info">{t("plan.empty_kpis")}</div> : null}

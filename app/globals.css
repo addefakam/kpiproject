@@ -267,3 +267,5 @@ tr.hl td{background:#fff6d6!important;transition:background .6s}
 .side-nav .nav-tgl.open svg{transform:rotate(90deg)}
 body.side-collapsed .side-nav .nav-tgl{display:none}
 .filters .add-btns{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.add-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.add-head a{font-size:18px;text-decoration:none;padding:0 4px}
