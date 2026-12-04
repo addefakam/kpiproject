@@ -14,6 +14,7 @@ const P: Record<string, React.ReactNode> = {
   logout: <><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" /><path d="M14 8l-4 4 4 4M10 12h10" /></>,
   shield: <><path d="M12 3 4 6v6c0 4.4 3.4 8.2 8 9 4.6-.8 8-4.6 8-9V6z" /><path d="m9 12 2 2 4-4" /></>,
   chevron: <path d="m15 6-6 6 6 6" />,
+  plus: <><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
 };
 
