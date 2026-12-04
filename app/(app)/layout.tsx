@@ -16,11 +16,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const items: { href: string; label: string; icon: string; match?: string; sub?: boolean; parent?: string }[] = [{ href: "/", label: t("nav.dashboard"), icon: "dashboard" }];
   if (can(u, "canEnter")) {
     items.push({ href: "/galtee", label: t("nav.entry"), icon: "entry" }, { href: "/karoora", label: t("nav.plans"), icon: "plan" });
-    // Damee / KPI haaraa: bulchaa qofa (createSectorAction / createKpiAction canAdmin barbaadu)
-    if (can(u, "canAdmin")) items.push(
-      { href: "/karoora?add=sector#add-sector", label: t("plan.add_sector"), icon: "plus", sub: true, parent: "/karoora" },
-      { href: "/karoora?add=kpi#add-kpi", label: t("kpi.add"), icon: "plus", sub: true, parent: "/karoora" },
-    );
   }
   if (can(u, "canApprove")) items.push({ href: "/mirkaneessa", label: t("nav.approve"), icon: "approve" });
   items.push({ href: "/gabaasa", label: t("nav.report"), icon: "report" }, { href: "/qulqullina", label: t("nav.quality"), icon: "quality" }, { href: "/kpi", label: t("nav.kpi"), icon: "kpi" });
