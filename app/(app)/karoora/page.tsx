@@ -32,7 +32,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   const add = String(sp.add ?? "");
   // Unkaaleen tuqaa "Damee/KPI Haaraa Dabali" (cinaa Damee) qofaan banamu; damee yookaan KPI tokkollee yoo hin jiraanne ofumaan
   const openSector = add === "sector" || (add === "kpi" && !sectorId) || (admin && !sectors.length);
-  const openKpi = !openSector && (add === "kpi" || kpis.length === 0);
+  const openKpi = !openSector && add === "kpi";
   const closeHref = "/karoora?" + [sectorId ? `sector=${sectorId}` : "", fy ? `fy=${fy.id}` : ""].filter(Boolean).join("&");
   // Unka KPI haaraa: filannoo gulaalaa KPI guutuu wajjin tokko; koodiin itti aanu dursee agarsiifama
   const ord = [{ sort: "asc" as const }, { name: "asc" as const }];

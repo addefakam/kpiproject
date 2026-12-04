@@ -1,1 +1,2 @@
 INSERT INTO "label" ("key", "text") SELECT 'btn.close', 'Cufi' WHERE EXISTS (SELECT 1 FROM "label") ON CONFLICT ("key") DO NOTHING;
+UPDATE "label" SET "text" = 'Damee kanaa keessatti KPI tokkoyyuu hin jiru. Button ''KPI Haaraa Dabali'' cinaa Damee jiru tuquun KPI haaraa uumi.' WHERE "key" = 'plan.empty_kpis' AND "text" = 'Damee kanaa keessatti KPI tokkoyyuu hin jiru. Cuunfaa ''KPI Haaraa Dabali'' jala jiru irraa KPI haaraa uumi.';
