@@ -46,7 +46,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       ) : null}
       {total ? <SummaryTiles t={t} total={total} bands={bands} /> : <div className="card">{t("dash.empty")}</div>}
-      <SummaryTable t={t} caption={t("dash.by_sector")} data={bySector} bands={bands} link="sector" base={base} />
+      <SummaryTable t={t} caption={t("dash.by_sector")} data={bySector} bands={bands} link="sector" base={base} reorder={can(u, "canAdmin")} />
       <SummaryTable t={t} caption={t("dash.by_location")} data={byLocation} bands={bands} link="location" base={base} />
       {worst.length ? (
         <>
