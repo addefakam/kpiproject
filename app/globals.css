@@ -329,3 +329,68 @@ tr.xrow>td{background:#fafcfe;padding:12px 14px;white-space:normal}
 .vchart.long.split .vplot{padding-bottom:112px}
 .vchart.long.split .vlab{max-height:110px}
 .vempty{position:absolute;left:2px;right:2px;bottom:18px;text-align:center;font-size:10px;line-height:1.25;color:#8a5a00;background:#fff7e6;border:1px dashed #e0b25c;border-radius:4px;padding:3px 2px;z-index:3}
+
+/* ---------- Daashboordii bilbilaa (≤ 760px): bulchaaf, fuula tokko irratti haala waliigalaa */
+.mdash{display:none}
+@media (max-width:760px){
+  .dashpage .ddesk,.dashpage .head{display:none}
+  .dashpage .pagehead{padding:12px 16px;margin-bottom:10px}
+  .dashpage .pagehead h1{font-size:22px;margin:0}
+  .dashpage .pagehead .overline{display:none}
+  .banner{padding:10px 14px}.banner-top,.banner-sub{display:none}.banner-title{font-size:18px}
+  .mdash{display:flex;flex-direction:column;gap:14px;font-size:15px}
+  .mdash section{display:flex;flex-direction:column;gap:8px}
+  .mh{font-size:17px;margin:6px 2px 0}
+  .msheet{background:#fff;border:1px solid var(--line);border-radius:14px}
+  .msheet>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;min-height:48px}
+  .msheet>summary::-webkit-details-marker{display:none}
+  .mperiod{flex:1;font-size:13px;color:var(--muted);line-height:1.35}
+  .mchev{font-size:20px;color:var(--ink)}
+  .mfilters{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px 14px}
+  .mfilters label{display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+  .mfilters select{width:100%;min-height:44px;font-size:15px}
+  .mhero{display:grid!important;grid-template-columns:auto 1fr;gap:14px 16px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+  .mring{width:132px;height:132px;border-radius:50%;background:conic-gradient(var(--c) var(--p),#e9edf1 0);display:grid;place-items:center}
+  .mring>div{width:104px;height:104px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .mring b{font-size:26px;line-height:1.1}.mring small{font-size:10.5px;color:var(--muted);max-width:84px;line-height:1.2}
+  .mhero-side{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .mband{align-self:flex-start;color:#fff;font-weight:700;border-radius:999px;padding:3px 12px;font-size:13px}
+  .mstat{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.mstat small{color:var(--muted);font-size:12px;flex-basis:100%}
+  .mstat b{font-size:17px}.mstat em{font-style:normal;color:var(--muted);font-size:12.5px}
+  .mbands{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px}
+  .mbands>div{border:1px solid var(--line);border-top-width:4px;border-radius:10px;padding:6px 8px;text-align:center;display:flex;flex-direction:column}
+  .mbands b{font-size:20px}.mbands small{font-size:11.5px;color:var(--muted)}
+  .mbands-miss{border-top-color:#c4cad1!important}
+  .malerts{display:flex;flex-direction:column;gap:8px}
+  .malert{display:block;background:#fff7e6;border:1px solid #f0c36d;color:#7a4b00;border-radius:12px;padding:12px 14px;font-weight:600;text-decoration:none;min-height:48px}
+  .mgrid{display:grid;grid-template-columns:1fr;gap:8px}
+  .mcard{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .mcard>summary{list-style:none;display:flex;flex-direction:column;gap:7px;padding:12px 14px;cursor:pointer;min-height:56px}
+  .mcard>summary::-webkit-details-marker{display:none}
+  .mcard[open]>summary{background:var(--soft)}
+  .mcard-top{display:flex;align-items:center;gap:10px}.mname{flex:1;min-width:0;font-size:15.5px;line-height:1.25}
+  .mcard-sub{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+  .mmeter{display:block;height:7px;border-radius:99px;background:#e9edf1;overflow:hidden}.mmeter>span{display:block;height:100%;border-radius:99px}
+  .mpill{flex:none;color:#fff;font-weight:700;font-size:13.5px;border-radius:999px;padding:4px 10px;min-width:62px;text-align:center;font-variant-numeric:tabular-nums}
+  .mdots{display:flex;gap:8px}.mdots span{display:inline-flex;align-items:center;gap:3px;font-weight:600;color:var(--ink)}
+  .mdots i{width:9px;height:9px;border-radius:50%;display:inline-block}.mmiss i{background:#c4cad1}
+  .mcard-body{border-top:1px solid var(--line2);padding:4px 0 8px}
+  .mlist,.mworst{list-style:none;margin:0;padding:0}
+  .mlist li a,.mworst li a{display:flex;align-items:center;gap:10px;padding:10px 14px;color:inherit;text-decoration:none;min-height:44px;border-bottom:1px solid var(--line2)}
+  .mlist li a span:first-child{flex:1;min-width:0;font-size:14px;line-height:1.3}
+  .mmore{display:block;padding:10px 14px 2px;font-weight:600;font-size:14px}
+  .mworst{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .mworst li:last-child a{border-bottom:0}
+  .mworst li a>span:first-child{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .mworst b{font-size:14px;font-weight:600;line-height:1.3}.mworst small{color:var(--muted);font-size:12px}
+  .mactions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .mactions .btn{justify-content:center;min-height:48px;display:flex;align-items:center}
+}
+/* Tableetii fi bilbila qaxxaamuraa (landscape): kaardii lama tarree tokkotti */
+@media (min-width:560px) and (max-width:760px){
+  .mgrid{grid-template-columns:1fr 1fr}
+  .mfilters{grid-template-columns:repeat(4,1fr)}
+}
+@media (max-width:360px){
+  .mhero{grid-template-columns:1fr}.mring{justify-self:center}
+}
