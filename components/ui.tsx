@@ -109,3 +109,25 @@ export function MultiSelectF({ name, label, options, selected, allLabel, applyLa
     </div>
   );
 }
+
+/** Kolomii ibsa qabu: mata duree + ⓘ (hover/tuqa irratti ibsa "help.<furtuu>" agarsiisa) */
+const HELP: Record<string, string> = { "col.annual_plan": "help.annual_plan", "col.plan_td": "help.plan_td", "col.actual": "help.actual", "col.pct_td": "help.pct_td", "col.pct_annual": "help.pct_annual" };
+export function Th({ t, k, className }: { t: TFn; k: string; className?: string }) {
+  const h = HELP[k];
+  return <th className={className} title={h ? t(h) : undefined}>{t(k)}{h ? <span className="qi" aria-hidden="true"> ⓘ</span> : null}</th>;
+}
+
+/** Hiika kolomiiwwan karoora/raawwii/% (fuula galtee, gabaasa, mirkaneessa fi daashboordii irratti) */
+export function ColumnLegend({ t, open = false }: { t: TFn; open?: boolean }) {
+  return (
+    <details className="card col-legend noprint" open={open}>
+      <summary><b>{t("help.title")}</b> <span className="muted small">{t("help.summary")}</span></summary>
+      <dl className="def">
+        {["annual_plan", "plan_td", "actual", "pct_td", "pct_annual"].map((k) => (
+          <div key={k} style={{ display: "contents" }}><dt>{t("col." + k)}</dt><dd>{t("help." + k).replace(/^[^:]{1,40}:\s*/, "")}</dd></div>
+        ))}
+      </dl>
+      <p className="small muted">{t("help.example")}</p>
+    </details>
+  );
+}

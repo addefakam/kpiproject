@@ -274,3 +274,15 @@ body.side-collapsed .side-nav .nav-tgl{display:none}
 .filters .add-btns{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
 .add-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .add-head a{font-size:18px;text-decoration:none;padding:0 4px}
+/* Karoora Waggaa bulchiinsa, aanaalee gabaasan, hiika kolomii, itti gaafatamtoota */
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--blue);cursor:pointer;text-decoration:underline}
+.linkbtn.danger{color:var(--red)}
+.nowrap{white-space:nowrap}
+.qi{color:var(--muted);font-weight:400;cursor:help}
+th[title]{cursor:help}
+.col-legend{margin:12px 0}.col-legend summary{cursor:pointer}.col-legend dl.def{margin-top:12px}
+.plan-manage summary{cursor:pointer}
+.locpick-levels{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:8px 0 10px;padding:8px 10px;background:var(--soft);border-radius:10px}
+.locpick-list{display:flex;flex-wrap:wrap;gap:6px 18px}
+.own-add summary{list-style:none;display:inline-block}.own-add summary::-webkit-details-marker{display:none}
+.own-add[open] summary{margin-bottom:4px}

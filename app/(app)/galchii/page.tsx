@@ -5,7 +5,7 @@ import { sectorsFor, locationsFor } from "@/lib/view";
 import { setting } from "@/lib/settings";
 import { fmtNum } from "@/lib/format";
 import { peekPending, validateImport } from "@/lib/importer";
-import { PageHead, PeriodFilter } from "@/components/ui";
+import { PageHead, PeriodFilter, Th } from "@/components/ui";
 import { checkImportAction, confirmImportAction } from "@/app/actions/import";
 
 export default async function ImportPage({ searchParams }: { searchParams: Promise<SP> }) {
@@ -58,7 +58,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
               <>
                 <details><summary>{t("imp.ok_rows", { n: ok.length })}</summary>
                   <div className="tblwrap"><table className="tbl small">
-                    <thead><tr><th>{t("imp.line")}</th><th>{t("flt.fy")}</th><th>{t("flt.pno")}</th><th>{t("col.location")}</th><th>{t("col.code")}</th><th>{t("col.annual_plan")}</th><th>{t("col.actual")}</th><th>{t("col.male")}</th><th>{t("col.female")}</th><th>{t("col.comment")}</th></tr></thead>
+                    <thead><tr><th>{t("imp.line")}</th><th>{t("flt.fy")}</th><th>{t("flt.pno")}</th><th>{t("col.location")}</th><th>{t("col.code")}</th><Th t={t} k="col.annual_plan" /><Th t={t} k="col.actual" /><th>{t("col.male")}</th><th>{t("col.female")}</th><th>{t("col.comment")}</th></tr></thead>
                     <tbody>{ok.map((r, i) => <tr key={i}><td>{r.line}</td><td>{r.fy}</td><td>{r.pt} {r.pno}</td><td>{r.location}</td><td>{r.code}</td>
                       <td className="n">{fmtNum(r.annualPlan)}</td><td className="n">{fmtNum(r.actual)}</td><td className="n">{fmtNum(r.male)}</td><td className="n">{fmtNum(r.female)}</td><td className="small">{r.comment ?? ""}</td></tr>)}</tbody>
                   </table></div>

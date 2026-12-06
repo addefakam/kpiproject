@@ -4,6 +4,7 @@ import { redirect, forbidden } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import prisma from "./prisma";
+import type { Prisma } from "@/generated/prisma/client";
 import { settingNum } from "./settings";
 
 export const SESSION_COOKIE = "kpi_session";
@@ -77,10 +78,31 @@ export async function requireUser(perm?: Perm, opts: { allowPwChange?: boolean }
   return u;
 }
 
-/** Daangaa: [sectorId, locationId]; null = hunda */
-export function scope(u: CurrentUser, forView = false): [number | null, number | null] {
-  if (u.role.canAdmin || (forView && u.role.canViewAll)) return [null, null];
-  return [u.sectorId ?? null, u.locationId ?? null];
+/** KPI itti gaafatamaa tokkoo: kpi.owner, yoo duwwaa ta'e immoo abbaa damee (sector.owner) */
+export function ownerKpiWhere(owner: string): Prisma.KpiWhereInput {
+  return { OR: [{ owner }, { AND: [{ OR: [{ owner: null }, { owner: "" }] }, { sector: { owner } }] }] };
+}
+
+/** KPI tokko itti gaafatamaa kanaaf ta'uu isaa (ownerKpiWhere waliin walsima) */
+export function ownsKpi(owner: string, kpiOwner: string | null | undefined, sectorOwner: string | null | undefined) {
+  return (kpiOwner && kpiOwner.trim() ? kpiOwner : sectorOwner ?? "") === owner;
+}
+
+export type KpiScope = Prisma.KpiWhereInput | null;
+
+/** Daangaa: [sectorId, locationId, KPI itti gaafatamaa]; null = hunda. Server irratti fuula fi gocha hundaan hojiirra oola. */
+export function scope(u: CurrentUser, forView = false): [number | null, number | null, KpiScope] {
+  if (u.role.canAdmin || (forView && u.role.canViewAll)) return [null, null, null];
+  return [u.sectorId ?? null, u.locationId ?? null, u.owner ? ownerKpiWhere(u.owner) : null];
+}
+
+/** KPI (sectorId, owner, sector.owner) fi aanaa tokko daangaa fayyadamaa keessa jiraachuu */
+export function kpiInScope(u: CurrentUser, k: { sectorId: number; owner: string | null; sector: { owner: string | null } }, locationId: number | null, forView = false) {
+  const [s, l, kw] = scope(u, forView);
+  if (s !== null && s !== k.sectorId) return false;
+  if (l !== null && locationId !== null && l !== locationId) return false;
+  if (kw && !ownsKpi(u.owner!, k.owner, k.sector.owner)) return false;
+  return true;
 }
 
 export function inScope(u: CurrentUser, sectorId: number, locationId: number, forView = false) {

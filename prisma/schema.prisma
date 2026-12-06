@@ -237,6 +237,8 @@ model User {
   sector       Sector?   @relation(fields: [sectorId], references: [id])
   locationId   Int?
   location     Location? @relation(fields: [locationId], references: [id])
+  /// Itti gaafatamaa (kpi.owner / sector.owner): yoo galmeeffame, fayyadamaan KPI itti gaafatamummaa isaa qofa arga/gulaala
+  owner        String?
   active       Boolean   @default(true)
   mustChangePw Boolean   @default(true)
   lastLogin    DateTime?

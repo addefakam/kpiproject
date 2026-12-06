@@ -4,7 +4,7 @@ import { activeRules, allRows, type Row } from "@/lib/calc";
 import { filters, subtitle, computeF, qs } from "@/lib/view";
 import { fmtNum, fmtPct } from "@/lib/format";
 import { one, type SP } from "@/lib/period";
-import { Flags, PageHead, PeriodFilter, SelectF, StatusBadge } from "@/components/ui";
+import { Flags, PageHead, PeriodFilter, SelectF, StatusBadge, Th } from "@/components/ui";
 
 export default async function Quality({ searchParams }: { searchParams: Promise<SP> }) {
   const u = await requireUser();
@@ -50,8 +50,8 @@ export default async function Quality({ searchParams }: { searchParams: Promise<
       <p className="small muted">{t("qc.import_rules")}</p>
       <h2>{t("qc.flagged")} ({flagged.length}){only ? <> – {only} <a className="small" href={"/qulqullina" + qs(base)}>{t("qc.show_all")}</a></> : null}</h2>
       <div className="tblwrap"><table className="tbl">
-        <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.location")}</th><th>{t("col.annual_plan")}</th><th>{t("col.actual")}</th>
-          <th>{t("col.male")}</th><th>{t("col.female")}</th><th>{t("col.pct_annual")}</th><th>{t("col.flags")}</th><th>{t("col.comment")}</th><th>{t("col.status")}</th><th /></tr></thead>
+        <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.location")}</th><Th t={t} k="col.annual_plan" /><Th t={t} k="col.actual" />
+          <th>{t("col.male")}</th><th>{t("col.female")}</th><Th t={t} k="col.pct_annual" /><th>{t("col.flags")}</th><th>{t("col.comment")}</th><th>{t("col.status")}</th><th /></tr></thead>
         <tbody>
           {flagged.length ? flagged.map((r) => (
             <tr key={r.kpiId + "-" + r.locationId}>

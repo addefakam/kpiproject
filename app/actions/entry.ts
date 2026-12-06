@@ -1,7 +1,7 @@
 "use server";
 import { forbidden, redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
-import { requireUser, scope } from "@/lib/auth";
+import { requireUser, scope, kpiInScope } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
 import { withFlash, type Flash } from "@/lib/flash";
 import { parseNum } from "@/lib/format";
@@ -62,30 +62,24 @@ export async function savePlansAction(fd: FormData) {
   if (!sectors.some((s) => s.id === sectorId)) sectorId = sectors[0]?.id ?? null;
   if (!fy || !sectorId || !planEditable(u, fy)) forbidden();
   const locs = await locationsFor(u, false);
-  const kpis = await prisma.kpi.findMany({ where: { sectorId, active: true }, select: { id: true, code: true } });
+  const [, , kw] = scope(u);
+  const kpis = await prisma.kpi.findMany({ where: { sectorId, active: true, ...(kw ? { AND: [kw] } : {}) }, select: { id: true, code: true } });
+  // Karoorri aanaalee KPI sanaaf filataman (Hiika KPI → "Aanaalee gabaasan") qofaaf fudhatama; bulchaafis.
   const linked = new Set((await prisma.kpiLocation.findMany({ where: { kpi: { sectorId, active: true } }, select: { kpiId: true, locationId: true } })).map((r) => `${r.kpiId}:${r.locationId}`));
-  const admin = !!u.role.canAdmin;
-  // Bulchaan kartoora guutuu (KPI × Aanaa hunda) gula; mit-bulchaa kpiLocation walitti hidhame qofa.
   const msgs: Flash[] = [];
-  let changed = 0;
-  let linksMade = 0;
+  let changed = 0, skipped = 0;
   for (const k of kpis) {
     for (const l of locs) {
       const key = `p_${k.id}_${l.id}`;
       if (!fd.has(key)) continue;
-      const combo = `${k.id}:${l.id}`;
-      if (!admin && !linked.has(combo)) continue;
+      if (!linked.has(`${k.id}:${l.id}`)) { if (String(fd.get(key)).trim()) skipped++; continue; }
       let v: number | null;
       try { v = parseNum(fd.get(key)); } catch { msgs.push(["danger", t("entry.bad_number", { code: k.code, value: fd.get(key) })]); continue; }
-      // Bulchaan gatii galchuun KPI san aanaa sanaatti hidhata (records guutuu).
-      if (admin && v !== null && !linked.has(combo)) {
-        try { await prisma.kpiLocation.create({ data: { kpiId: k.id, locationId: l.id } }); linked.add(combo); linksMade++; } catch { /* waldaa: duraan jira */ }
-      }
       if (await upsertPlan(u, fy.id, l.id, k.id, v)) changed++;
     }
   }
   msgs.push(["success", t("entry.saved", { n: changed })]);
-  if (admin && linksMade) msgs.push(["info", t("plan.links_made", { n: linksMade })]);
+  if (skipped) msgs.push(["warning", t("plan.not_applicable_skipped", { n: skipped })]);
   redirect(withFlash("/karoora" + qs({ fy: fy.id, sector: sectorId }), msgs));
 }
 
@@ -100,9 +94,9 @@ export async function approveAction(fd: FormData) {
   if (action === "return" && !reason) redirect(withFlash(back, [["danger", t("appr.need_reason")]]));
   let n = 0;
   for (const id of ids) {
-    const e = await prisma.entry.findUnique({ where: { id }, include: { kpi: { select: { sectorId: true } }, fy: { select: { locked: true } } } });
+    const e = await prisma.entry.findUnique({ where: { id }, include: { kpi: { select: { sectorId: true, owner: true, sector: { select: { owner: true } } } }, fy: { select: { locked: true } } } });
     if (!e || e.status !== "submitted" || e.fy.locked) continue;
-    if ((sc && e.kpi.sectorId !== sc) || (sl && e.locationId !== sl)) continue;
+    if ((sc && e.kpi.sectorId !== sc) || (sl && e.locationId !== sl) || !kpiInScope(u, e.kpi, e.locationId)) continue;
     if (action === "approve") {
       await prisma.entry.update({ where: { id }, data: { status: "approved", approvedBy: u.id, approvedAt: new Date(), returnReason: null } });
       await audit("entry_approve", u.id, "entry", id);

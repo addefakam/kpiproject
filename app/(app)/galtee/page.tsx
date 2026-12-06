@@ -8,7 +8,7 @@ import { qs } from "@/lib/view";
 import { fmtNum, fmtPct, fmtRaw } from "@/lib/format";
 import { settingNum } from "@/lib/settings";
 import { editable, planEditable, requiredCommentCodes } from "@/lib/workflow";
-import { Flags, PageHead, PeriodFilter, SelectF, StatusBadge } from "@/components/ui";
+import { Flags, PageHead, PeriodFilter, SelectF, StatusBadge, Th, ColumnLegend } from "@/components/ui";
 import { saveEntryAction } from "@/app/actions/entry";
 
 const dmy = (d: Date) => `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
@@ -44,6 +44,7 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
         <a className="btn" href={"/xlsx/template" + qs({ fy: fy.id, pt: pt.id, pno, location: locId, sector: sectorId })}>{t("btn.template")}</a>
       </PageHead>
       {filtersForm}
+      <ColumnLegend t={t} />
       {fy.locked ? <div className="flash warning">{t("entry.fy_locked")}</div> : null}
       {need.length ? <p className="small muted">{t("entry.comment_rule", { codes: need.join(", ") })}</p> : null}
       {groups.length ? (
@@ -52,8 +53,8 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
           <input type="hidden" name="pno" value={pno} /><input type="hidden" name="location" value={locId} />
           <input type="hidden" name="sector" value={sectorId ?? ""} />
           <div className="tblwrap"><table className="tbl entry">
-            <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.unit")}</th><th>{t("col.annual_plan")}</th><th>{t("col.plan_td")}</th>
-              <th>{t("col.actual")} <small>({t("rep.to_date")})</small></th><th>{t("col.male")}</th><th>{t("col.female")}</th><th>{t("col.pct_td")}</th>
+            <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.unit")}</th><Th t={t} k="col.annual_plan" /><Th t={t} k="col.plan_td" />
+              <Th t={t} k="col.actual" /><th>{t("col.male")}</th><th>{t("col.female")}</th><Th t={t} k="col.pct_td" />
               <th>{t("col.flags")}</th><th>{t("col.comment")}</th><th>{t("col.status")}</th></tr></thead>
             <tbody>
               {groups.map((g) => {

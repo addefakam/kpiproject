@@ -62,15 +62,15 @@ export async function GET(req: Request, ctx: { params: Promise<{ kind: string }>
     const u = await requireUser("canEnter");
     const sel = await selection(sp);
     if (!sel.fy || !sel.pt) notFound();
-    const [sc, sl] = scope(u);
-    const rows = allRows(await compute(sel.fy, sel.pt, sel.pno, { sectorId: int(sp, "sector"), locationId: int(sp, "location"), scopeSector: sc, scopeLocation: sl }));
+    const [sc, sl, kw] = scope(u);
+    const rows = allRows(await compute(sel.fy, sel.pt, sel.pno, { sectorId: int(sp, "sector"), locationId: int(sp, "location"), scopeSector: sc, scopeLocation: sl, scopeKpi: kw }));
     const buf = await X.templateWorkbook(rows, sel.fy.label, sel.pt.name, sel.pno, t("imp.template_title") + " – " + periodLabel(sel.pt, sel.pno), t);
     return file(buf, t("xl.file_template") + ".xlsx");
   }
   if (kind === "kpi") {
     const u = await requireUser();
-    const [sc] = scope(u, true);
-    const kpis = await kpiList(int(sp, "sector") ?? sc, (one(sp, "q") ?? "").trim());
+    const [sc, , kw] = scope(u, true);
+    const kpis = await kpiList(int(sp, "sector") ?? sc, (one(sp, "q") ?? "").trim(), kw);
     return file(await X.kpiDictionaryWorkbook(kpis as any, t("kpi.title"), await setting("org_name", ""), t), t("xl.file_kpis") + ".xlsx");
   }
   if (kind === "backup") {

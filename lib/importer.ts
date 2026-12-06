@@ -1,6 +1,6 @@
 // Galchii Excel: mirkaneessa (C1, C2, C7 fi kkf), walitti bu'iinsa version, fi galchuu.
 import prisma from "./prisma";
-import { scope, type CurrentUser } from "./auth";
+import { scope, kpiInScope, type CurrentUser } from "./auth";
 import type { TFn } from "./i18n";
 import { activeRules, allRows, compute } from "./calc";
 import { numOrError, type ImportRec } from "./excel";
@@ -27,7 +27,7 @@ export async function validateImport(u: CurrentUser, recs: ImportRec[], t: TFn):
     locs.set(l.name.trim().toLowerCase(), l);
     for (const a of (l.aliases ?? "").split(";")) if (a.trim()) locs.set(a.trim().toLowerCase(), l);
   }
-  const kpis = new Map((await prisma.kpi.findMany({ where: { active: true } })).map((k) => [k.code.trim().toUpperCase(), k]));
+  const kpis = new Map((await prisma.kpi.findMany({ where: { active: true }, include: { sector: { select: { owner: true } } } })).map((k) => [k.code.trim().toUpperCase(), k]));
   const applic = new Set((await prisma.kpiLocation.findMany()).map((a) => `${a.kpiId}:${a.locationId}`));
   const rules = new Map((await activeRules()).map((r) => [r.kind, r.code]));
   const [sc, sl] = scope(u);
@@ -50,7 +50,7 @@ export async function validateImport(u: CurrentUser, recs: ImportRec[], t: TFn):
     if (!kpi) problems.push(`${rules.get("unknown_kpi") ?? ""} ${t("imp.err_kpi", { v: rec.kpi_code })}`.trim());
     if (kpi && loc) {
       if (!applic.has(`${kpi.id}:${loc.id}`)) problems.push(t("imp.err_not_applicable", { code: kpi.code, loc: loc.name }));
-      if ((sc && kpi.sectorId !== sc) || (sl && loc.id !== sl)) problems.push(t("imp.err_scope"));
+      if ((sc && kpi.sectorId !== sc) || (sl && loc.id !== sl) || !kpiInScope(u, kpi, loc.id)) problems.push(t("imp.err_scope"));
     }
     const nums: Record<string, number | null> = {};
     for (const [f, key] of NUMS) {
@@ -128,11 +128,11 @@ export async function applyImport(u: CurrentUser, data: { recs: ImportRec[]; sub
   if (conflicts.length && !overwrite) msgs.push(["warning", t("imp.conflicts_skipped", { n: conflicts.length })]);
   if (data.submit) {
     let total = 0;
-    const [sc] = scope(u);
+    const [sc, , kw] = scope(u);
     for (const [k, kpiIds] of touched) {
       const [fyId, ptId, pno, locId] = k.split(":").map(Number);
       const fy = fys.get(fyId)!;
-      const rows = allRows(await compute(fy, pts.get(ptId)!, pno, { locationId: locId, scopeSector: sc })).filter((x) => kpiIds.has(x.kpiId));
+      const rows = allRows(await compute(fy, pts.get(ptId)!, pno, { locationId: locId, scopeSector: sc, scopeKpi: kw })).filter((x) => kpiIds.has(x.kpiId));
       const [done, skipped] = await submitRows(u, rows, fy);
       total += done;
       for (const x of skipped) msgs.push(["warning", t("entry.need_comment", { code: x.code, flags: x.flags.join(", ") })]);

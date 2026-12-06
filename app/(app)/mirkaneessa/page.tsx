@@ -5,7 +5,7 @@ import { allRows, compute } from "@/lib/calc";
 import { selection, int, type SP } from "@/lib/period";
 import { sectorsFor, locationsFor, qs } from "@/lib/view";
 import { fmtNum, fmtPct } from "@/lib/format";
-import { BandBadge, Flags, PageHead, PeriodFilter, SelectF } from "@/components/ui";
+import { BandBadge, Flags, PageHead, PeriodFilter, SelectF, Th, ColumnLegend } from "@/components/ui";
 import { approveAction } from "@/app/actions/entry";
 
 type Cnt = { expected: number; draft: number; submitted: number; approved: number; returned: number };
@@ -16,10 +16,10 @@ export default async function ApprovePage({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const sel = await selection(sp);
   const { fy, pt, pno } = sel;
-  const [sc, sl] = scope(u);
+  const [sc, sl, kw] = scope(u);
   const sectorId = int(sp, "sector"), locationId = int(sp, "location");
   const [sectors, locations] = await Promise.all([sectorsFor(u, false), locationsFor(u, false)]);
-  const groups = fy && pt ? await compute(fy, pt, pno, { sectorId, locationId, scopeSector: sc, scopeLocation: sl }) : [];
+  const groups = fy && pt ? await compute(fy, pt, pno, { sectorId, locationId, scopeSector: sc, scopeLocation: sl, scopeKpi: kw }) : [];
   const all = allRows(groups);
   const rows = all.filter((r) => r.status === "submitted");
   const matrix = new Map<string, Cnt>();
@@ -46,6 +46,7 @@ export default async function ApprovePage({ searchParams }: { searchParams: Prom
         <SelectF name="location" label={t("flt.location")} options={locations} current={locationId} blank={locations.length > 1 ? t("flt.all") : null} />
         <PeriodFilter sel={sel} t={t} showStatus={false} />
       </form>
+      <ColumnLegend t={t} />
       {perPeriod.length ? (
         <p className="small">{t("appr.per_period")}{" "}
           {perPeriod.map((p) => <a key={p.periodNo} href={"/mirkaneessa" + qs({ fy: fy?.id, pt: pt?.id, pno: p.periodNo })} className={`chip ${p.periodNo === pno ? "on" : ""}`}>{pt?.name} {p.periodNo}: {p._count._all}</a>)}
@@ -73,8 +74,8 @@ export default async function ApprovePage({ searchParams }: { searchParams: Prom
           <input type="hidden" name="sector" value={sectorId ?? ""} /><input type="hidden" name="location" value={locationId ?? ""} />
           <div className="tblwrap"><table className="tbl">
             <thead><tr><th><input type="checkbox" data-checkall=".pick" /></th><th>{t("col.location")}</th><th>{t("col.code")}</th><th>{t("col.kpi")}</th>
-              <th>{t("col.annual_plan")}</th><th>{t("col.plan_td")}</th><th>{t("col.actual")}</th><th>{t("col.male")}</th><th>{t("col.female")}</th>
-              <th>{t("col.pct_td")}</th><th>{t("col.band")}</th><th>{t("col.flags")}</th><th>{t("col.comment")}</th></tr></thead>
+              <Th t={t} k="col.annual_plan" /><Th t={t} k="col.plan_td" /><Th t={t} k="col.actual" /><th>{t("col.male")}</th><th>{t("col.female")}</th>
+              <Th t={t} k="col.pct_td" /><th>{t("col.band")}</th><th>{t("col.flags")}</th><th>{t("col.comment")}</th></tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.entryId!}>
                 <td><input type="checkbox" className="pick" name="ids" value={r.entryId!} /></td><td>{r.locationName}</td><td>{r.code}</td><td>{r.kpiName}</td>

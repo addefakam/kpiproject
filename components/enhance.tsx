@@ -77,6 +77,14 @@ export default function Enhance() {
         rows[0]?.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
+      // Aanaalee gabaasan: radio sadarkaa → checkbox aanaalee sadarkaa sanaa qofa filata; checkbox tuquun "filannoo ofii" ta'a
+      const pick = tgt.closest?.("input[data-pickset]") as HTMLInputElement | null;
+      if (pick && pick.dataset.pickset) {
+        const lv = (pick.dataset.levels ?? "").split(",");
+        pick.closest("fieldset")?.querySelectorAll<HTMLInputElement>(pick.dataset.pickset).forEach((c) => (c.checked = lv.includes(c.dataset.level ?? "")));
+      }
+      const kl = tgt.closest?.("input.kloc") as HTMLInputElement | null;
+      if (kl) { const cu = kl.closest("fieldset")?.querySelector<HTMLInputElement>('input[data-pickset=""]'); if (cu) cu.checked = true; }
       const el = tgt.closest?.("[data-confirm],[data-checkall],[data-print],[data-collapse],.menu-btn") as HTMLElement | null;
       if (!el) return;
       if (el.dataset.confirm && !window.confirm(el.dataset.confirm)) { e.preventDefault(); e.stopPropagation(); return; }

@@ -8,7 +8,7 @@ type Item = { href: string; label: string; icon: string; match?: string; sub?: b
 
 export default function Nav({ items }: { items: Item[] }) {
   const p = usePathname();
-  const on = (it: Item) => !it.sub && (it.href === "/" ? p === "/" : p.startsWith(it.match ?? it.href));
+  const on = (it: Item) => (it.sub ? p.startsWith(it.href) : it.href === "/" ? p === "/" : p.startsWith(it.match ?? it.href));
   // Tarree ijoo ilmaan qabu (fkn. Karoora Waggaa): bal'isuu/dachaasuu. Fuula isaa irratti yoo jiraate ofumaan bal'ata.
   const parents = new Set(items.filter((i) => i.parent).map((i) => i.parent!));
   const [open, setOpen] = useState<Record<string, boolean>>({});

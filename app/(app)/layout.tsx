@@ -20,7 +20,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (can(u, "canApprove")) items.push({ href: "/mirkaneessa", label: t("nav.approve"), icon: "approve" });
   items.push({ href: "/gabaasa", label: t("nav.report"), icon: "report" }, { href: "/qulqullina", label: t("nav.quality"), icon: "quality" }, { href: "/kpi", label: t("nav.kpi"), icon: "kpi" });
   if (can(u, "canImport")) items.push({ href: "/galchii", label: t("nav.import"), icon: "import" });
-  if (can(u, "canAdmin")) items.push({ href: "/bulchiinsa", label: t("nav.admin"), icon: "admin" });
+  if (can(u, "canAdmin")) {
+    // Bulchiinsa: kutaa sidebar bal'atu (itti gaafatamtoota, fayyadamtoota, gahee)
+    items.push({ href: "/bulchiinsa", label: t("nav.admin"), icon: "admin", match: "/bulchiinsa" },
+      { href: "/bulchiinsa/itti-gaafatamtoota", label: t("own.title"), icon: "users", sub: true, parent: "/bulchiinsa" },
+      { href: "/bulchiinsa/fayyadamtoota", label: t("tbl.user"), icon: "user", sub: true, parent: "/bulchiinsa" },
+      { href: "/bulchiinsa/t/role", label: t("tbl.role"), icon: "role", sub: true, parent: "/bulchiinsa" });
+  }
   items.push({ href: "/gargaarsa", label: t("nav.help"), icon: "help" });
   return (
     <div className="shell">
