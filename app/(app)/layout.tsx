@@ -17,7 +17,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (can(u, "canEnter")) {
     items.push({ href: "/galtee", label: t("nav.entry"), icon: "entry" }, { href: "/karoora", label: t("nav.plans"), icon: "plan" });
   }
-  if (can(u, "canApprove")) items.push({ href: "/mirkaneessa", label: t("nav.approve"), icon: "approve" });
+  // Mirkaneessa: bulchaa qofa
+  if (can(u, "canAdmin")) items.push({ href: "/mirkaneessa", label: t("nav.approve"), icon: "approve" });
   items.push({ href: "/gabaasa", label: t("nav.report"), icon: "report" }, { href: "/qulqullina", label: t("nav.quality"), icon: "quality" }, { href: "/kpi", label: t("nav.kpi"), icon: "kpi" });
   if (can(u, "canImport")) items.push({ href: "/galchii", label: t("nav.import"), icon: "import" });
   if (can(u, "canAdmin")) {
