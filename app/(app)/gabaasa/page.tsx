@@ -59,49 +59,43 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   const cmax = await settingNum("report_chart_max", 1.5);
   const kpiHref = (id: number) => `/kpi/${id}` + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status });
   const stat = (k: string, v: React.ReactNode, h?: string) => <div key={k} title={h ? t(h) : undefined}><span>{k}{h ? <span className="qi"> ⓘ</span> : null}</span><b>{v}</b></div>;
-  const SERIES_PALETTE = ["#1f8a4c", "#2f6fb0", "#c77708", "#8e44ad", "#c0392b", "#16a085", "#b9770e", "#0b6e7a", "#7a4f8d", "#5a6b7a"];
-  // Aanaa / Waajjira tokkoon tokkoon halluu dhaabbataa (chaartii hunda irratti walfakkaata)
-  const locColor = (id: number) => { const i = sel.locations.findIndex((l) => l.id === id); return SERIES_PALETTE[(i < 0 ? 0 : i) % SERIES_PALETTE.length]; };
   const buildKpiBars = (gs: Group[]): BarItem[] => gs.map((g) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const src: any = mode === "sector" ? g.total : g.rows[0];
     const v: number | null = src ? src[measure] ?? null : null;
     const r0 = g.rows[0];
-    // Column tuquun: raawwii Aanaa / Waajjira hundaa (halluu adda addaa) chaartii fi gabatee keessatti; ida'ama hin agarsiifamu.
-    const allRowsK = [...((kpiGroupsAll.find((x) => x.kpiId === g.kpiId) ?? g).rows)].sort((x, y) => x.lsort - y.lsort);
-    const kSeries: GroupedSeries[] = allRowsK.map((r) => ({ id: r.locationId, name: r.locationName, color: locColor(r.locationId) }));
     const detail = (
       <>
-        {mode === "location" && r0 ? (
-          <div className="vstats">
-            {stat(t("col.annual_plan"), fmtNum(src?.annualPlan ?? null) || "–", "help.annual_plan")}
-            {stat(t("col.plan_td"), fmtNum(src?.planTd ?? null) || "–", "help.plan_td")}
-            {stat(t("col.actual"), fmtNum(src?.actual ?? null) || "–", "help.actual")}
-            {stat(t("col.pct_td"), <>{fmtPct(src?.pctTd ?? null) || "–"} <BandBadge b={bandFor(bands, src?.pctTd ?? null)} /></>, "help.pct_td")}
-            {stat(t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null) || "–", "help.pct_annual")}
-            {stat(t("col.rank"), r0.rank ?? "–")}
-            {stat(t("col.status"), <StatusBadge s={r0.status} t={t} />)}
-          </div>
+        <div className="vstats">
+          {stat(t("col.annual_plan"), fmtNum(src?.annualPlan ?? null) || "–", "help.annual_plan")}
+          {stat(t("col.plan_td"), fmtNum(src?.planTd ?? null) || "–", "help.plan_td")}
+          {stat(t("col.actual"), fmtNum(src?.actual ?? null) || "–", "help.actual")}
+          {g.genderSplit ? stat(`${t("col.male")} / ${t("col.female")}`, `${fmtNum(src?.male ?? null) || "–"} / ${fmtNum(src?.female ?? null) || "–"}`) : null}
+          {stat(t("col.pct_td"), <>{fmtPct(src?.pctTd ?? null) || "–"} <BandBadge b={bandFor(bands, src?.pctTd ?? null)} /></>, "help.pct_td")}
+          {stat(t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null) || "–", "help.pct_annual")}
+          {mode === "sector" && src ? stat(t("rep.tip_reported"), `${src.reported}/${src.expected}`) : null}
+          {mode === "location" && r0 ? stat(t("col.rank"), r0.rank ?? "–") : null}
+          {mode === "location" && r0 ? stat(t("col.status"), <StatusBadge s={r0.status} t={t} />) : null}
+        </div>
+        {mode === "sector" ? (
+          <div className="tblwrap"><table className="tbl">
+            <thead><tr><th>{t("col.location")}</th><Th t={t} k="col.annual_plan" /><Th t={t} k="col.plan_td" /><Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /><Th t={t} k="col.pct_annual" /><th>{t("col.rank")}</th><th>{t("col.band")}</th><th>{t("col.flags")}</th><th>{t("col.status")}</th></tr></thead>
+            <tbody>
+              {[...g.rows].sort((x, y) => (x.rank ?? 1e9) - (y.rank ?? 1e9)).map((r) => (
+                <tr key={r.locationId} className={r.reported ? "" : "missing"}>
+                  <td>{r.locationName}</td><td className="n">{fmtNum(r.annualPlan)}</td><td className="n">{fmtNum(r.planTd)}</td><td className="n"><b>{fmtNum(r.actual)}</b></td>
+                  <td className="n">{fmtPct(r.pctTd)}</td><td className="n">{fmtPct(r.pctAnnual)}</td><td className="n">{r.rank ?? ""}</td><td><BandBadge b={r.band} /></td>
+                  <td><Flags codes={r.flags} /></td><td><StatusBadge s={r.status} t={t} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        ) : r0 ? (
+          <>
+            {r0.flags.length ? <p className="small">{t("col.flags")}: <Flags codes={r0.flags} /></p> : null}
+            {r0.comment ? <p className="small">{t("col.comment")}: {r0.comment}</p> : null}
+          </>
         ) : null}
-        {kSeries.length ? (
-          <GroupedBarChart id={`kd-${g.kpiId}`} title={`${g.kpiName} · ${t("rep.chart_kpi_by_aanaa")} · ${mLabel}`} hint=""
-            categories={[{ id: g.kpiId, name: g.kpiName }]} series={kSeries}
-            value={(locId) => { const r = allRowsK.find((x) => x.locationId === locId); return r ? r[measure] ?? null : null; }}
-            max={cmax} target={target} targetLabel={t("rep.target")} noData={t("rep.no_data")} />
-        ) : null}
-        <div className="tblwrap"><table className="tbl">
-          <thead><tr><th>{t("col.location")}</th><Th t={t} k="col.annual_plan" /><Th t={t} k="col.plan_td" /><Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /><Th t={t} k="col.pct_annual" /><th>{t("col.rank")}</th><th>{t("col.band")}</th><th>{t("col.flags")}</th><th>{t("col.status")}</th></tr></thead>
-          <tbody>
-            {allRowsK.map((r) => (
-              <tr key={r.locationId} className={(r.reported ? "" : "missing") + (mode === "location" && r.locationId === sel.locationId ? " hl-row" : "")}>
-                <td><span className="swatch" style={{ background: locColor(r.locationId) }} />{r.locationName}</td><td className="n">{fmtNum(r.annualPlan)}</td><td className="n">{fmtNum(r.planTd)}</td><td className="n"><b>{fmtNum(r.actual)}</b></td>
-                <td className="n">{fmtPct(r.pctTd)}</td><td className="n">{fmtPct(r.pctAnnual)}</td><td className="n">{r.rank ?? ""}</td><td><BandBadge b={r.band} /></td>
-                <td><Flags codes={r.flags} /></td><td><StatusBadge s={r.status} t={t} /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
-        {mode === "location" && r0?.comment ? <p className="small">{t("col.comment")}: {r0.comment}</p> : null}
         <div className="links">
           <a className="btn" href={kpiHref(g.kpiId)}>{t("rep.detail_kpi_page")}</a>
           <a className="btn" href="#" data-show-row={`tr[data-k="${g.kpiId}"]`}>{t("rep.show_in_table")}</a>
@@ -171,18 +165,19 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
     for (const ls of locSum) inner.set(ls.id, measure === "pctAnnual" ? ls.avgAnnual : ls.avgTd);
     dameeMatrix.set(s.id, inner);
   }
+  const SERIES_PALETTE = ["#1f8a4c", "#2f6fb0", "#c77708", "#8e44ad", "#c0392b", "#16a085", "#b9770e", "#0b6e7a", "#7a4f8d", "#5a6b7a"];
   // X=Damee (categories), barruun Aanaadhaan adda baasi (series=halluu aanaa).
   const sectorCats = sel.sectors.filter((s) => { const inner = dameeMatrix.get(s.id); return !!inner && [...inner.values()].some((v) => v !== null); });
   const aanaaSeries: GroupedSeries[] = sel.locations
     .filter((l) => sel.sectors.some((s) => { const v = dameeMatrix.get(s.id)?.get(l.id); return v !== null && v !== undefined; }))
-    .map((l) => ({ id: l.id, name: l.name, color: locColor(l.id) }));
+    .map((l, i) => ({ id: l.id, name: l.name, color: SERIES_PALETTE[i % SERIES_PALETTE.length] }));
   // Chaartii Agarsiistuu × Aanaa (Damee tokkoon tokkoon): X = Agarsiistuu (KPI), bar = Aanaa/Waajjira hunda.
   // Chaartii tuquun gabatee Damee sanaa (Agarsiistuu hunda) jalatti bana.
   const kpiGroupsAll: Group[] = mode === "sector" ? groups
     : showDameeByAanaa ? await computeF(sel, {}) : await computeF(sel, { sectorId: sel.sectorId });
   const kpiLocs = sel.locations.filter((l) => kpiGroupsAll.some((g) => g.rows.some((r) => r.locationId === l.id)));
   // Bar: raawwii Aanaa / Waajjira tokkoon tokkoon qofa (halluu adda addaa); Ida'amni gabatee keessatti qofa.
-  const kpiSeries: GroupedSeries[] = kpiLocs.map((l) => ({ id: l.id, name: l.name, color: locColor(l.id) }));
+  const kpiSeries: GroupedSeries[] = kpiLocs.map((l, i) => ({ id: l.id, name: l.name, color: SERIES_PALETTE[i % SERIES_PALETTE.length] }));
   const kpiSectors = sel.sectors
     .filter((s) => mode !== "sector" || sectorIds.includes(s.id))
     .map((s) => ({ s, gs: kpiGroupsAll.filter((g) => g.sectorId === s.id) }))
