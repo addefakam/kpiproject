@@ -171,6 +171,50 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   const aanaaSeries: GroupedSeries[] = sel.locations
     .filter((l) => sel.sectors.some((s) => { const v = dameeMatrix.get(s.id)?.get(l.id); return v !== null && v !== undefined; }))
     .map((l, i) => ({ id: l.id, name: l.name, color: SERIES_PALETTE[i % SERIES_PALETTE.length] }));
+  // Chaartii Agarsiistuu × Aanaa (Damee tokkoon tokkoon): X = Agarsiistuu (KPI), bar = Aanaa/Waajjira hunda + Ida'ama.
+  // Chaartii tuquun gabatee Damee sanaa (Agarsiistuu hunda) jalatti bana.
+  const kpiGroupsAll: Group[] = mode === "sector" ? groups
+    : showDameeByAanaa ? await computeF(sel, {}) : await computeF(sel, { sectorId: sel.sectorId });
+  const kpiLocs = sel.locations.filter((l) => kpiGroupsAll.some((g) => g.rows.some((r) => r.locationId === l.id)));
+  const TOTAL_ID = 0;
+  const kpiSeries: GroupedSeries[] = [
+    ...kpiLocs.map((l, i) => ({ id: l.id, name: l.name, color: SERIES_PALETTE[i % SERIES_PALETTE.length] })),
+    { id: TOTAL_ID, name: t("rep.total"), color: "#26323f" },
+  ];
+  const kpiSectors = sel.sectors
+    .filter((s) => mode !== "sector" || sectorIds.includes(s.id))
+    .map((s) => ({ s, gs: kpiGroupsAll.filter((g) => g.sectorId === s.id) }))
+    .filter((x) => x.gs.length);
+  const kpiCell = (g: Group, locId: number) => {
+    const src = locId === TOTAL_ID ? g.total : g.rows.find((r) => r.locationId === locId);
+    return src ? ((src as unknown as Record<string, number | null>)[measure] ?? null) : null;
+  };
+  const kpiTable = (gs: Group[]) => (
+    <div className="tblwrap"><table className="tbl gtbl">
+      <thead>
+        <tr><th rowSpan={2}>{t("col.kpi")}</th><th rowSpan={2}>{t("col.unit")}</th>
+          {kpiLocs.map((l) => <th key={l.id} colSpan={2}>{l.name}</th>)}
+          <th colSpan={5} className="gtot">{t("rep.total")}</th></tr>
+        <tr>{kpiLocs.map((l) => [<Th key={l.id + "a"} t={t} k="col.actual" />, <Th key={l.id + "p"} t={t} k="col.pct_td" />])}
+          <Th t={t} k="col.annual_plan" /><Th t={t} k="col.plan_td" /><Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /><Th t={t} k="col.pct_annual" /></tr>
+      </thead>
+      <tbody>
+        {gs.map((g) => (
+          <tr key={g.kpiId}>
+            <td><a href={kpiHref(g.kpiId)}>{g.kpiName}</a> <span className="muted small">{g.code}</span></td><td>{g.unit ?? ""}</td>
+            {kpiLocs.map((l) => {
+              const r = g.rows.find((x) => x.locationId === l.id);
+              return [<td key={l.id + "a"} className="n">{r ? fmtNum(r.actual) : ""}</td>,
+                <td key={l.id + "p"} className="n">{r && r.pctTd !== null ? <span style={{ color: r.band?.color }}>{fmtPct(r.pctTd)}</span> : ""}</td>];
+            })}
+            <td className="n gtot">{fmtNum(g.total?.annualPlan ?? null)}</td><td className="n">{fmtNum(g.total?.planTd ?? null)}</td>
+            <td className="n"><b>{fmtNum(g.total?.actual ?? null)}</b></td><td className="n">{fmtPct(g.total?.pctTd ?? null)} <BandBadge b={g.total?.band ?? null} /></td>
+            <td className="n">{fmtPct(g.total?.pctAnnual ?? null)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table></div>
+  );
   // Cuunfaa Dameedhaan/Aanaadhaan: mode aanaa irratti aanaalee hunda (damee filatame keessatti) akka Daashboordii agarsiisi
   const locScopeRows = mode === "location" ? (showDameeByAanaa ? dameeRows : allRows(await computeF(sel, { sectorId: sel.sectorId }))) : allRows(groups);
   const bySector = summarize(allRows(groups), bands, (r) => [r.sectorId, r.sectorName, r.ssort]);
@@ -207,6 +251,17 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
       {/* Cuunfaan (tiles) Daashboordii qofa irratti; Gabaasni gabatee fi chaartii qofa */}
       {bySector.length ? <SummaryTable t={t} caption={t("dash.by_sector")} data={bySector} bands={bands} link="sector" base={tblBase} reorder={can(u, "canAdmin")} /> : null}
       {byLocation.length ? <SummaryTable t={t} caption={t("dash.by_location")} data={byLocation} bands={bands} link="location" base={tblBase} /> : null}
+      {kpiSectors.length && kpiLocs.length ? (
+        <div className="kpiaanaa">
+          {kpiSectors.map(({ s, gs }) => (
+            <GroupedBarChart key={s.id} id={`ka-${s.id}`} title={`${s.name} · ${t("rep.chart_kpi_by_aanaa")} · ${mLabel}`} hint={t("rep.chart_kpi_by_aanaa_hint")}
+              categories={gs.map((g) => ({ id: g.kpiId, name: g.kpiName }))} series={kpiSeries}
+              value={(locId, kpiId) => { const g = gs.find((x) => x.kpiId === kpiId); return g ? kpiCell(g, locId) : null; }}
+              max={cmax} target={target} targetLabel={t("rep.target")} noData={t("rep.no_data")}
+              table={kpiTable(gs)} tableLabel={t("rep.show_table")} />
+          ))}
+        </div>
+      ) : null}
       <div data-report-body="">
       {!groups.length ? <div className="card">{t("rep.empty")}</div> : (
         <>

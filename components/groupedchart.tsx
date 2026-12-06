@@ -1,11 +1,14 @@
 // Chaartii gabaasaa (grouped column): damee tokkoon tokkoo raawwiin isaa aanaa hunda keessatti.
 // Category tokko (aanaa) keessatti damee hunda bar adda addaa; halluun damee (series) adda baasi.
+import type { ReactNode } from "react";
 import { fmtPct } from "@/lib/format";
 
 export type GroupedSeries = { id: number; name: string; color: string };
 
-export function GroupedBarChart({ id, title, hint, categories, series, value, max, target, targetLabel, noData }: {
+export function GroupedBarChart({ id, title, hint, categories, series, value, max, target, targetLabel, noData, table, tableLabel }: {
   id: string; title: string; hint: string;
+  /** Yoo kenname: chaartii tuquun gabatee kana chaartii jalatti banaa/cufa. */
+  table?: ReactNode; tableLabel?: string;
   categories: { id: number; name: string }[];
   series: GroupedSeries[];
   value: (seriesId: number, catId: number) => number | null;
@@ -16,6 +19,8 @@ export function GroupedBarChart({ id, title, hint, categories, series, value, ma
   const step = top > 2 ? 0.5 : 0.25;
   const ticks: number[] = [];
   for (let v = 0; v <= top + 1e-9; v += step) ticks.push(Math.round(v * 100) / 100);
+  const long = categories.some((c) => c.name.length > 14);
+  const tid = `${id}-tbl`;
   return (
     <section className="chart card" data-chart={id}>
       <div className="chart-head">
@@ -27,8 +32,9 @@ export function GroupedBarChart({ id, title, hint, categories, series, value, ma
           {series.map((s) => <li key={s.id}><i style={{ background: s.color }} />{s.name}</li>)}
           <li><i className="tline" />{targetLabel} {fmtPct(target)}</li>
         </ul>
+        {table ? <button type="button" className="btn small noprint" data-gtoggle={tid} aria-expanded="false" aria-controls={tid}>{tableLabel} ▾</button> : null}
       </div>
-      <div className="vchart">
+      <div className={"vchart" + (long ? " long" : "") + (table ? " gclick" : "")} data-gtoggle={table ? tid : undefined}>
         <div className="vaxis" aria-hidden="true">
           {ticks.map((v) => <span key={v} style={{ bottom: h(v) + "%" }}>{Math.round(v * 100)}%</span>)}
         </div>
@@ -56,6 +62,7 @@ export function GroupedBarChart({ id, title, hint, categories, series, value, ma
           </div>
         </div>
       </div>
+      {table ? <div id={tid} className="gtable" hidden>{table}</div> : null}
     </section>
   );
 }
