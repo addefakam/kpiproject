@@ -52,11 +52,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <>
           <h2>{t("dash.worst")}</h2>
           <div className="tblwrap"><table className="tbl">
-            <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.location")}</th><Th t={t} k="col.plan_td" /><Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /><th>{t("col.band")}</th></tr></thead>
+            <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.location")}</th><Th t={t} k="col.annual_plan" /><Th t={t} k="col.plan_td" /><Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /><Th t={t} k="col.pct_annual" /><th>{t("col.band")}</th></tr></thead>
             <tbody>{worst.map((r) => (
               <tr key={r.kpiId + "-" + r.locationId}>
                 <td><a href={`/kpi/${r.kpiId}` + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno })}>{r.code}</a></td><td>{r.kpiName}</td><td>{r.locationName}</td>
-                <td className="n">{fmtNum(r.planTd)}</td><td className="n">{fmtNum(r.actual)}</td><td className="n">{fmtPct(r.pctTd)}</td><td><BandBadge b={r.band} /></td>
+                <td className="n">{fmtNum(r.annualPlan)}</td><td className="n">{fmtNum(r.planTd)}</td><td className="n">{fmtNum(r.actual)}</td><td className="n">{fmtPct(r.pctTd)}</td><td className="n">{fmtPct(r.pctAnnual)}</td><td><BandBadge b={r.band} /></td>
               </tr>))}
             </tbody>
           </table></div>

@@ -51,6 +51,18 @@ export default function Enhance() {
       const tgt = e.target as HTMLElement;
       // filannoo baay'ee: ala tuquun cufi
       document.querySelectorAll<HTMLDetailsElement>("details.msel-box[open]").forEach((dd) => { if (!dd.contains(tgt)) dd.open = false; });
+      // Chaartii Agarsiistuu × Aanaa: chaartii (yookaan button) tuquun gabatee isaa jalatti banuu/cufuu
+      const gt = tgt.closest?.("[data-gtoggle]") as HTMLElement | null;
+      if (gt) {
+        const box = document.getElementById(gt.dataset.gtoggle!);
+        if (box) {
+          const y = window.scrollY;
+          box.hidden = !box.hidden;
+          box.closest("section")?.querySelectorAll(`[data-gtoggle="${gt.dataset.gtoggle}"]`).forEach((b) => b.setAttribute("aria-expanded", String(!box.hidden)));
+          window.scrollTo({ top: y });
+        }
+        return;
+      }
       // Gabatee Dameedhaan/Aanaadhaan: maqaa tuquun bal'ina sarara sana jalatti banuu/cufuu (fuula hin jijjiiru, iskiriinii hin sochoosu)
       const exp = tgt.closest?.("[data-expand]") as HTMLElement | null;
       if (exp) {

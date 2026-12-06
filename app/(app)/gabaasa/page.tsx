@@ -10,7 +10,7 @@ import { reportData } from "@/lib/reports";
 import { computeF, qs } from "@/lib/view";
 import { fmtNum, fmtPct } from "@/lib/format";
 import type { SP } from "@/lib/period";
-import { LEAD, REPORT_COLUMNS, colCookie, reportColumns, type ColKey } from "@/lib/repcols";
+import { LEAD, REPORT_COLUMNS, colCookie, reportColumns, type ColKey, ALWAYS } from "@/lib/repcols";
 import { SummaryTable } from "@/components/summary";
 import { BandBadge, Flags, MultiSelectF, PageHead, PeriodFilter, SelectF, StatusBadge, Th, ColumnLegend } from "@/components/ui";
 
@@ -79,12 +79,12 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
         </div>
         {mode === "sector" ? (
           <div className="tblwrap"><table className="tbl">
-            <thead><tr><th>{t("col.location")}</th><Th t={t} k="col.plan_td" /><Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /><th>{t("col.rank")}</th><th>{t("col.band")}</th><th>{t("col.flags")}</th><th>{t("col.status")}</th></tr></thead>
+            <thead><tr><th>{t("col.location")}</th><Th t={t} k="col.annual_plan" /><Th t={t} k="col.plan_td" /><Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /><Th t={t} k="col.pct_annual" /><th>{t("col.rank")}</th><th>{t("col.band")}</th><th>{t("col.flags")}</th><th>{t("col.status")}</th></tr></thead>
             <tbody>
               {[...g.rows].sort((x, y) => (x.rank ?? 1e9) - (y.rank ?? 1e9)).map((r) => (
                 <tr key={r.locationId} className={r.reported ? "" : "missing"}>
-                  <td>{r.locationName}</td><td className="n">{fmtNum(r.planTd)}</td><td className="n"><b>{fmtNum(r.actual)}</b></td>
-                  <td className="n">{fmtPct(r.pctTd)}</td><td className="n">{r.rank ?? ""}</td><td><BandBadge b={r.band} /></td>
+                  <td>{r.locationName}</td><td className="n">{fmtNum(r.annualPlan)}</td><td className="n">{fmtNum(r.planTd)}</td><td className="n"><b>{fmtNum(r.actual)}</b></td>
+                  <td className="n">{fmtPct(r.pctTd)}</td><td className="n">{fmtPct(r.pctAnnual)}</td><td className="n">{r.rank ?? ""}</td><td><BandBadge b={r.band} /></td>
                   <td><Flags codes={r.flags} /></td><td><StatusBadge s={r.status} t={t} /></td>
                 </tr>
               ))}
@@ -103,8 +103,8 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
       </>
     );
     return {
-      key: g.kpiId, label: `${g.code} · ${g.kpiName}`, short: g.code, sub: mode === "location" ? g.sectorName : g.unit ?? undefined, value: v, band: bandFor(bands, v), detail,
-      tip: [[t("col.plan_td"), fmtNum(src?.planTd ?? null)], [t("col.actual"), fmtNum(src?.actual ?? null)], [t("col.pct_td"), fmtPct(src?.pctTd ?? null)], [t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null)],
+      key: g.kpiId, label: `${g.code} · ${g.kpiName}`, short: g.kpiName, sub: mode === "location" ? g.sectorName : g.unit ?? undefined, value: v, band: bandFor(bands, v), detail,
+      tip: [[t("col.annual_plan"), fmtNum(src?.annualPlan ?? null)], [t("col.plan_td"), fmtNum(src?.planTd ?? null)], [t("col.actual"), fmtNum(src?.actual ?? null)], [t("col.pct_td"), fmtPct(src?.pctTd ?? null)], [t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null)],
         ...(mode === "sector" && src ? [[t("rep.tip_reported"), `${src.reported}/${src.expected}`] as [string, string]] : [])],
     };
   });
@@ -171,6 +171,50 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   const aanaaSeries: GroupedSeries[] = sel.locations
     .filter((l) => sel.sectors.some((s) => { const v = dameeMatrix.get(s.id)?.get(l.id); return v !== null && v !== undefined; }))
     .map((l, i) => ({ id: l.id, name: l.name, color: SERIES_PALETTE[i % SERIES_PALETTE.length] }));
+  // Chaartii Agarsiistuu × Aanaa (Damee tokkoon tokkoon): X = Agarsiistuu (KPI), bar = Aanaa/Waajjira hunda + Ida'ama.
+  // Chaartii tuquun gabatee Damee sanaa (Agarsiistuu hunda) jalatti bana.
+  const kpiGroupsAll: Group[] = mode === "sector" ? groups
+    : showDameeByAanaa ? await computeF(sel, {}) : await computeF(sel, { sectorId: sel.sectorId });
+  const kpiLocs = sel.locations.filter((l) => kpiGroupsAll.some((g) => g.rows.some((r) => r.locationId === l.id)));
+  const TOTAL_ID = 0;
+  const kpiSeries: GroupedSeries[] = [
+    ...kpiLocs.map((l, i) => ({ id: l.id, name: l.name, color: SERIES_PALETTE[i % SERIES_PALETTE.length] })),
+    { id: TOTAL_ID, name: t("rep.total"), color: "#26323f" },
+  ];
+  const kpiSectors = sel.sectors
+    .filter((s) => mode !== "sector" || sectorIds.includes(s.id))
+    .map((s) => ({ s, gs: kpiGroupsAll.filter((g) => g.sectorId === s.id) }))
+    .filter((x) => x.gs.length);
+  const kpiCell = (g: Group, locId: number) => {
+    const src = locId === TOTAL_ID ? g.total : g.rows.find((r) => r.locationId === locId);
+    return src ? ((src as unknown as Record<string, number | null>)[measure] ?? null) : null;
+  };
+  const kpiTable = (gs: Group[]) => (
+    <div className="tblwrap"><table className="tbl gtbl">
+      <thead>
+        <tr><th rowSpan={2}>{t("col.kpi")}</th><th rowSpan={2}>{t("col.unit")}</th>
+          {kpiLocs.map((l) => <th key={l.id} colSpan={2}>{l.name}</th>)}
+          <th colSpan={5} className="gtot">{t("rep.total")}</th></tr>
+        <tr>{kpiLocs.map((l) => [<Th key={l.id + "a"} t={t} k="col.actual" />, <Th key={l.id + "p"} t={t} k="col.pct_td" />])}
+          <Th t={t} k="col.annual_plan" /><Th t={t} k="col.plan_td" /><Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /><Th t={t} k="col.pct_annual" /></tr>
+      </thead>
+      <tbody>
+        {gs.map((g) => (
+          <tr key={g.kpiId}>
+            <td><a href={kpiHref(g.kpiId)}>{g.kpiName}</a> <span className="muted small">{g.code}</span></td><td>{g.unit ?? ""}</td>
+            {kpiLocs.map((l) => {
+              const r = g.rows.find((x) => x.locationId === l.id);
+              return [<td key={l.id + "a"} className="n">{r ? fmtNum(r.actual) : ""}</td>,
+                <td key={l.id + "p"} className="n">{r && r.pctTd !== null ? <span style={{ color: r.band?.color }}>{fmtPct(r.pctTd)}</span> : ""}</td>];
+            })}
+            <td className="n gtot">{fmtNum(g.total?.annualPlan ?? null)}</td><td className="n">{fmtNum(g.total?.planTd ?? null)}</td>
+            <td className="n"><b>{fmtNum(g.total?.actual ?? null)}</b></td><td className="n">{fmtPct(g.total?.pctTd ?? null)} <BandBadge b={g.total?.band ?? null} /></td>
+            <td className="n">{fmtPct(g.total?.pctAnnual ?? null)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table></div>
+  );
   // Cuunfaa Dameedhaan/Aanaadhaan: mode aanaa irratti aanaalee hunda (damee filatame keessatti) akka Daashboordii agarsiisi
   const locScopeRows = mode === "location" ? (showDameeByAanaa ? dameeRows : allRows(await computeF(sel, { sectorId: sel.sectorId }))) : allRows(groups);
   const bySector = summarize(allRows(groups), bands, (r) => [r.sectorId, r.sectorName, r.ssort]);
@@ -207,6 +251,17 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
       {/* Cuunfaan (tiles) Daashboordii qofa irratti; Gabaasni gabatee fi chaartii qofa */}
       {bySector.length ? <SummaryTable t={t} caption={t("dash.by_sector")} data={bySector} bands={bands} link="sector" base={tblBase} reorder={can(u, "canAdmin")} /> : null}
       {byLocation.length ? <SummaryTable t={t} caption={t("dash.by_location")} data={byLocation} bands={bands} link="location" base={tblBase} /> : null}
+      {kpiSectors.length && kpiLocs.length ? (
+        <div className="kpiaanaa">
+          {kpiSectors.map(({ s, gs }) => (
+            <GroupedBarChart key={s.id} id={`ka-${s.id}`} title={`${s.name} · ${t("rep.chart_kpi_by_aanaa")} · ${mLabel}`} hint={t("rep.chart_kpi_by_aanaa_hint")}
+              categories={gs.map((g) => ({ id: g.kpiId, name: g.kpiName }))} series={kpiSeries}
+              value={(locId, kpiId) => { const g = gs.find((x) => x.kpiId === kpiId); return g ? kpiCell(g, locId) : null; }}
+              max={cmax} target={target} targetLabel={t("rep.target")} noData={t("rep.no_data")}
+              table={kpiTable(gs)} tableLabel={t("rep.show_table")} />
+          ))}
+        </div>
+      ) : null}
       <div data-report-body="">
       {!groups.length ? <div className="card">{t("rep.empty")}</div> : (
         <>
@@ -250,9 +305,9 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
           <label className="colall"><input type="checkbox" data-checkall=".colpick .pickc" defaultChecked={cols.length === all.length} /> {t("rep.cols_all")}</label>
           <div className="colgrid">
             {all.map((k) => (
-              <label key={k}><input type="checkbox" className={k === "kpi" ? undefined : "pickc"} name="c" value={k} defaultChecked={cols.includes(k)} disabled={k === "kpi"} /> {t("col." + k)}</label>
+              <label key={k}><input type="checkbox" className={ALWAYS.has(k) ? undefined : "pickc"} name="c" value={k} defaultChecked={cols.includes(k)} disabled={ALWAYS.has(k)} /> {t("col." + k)}</label>
             ))}
-            <input type="hidden" name="c" value="kpi" />
+            {[...ALWAYS].map((k) => <input key={k} type="hidden" name="c" value={k} />)}
           </div>
           <div className="actions">
             <button className="btn primary" type="submit">{t("rep.cols_apply")}</button>

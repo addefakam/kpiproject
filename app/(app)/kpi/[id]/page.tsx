@@ -49,8 +49,8 @@ export default async function KpiDetail({ params, searchParams }: { params: Prom
       </form>
       <div className="tblwrap"><table className="tbl">
         <thead>
-          <tr><th>{t("flt.pno")}</th>{locs.map(([lid, n]) => <th key={lid} colSpan={2}>{n}</th>)}<th colSpan={2}>{t("rep.total")}</th></tr>
-          <tr><th />{locs.map(([lid]) => [<Th key={lid + "a"} t={t} k="col.actual" />, <Th key={lid + "p"} t={t} k="col.pct_td" />])}<Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /></tr>
+          <tr><th>{t("flt.pno")}</th>{locs.map(([lid, n]) => <th key={lid} colSpan={2}>{n}</th>)}<th colSpan={4}>{t("rep.total")}</th></tr>
+          <tr><th />{locs.map(([lid]) => [<Th key={lid + "a"} t={t} k="col.actual" />, <Th key={lid + "p"} t={t} k="col.pct_td" />])}<Th t={t} k="col.annual_plan" /><Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /><Th t={t} k="col.pct_annual" /></tr>
         </thead>
         <tbody>
           {trend.map((p) => (
@@ -60,8 +60,10 @@ export default async function KpiDetail({ params, searchParams }: { params: Prom
                 return [<td key={lid + "a"} className="n">{r ? fmtNum(r.actual) : ""}</td>,
                   <td key={lid + "p"}>{r && r.pctTd !== null ? <><Bar v={r.pctTd} bands={bands} /> {fmtPct(r.pctTd)}</> : null}</td>];
               })}
+              <td className="n">{p.total ? fmtNum(p.total.annualPlan) : ""}</td>
               <td className="n">{p.total ? fmtNum(p.total.actual) : ""}</td>
               <td>{p.total && p.total.pctTd !== null ? <><Bar v={p.total.pctTd} bands={bands} /> {fmtPct(p.total.pctTd)}</> : null}</td>
+              <td className="n">{p.total ? fmtPct(p.total.pctAnnual) : ""}</td>
             </tr>
           ))}
         </tbody>

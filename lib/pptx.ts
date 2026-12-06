@@ -40,7 +40,7 @@ const kt = (g: Group): Tot | null => {
   return { annualPlan: r.annualPlan, planTd: r.planTd, actual: r.actual, male: r.male, female: r.female, pctTd: r.pctTd, pctAnnual: r.pctAnnual, band: r.band, reported: r.reported ? 1 : 0, expected: 1 };
 };
 
-type Bar = { label: string; sub?: string; value: number | null; band: Band | null; right?: string; link?: number };
+type Bar = { label: string; sub?: string; value: number | null; band: Band | null; right?: string; link?: number; annual?: number | null };
 
 export async function buildDeck(d: DeckInput): Promise<Buffer> {
   const { t, s, bands } = d;
@@ -144,7 +144,9 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     const cnt = Math.max(items.length, 1);
     const rowH = Math.min(h / cnt, 0.55);
     const valW = 0.85, rightW = items.some((i) => i.right) ? 0.8 : 0;
-    const tx = x + labelW + 0.15, tw = w - labelW - 0.15 - valW - rightW;
+    // % karoora waggaa: kolomii dabalataa (yoo jiraate)
+    const annW = items.some((i) => i.annual !== undefined) ? 0.85 : 0;
+    const tx = x + labelW + 0.15, tw = w - labelW - 0.15 - valW - annW - rightW;
     const bh = Math.min(rowH * 0.42, 0.22);
     const tgX = tx + (Math.min(target, cmax) / cmax) * tw;
     items.forEach((it, i) => {
@@ -166,7 +168,8 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
         sl.addShape(p.ShapeType.rect, { x: tx, y: by, w: bw, h: bh, fill: { color: col }, line: noLine(col) });
       }
       sl.addText(it.value === null ? "–" : fmtPct(it.value), { x: tx + tw, y: ry, w: valW, h: rowH, fontFace: F.body, fontSize: fs, bold: true, color: C.ink, align: "right", valign: "middle", margin: 0 });
-      if (it.right) sl.addText(it.right, { x: tx + tw + valW, y: ry, w: rightW, h: rowH, fontFace: F.body, fontSize: fs - 1.5, color: C.muted, align: "right", valign: "middle", margin: 0 });
+      if (annW) sl.addText(it.annual === null || it.annual === undefined ? "–" : fmtPct(it.annual), { x: tx + tw + valW, y: ry, w: annW, h: rowH, fontFace: F.body, fontSize: fs - 0.5, color: "1F8A4C", align: "right", valign: "middle", margin: 0 });
+      if (it.right) sl.addText(it.right, { x: tx + tw + valW + annW, y: ry, w: rightW, h: rowH, fontFace: F.body, fontSize: fs - 1.5, color: C.muted, align: "right", valign: "middle", margin: 0 });
       hot(sl, x, ry, w, rowH, it.link, t("ppt.open_detail", { name: it.label }));
     });
     sl.addShape(p.ShapeType.line, { x: tgX, y: y - 0.05, w: 0, h: cnt * rowH + 0.1, line: { color: C.ink, width: 1.25, dashType: "dash" } });
@@ -215,7 +218,8 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
       { x: x + 0.25, y: y + 0.55, w: w - 0.5, h: h - 0.7, fontFace: F.body, fontSize: 10.5, color: C.ink, valign: "top", margin: 0, fit: "shrink" });
   };
 
-  const sumBar = (x: Summary, link?: number): Bar => ({ label: x.name, value: x.avgTd, band: x.band, right: `${x.reported}/${x.expected}`, link });
+  const sumBar = (x: Summary, link?: number): Bar => ({ label: x.name, value: x.avgTd, band: x.band, annual: x.avgAnnual, right: `${x.reported}/${x.expected}`, link });
+  const barsSub = (first: string) => `${first} · ${t("dash.col.avg_annual")} · ${t("ppt.right_reported")}`;
 
   // ---- Hubannoo ofumaan (seerota irratti hundaa'e) ----
   const sectorInsights = (sec: Summary, gs: Group[]): string[] => {
@@ -343,14 +347,14 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
 
   // 4. Damee wal bira qabuu
   for (const [i, part] of chunk(secSorted, perLoc).entries()) {
-    const sl = content(t("ppt.over_compare"), t("ppt.sector_compare") + (i ? ` (${i + 1})` : ""), `${t("dash.col.avg_td")} · ${t("ppt.right_reported")}`);
+    const sl = content(t("ppt.over_compare"), t("ppt.sector_compare") + (i ? ` (${i + 1})` : ""), barsSub(t("dash.col.avg_td")));
     legend(sl, 0.55, 1.8);
     bars(sl, part.map((x) => sumBar(x, P.sector.get(x.id))), 0.55, 2.25, W - 1.1, 4.6, 3.6);
   }
 
   // 5. Aanaalee wal bira qabuu (sadarkaan)
   for (const [i, part] of chunk(locSorted, perLoc).entries()) {
-    const sl = content(t("ppt.over_compare"), t("ppt.location_compare") + (i ? ` (${i + 1})` : ""), `${t("dash.col.avg_td")} · ${t("ppt.right_reported")}`);
+    const sl = content(t("ppt.over_compare"), t("ppt.location_compare") + (i ? ` (${i + 1})` : ""), barsSub(t("dash.col.avg_td")));
     legend(sl, 0.55, 1.8);
     bars(sl, part.map((x, j) => ({ ...sumBar(x, P.loc.get(x.id)), label: `${i * perLoc + j + 1}. ${x.name}` })), 0.55, 2.25, W - 1.1, 4.6, 3.6);
   }
@@ -361,12 +365,14 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     if (!gs.length) continue;
     const ins = sectorInsights(sec, gs);
     for (const [i, part] of chunk(gs, perKpi).entries()) {
-      const sl = content(t("ppt.over_sector"), sec.name + (i ? ` (${i + 1})` : ""), `${t("rep.chart_kpi")} · ${t("col.pct_td")}`, { slide: P.secCmp, label: "← " + t("ppt.back_sectors") });
+      const sl = content(t("ppt.over_sector"), sec.name + (i ? ` (${i + 1})` : ""), `${t("rep.chart_kpi")} · ${t("col.pct_td")} · ${t("col.pct_annual")} · ${t("ppt.right_reported")}`, { slide: P.secCmp, label: "← " + t("ppt.back_sectors") });
       legend(sl, 0.55, 1.8);
-      bars(sl, part.map((g) => ({ label: clip(`${g.code} · ${g.kpiName}`, 58), sub: g.unit ?? undefined, value: kt(g)?.pctTd ?? null, band: kt(g)?.band ?? null, right: kt(g) ? `${kt(g)!.reported}/${kt(g)!.expected}` : "", link: P.kpi.get(g.kpiId) })),
+      bars(sl, part.map((g) => ({ label: clip(`${g.code} · ${g.kpiName}`, 58), sub: g.unit ?? undefined, value: kt(g)?.pctTd ?? null, band: kt(g)?.band ?? null, annual: kt(g)?.pctAnnual ?? null, right: kt(g) ? `${kt(g)!.reported}/${kt(g)!.expected}` : "", link: P.kpi.get(g.kpiId) })),
         0.55, 2.25, 8.4, 4.6, 3.6);
       const px = 9.25, pw = W - 0.55 - px;
-      tile(sl, px, 2.0, pw, t("dash.col.avg_td"), fmtPct(sec.avgTd) || "–", `${sec.band?.name ?? ""} · ${t("rep.tip_reported")} ${sec.reported}/${sec.expected} · ${t("dash.col.flagged")} ${sec.flagged}`, hex(sec.band?.color, C.none), 1.3);
+      const hw = (pw - 0.15) / 2;
+      tile(sl, px, 2.0, hw, t("dash.col.avg_td"), fmtPct(sec.avgTd) || "–", `${sec.band?.name ?? ""} · ${t("rep.tip_reported")} ${sec.reported}/${sec.expected}`, hex(sec.band?.color, C.none), 1.3);
+      tile(sl, px + hw + 0.15, 2.0, hw, t("dash.col.avg_annual"), fmtPct(sec.avgAnnual) || "–", `${t("dash.col.flagged")} ${sec.flagged}`, "1F8A4C", 1.3);
       insights(sl, px, 3.45, pw, 3.4, t("ppt.insights"), ins);
     }
   }
@@ -409,7 +415,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
       const gs = secGroups.get(sec.id)!;
       for (const [gi, g] of gs.entries()) {
         const tt = kt(g);
-        const sl = content(`${t("ppt.over_detail")} · ${sec.name}`, clip(`${g.code} · ${g.kpiName}`, 70), [g.unit, t("col.pct_td") + ": " + (fmtPct(tt?.pctTd ?? null) || "–")].filter(Boolean).join(" · "),
+        const sl = content(`${t("ppt.over_detail")} · ${sec.name}`, clip(`${g.code} · ${g.kpiName}`, 70), [g.unit, t("col.pct_td") + ": " + (fmtPct(tt?.pctTd ?? null) || "–"), t("col.pct_annual") + ": " + (fmtPct(tt?.pctAnnual ?? null) || "–")].filter(Boolean).join(" · "),
           { slide: P.sector.get(sec.id)! + Math.floor(gi / perKpi), label: "← " + clip(sec.name, 22) });
         const tw = (W - 1.1 - 0.2 * 5) / 6;
         const tl: [string, string, string, string?][] = [
@@ -444,7 +450,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     }
     // Fuula bal'ina aanaa
     for (const [li, loc] of locSorted.entries()) {
-      const sl = content(t("ppt.over_detail_loc"), loc.name, `${t("dash.col.avg_td")}: ${fmtPct(loc.avgTd) || "–"} · ${t("rep.tip_reported")}: ${loc.reported}/${loc.expected}`,
+      const sl = content(t("ppt.over_detail_loc"), loc.name, `${t("dash.col.avg_td")}: ${fmtPct(loc.avgTd) || "–"} · ${t("dash.col.avg_annual")}: ${fmtPct(loc.avgAnnual) || "–"} · ${t("rep.tip_reported")}: ${loc.reported}/${loc.expected}`,
         { slide: P.locCmp + Math.floor(li / perLoc), label: "← " + t("ppt.back_locations") });
       const rows = d.rows.filter((r) => r.locationId === loc.id);
       const secMap = new Map<number, { name: string; vals: number[] }>();
