@@ -103,7 +103,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
       </>
     );
     return {
-      key: g.kpiId, label: `${g.code} · ${g.kpiName}`, short: g.code, sub: mode === "location" ? g.sectorName : g.unit ?? undefined, value: v, band: bandFor(bands, v), detail,
+      key: g.kpiId, label: `${g.code} · ${g.kpiName}`, short: g.kpiName, sub: mode === "location" ? g.sectorName : g.unit ?? undefined, value: v, band: bandFor(bands, v), detail,
       tip: [[t("col.annual_plan"), fmtNum(src?.annualPlan ?? null)], [t("col.plan_td"), fmtNum(src?.planTd ?? null)], [t("col.actual"), fmtNum(src?.actual ?? null)], [t("col.pct_td"), fmtPct(src?.pctTd ?? null)], [t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null)],
         ...(mode === "sector" && src ? [[t("rep.tip_reported"), `${src.reported}/${src.expected}`] as [string, string]] : [])],
     };

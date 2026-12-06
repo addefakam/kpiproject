@@ -13,6 +13,8 @@ export function RepChart({ id, title, items, bands, max, target, noData, targetL
   id: string; title: string; items: BarItem[]; bands: Band[]; max: number; target: number; noData: string; targetLabel: string; hint: string; closeLabel: string;
 }) {
   const top = Math.max(max, target * 1.05);
+  // Maqaa dheeraa (fkn. Agarsiistuu KPI): column bal'aa fi bakka maqaaf baay'ee
+  const long = items.some((it) => it.short.length > 14);
   const h = (v: number | null) => (v === null ? 0 : (Math.max(0, Math.min(v, top)) / top) * 100);
   const step = top > 2 ? 0.5 : 0.25;
   const ticks: number[] = [];
@@ -29,7 +31,7 @@ export function RepChart({ id, title, items, bands, max, target, noData, targetL
           <li><i className="tline" />{targetLabel} {fmtPct(target)}</li>
         </ul>
       </div>
-      <div className="vchart">
+      <div className={"vchart" + (long ? " long" : "")}>
         <div className="vaxis" aria-hidden="true">
           {ticks.map((v) => <span key={v} style={{ bottom: h(v) + "%" }}>{Math.round(v * 100)}%</span>)}
         </div>
