@@ -7,6 +7,7 @@ import { fmtNum, fmtPct } from "@/lib/format";
 import type { SP } from "@/lib/period";
 import { BandBadge, PageHead, PeriodFilter, Th, ColumnLegend } from "@/components/ui";
 import { SummaryTiles, SummaryTable } from "@/components/summary";
+import { MobileDash } from "@/components/mobiledash";
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
   const u = await requireUser();
@@ -29,12 +30,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const base = { fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status };
   const sub = await subtitle(sel, t);
   return (
-    <>
+    <div className="dashpage">
       <PageHead over={t("over.monitor")} title={t("dash.title")} sub={sub}>
         <a className="btn" href={"/xlsx/dashboard" + qs(base)}>{t("btn.excel")}</a>
         <a className="btn" href={"/pptx" + qs(base)}>{t("btn.ppt")}</a>
         <button className="btn" type="button" data-print="">{t("btn.print")}</button>
       </PageHead>
+      {/* Bilbila (≤ 760px): Daashboordii bilbilaa; desktop: kan duraanii */}
+      <MobileDash t={t} sel={sel} base={base} total={total} bands={bands} bySector={bySector} byLocation={byLocation} rows={rows} groups={groups} worst={worst}
+        pending={pending} returned={returned} statusOpts={sel.statusOpts} status={sel.status} sub={sub} />
+      <div className="ddesk">
       <form className="filters" method="get" key={JSON.stringify(base)}>
         <PeriodFilter sel={sel} t={t} status={sel.status} statusOpts={sel.statusOpts} />
       </form>
@@ -62,6 +67,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </table></div>
         </>
       ) : null}
-    </>
+      </div>
+    </div>
   );
 }
