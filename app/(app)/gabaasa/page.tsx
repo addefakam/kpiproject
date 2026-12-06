@@ -207,6 +207,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
       {/* Cuunfaan (tiles) Daashboordii qofa irratti; Gabaasni gabatee fi chaartii qofa */}
       {bySector.length ? <SummaryTable t={t} caption={t("dash.by_sector")} data={bySector} bands={bands} link="sector" base={tblBase} /> : null}
       {byLocation.length ? <SummaryTable t={t} caption={t("dash.by_location")} data={byLocation} bands={bands} link="location" base={tblBase} /> : null}
+      <div data-report-body="">
       {!groups.length ? <div className="card">{t("rep.empty")}</div> : (
         <>
           {multi ? (
@@ -302,6 +303,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
         </div>
       </details>
       <p className="muted small">{t("rep.footnote")}</p>
+      </div>
     </>
   );
 }

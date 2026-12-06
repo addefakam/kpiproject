@@ -51,6 +51,48 @@ export default function Enhance() {
       const tgt = e.target as HTMLElement;
       // filannoo baay'ee: ala tuquun cufi
       document.querySelectorAll<HTMLDetailsElement>("details.msel-box[open]").forEach((dd) => { if (!dd.contains(tgt)) dd.open = false; });
+      // Gabatee Dameedhaan/Aanaadhaan: maqaa tuquun bal'ina sarara sana jalatti banuu/cufuu (fuula hin jijjiiru, iskiriinii hin sochoosu)
+      const exp = tgt.closest?.("[data-expand]") as HTMLElement | null;
+      if (exp) {
+        e.preventDefault();
+        const row = document.getElementById(exp.dataset.expand!);
+        if (row) {
+          const y = window.scrollY;
+          const open = row.hidden;
+          row.hidden = !open;
+          exp.setAttribute("aria-expanded", String(open));
+          exp.closest("tr")?.classList.toggle("xopen", open);
+          window.scrollTo({ top: y });
+          const body = row.querySelector<HTMLElement>(".xbody[data-src]");
+          if (open && body && !body.dataset.loaded) {
+            body.dataset.loaded = "1";
+            const pfx = exp.dataset.expand + "-";
+            fetch(body.dataset.src!, { credentials: "same-origin" })
+              .then((r) => r.text())
+              .then((html) => {
+                const doc = new DOMParser().parseFromString(html, "text/html");
+                const rep = doc.querySelector<HTMLElement>("[data-report-body]");
+                if (!rep) throw new Error("no report");
+                // Fuula keessatti hojii hin barbaachifne (filannoo, column filachuu) baasi; id walitti hin bu'in
+                rep.querySelectorAll("form, details.colpick").forEach((n) => n.remove());
+                rep.querySelectorAll<HTMLElement>("[id]").forEach((n) => (n.id = pfx + n.id));
+                rep.querySelectorAll<HTMLElement>("[data-detail]").forEach((n) => (n.dataset.detail = pfx + n.dataset.detail));
+                const y2 = window.scrollY;
+                body.replaceChildren(...Array.from(rep.childNodes).map((n) => document.importNode(n, true)));
+                body.setAttribute("data-report-body", "");
+                const p = document.createElement("p"), a = document.createElement("a");
+                p.className = "small noprint";
+                a.href = body.dataset.src!;
+                a.textContent = (body.dataset.open ?? "") + " →";
+                p.append(a);
+                body.append(p);
+                window.scrollTo({ top: y2 });
+              })
+              .catch(() => { delete body.dataset.loaded; window.location.href = body.dataset.src!; });
+          }
+        }
+        return;
+      }
       // Chaartii gabaasaa: column tuquun odeeffannoo bal'aa banuu/cufuu
       const col = tgt.closest?.("[data-detail]") as HTMLElement | null;
       const close = tgt.closest?.("[data-detail-close]") as HTMLElement | null;
@@ -70,9 +112,10 @@ export default function Enhance() {
       }
       if (showRow) {
         e.preventDefault();
-        const det = document.querySelector<HTMLDetailsElement>("details.repdetail");
+        const root: ParentNode = showRow.closest("[data-report-body]") ?? document;
+        const det = root.querySelector<HTMLDetailsElement>("details.repdetail");
         if (det) det.open = true;
-        const rows = document.querySelectorAll<HTMLElement>(showRow.dataset.showRow!);
+        const rows = root.querySelectorAll<HTMLElement>(showRow.dataset.showRow!);
         rows.forEach((r) => { r.classList.add("hl"); setTimeout(() => r.classList.remove("hl"), 2500); });
         rows[0]?.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
