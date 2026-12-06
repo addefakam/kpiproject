@@ -10,8 +10,11 @@ Sirni kun gabaasa raawwii damee fi aanaalee hundaa **akkaataa tokkoon, yeroo tok
 | Galchaa Daataa | Daataa fi karoora damee/aanaa isaaf kennameef galcha, Excel fe'a, mirkaneessaaf erga |
 | Mirkaneessaa | Daataa ergame ilaala; ni mirkaneessa yookaan sababa barreessee deebisa |
 | Hoggansa (Ilaalaa) | Gabaasa fi daashboordii hunda ilaala; daataa hin galchu |
+| Itti Gaafatamaa | KPI itti gaafatamummaa isaa qofaaf: karoora waggaa fi raawwii galcha, Excel fe'a, mirkaneessa, gabaasa ilaala |
 
 Fayyadamaan tokko **damee** fi/yookaan **aanaa** tokkotti hidhamuu danda'a. Fkn. "Galchaa Daataa + Interpraayizii + Horaa" KPI Interpraayizii aanaa Horaa qofa galcha. Damee yookaan aanaan duwwaa yoo ta'e "hunda" jechuudha. Gaheewwan fi mirgi isaanii *Bulchiinsa > Gahee fi mirga* irratti jijjiiramuu danda'u.
+
+**Itti gaafatamaa:** fayyadamaan **Itti gaafatamaa** (fkn. "W/ra Lafaa") qabu KPI Hiika KPI irratti *Itti gaafatamaa* isaa ta'e (duwwaa yoo ta'e abbaa damee) qofa arga. Daangaan kun server irratti hojiirra oola: Karoora Waggaa, Galtee Daataa, Mirkaneessa, Galchii Excel, Gabaasa, Daashboordii fi Hiika KPI keessatti KPI kan biraa hin mul'atu, hin fudhatamus. Bulchaan *Bulchiinsa > Itti Gaafatamtoota* irraa itti gaafatamaa hundaaf fayyadamaa al tokkoon (jecha icciitii jalqabaa tokkoon) yookaan tokko tokkoon uuma; maqaan seenii ofumaan uumama (fkn. w.ra.lafaa) fi seenii jalqabaa irratti jecha icciitii jijjiiruu qaba.
 
 ## 2. Seenuu
 
@@ -45,7 +48,27 @@ Seerota barbaachisoo:
 
 ## 5. Karoora Waggaa
 
-**Karoora Waggaa** irratti damee filadhu; KPI hunda aanaalee hundaaf gabatee tokko irratti galchi. Bulchaan karoora bara tokkoo "Karoorri cufameera" gochuu danda'a; sana booda bulchaa qofatu jijjiira.
+**Karoora Waggaa** irratti damee filadhu; KPI hunda aanaalee KPI sanaaf filatamaniif (Hiika KPI → *Aanaalee gabaasan*) gabatee tokko irratti galchi. Seeliin "–" jedhu KPI sun aanaa sanaaf hin filatamne jechuudha; karoorri achitti hin fudhatamu.
+
+Bulchaan **Karoora Waggaa bulchi** banee:
+- **Bara Baajataa Haaraa** uuma (bara itti aanu, guyyaan ofumaan herregama);
+- **Karoora bara darbee garagalcha** (damee filatameef, seeliiwwan duwwaa qofa guuta);
+- karoora **cufa / bana** (cufame booda bulchaa qofatu jijjiira);
+- **karoora damee kanaa haqa** yookaan **damee gulaala / haqa**.
+
+Sarara KPI tokkoo irratti: **Gulaali** (KPI, safartuu, aanaalee gabaasan), **Karoora haqi** (karoora bara kanaa qofa) fi **Haqi** (KPI; galteen raawwii yoo jiraate hin haqamu, hojii irraa dhaabbata). Safartuu haaraaf **+ Safartuu Haaraa Dabali** tuqi.
+
+### Hiika kolomiiwwanii
+
+| Kolomii | Maal agarsiisa | Herrega |
+|---|---|---|
+| Karoora Waggaa | Hojii bara baajataa guutuu keessatti raawwachuuf karoorfame | Karoora Waggaa irratti galfama |
+| Karoora Hanga Ammaa | Jalqaba bara irraa hanga dhuma yeroo filatamee raawwatamuu qabu | Karoora Waggaa × Lakk. yeroo ÷ Baay'ina yeroo waggaa (KPI 'Waggaa': karoora waggaa guutuu) |
+| Raawwii Hanga Ammaa | Hojii dhugumaan raawwatame, jalqaba bara irraa walitti ida'ame (ji'a sanaa qofa miti) | Galtee Daataa irratti galfama |
+| % Karoora Hanga Ammaa | Karoora hanga yeroo kanaatti eegamu keessaa hammam raawwatame; haala fi sadarkaa murteessa | Raawwii Hanga Ammaa ÷ Karoora Hanga Ammaa |
+| % Karoora Waggaa | Karoora waggaa guutuu keessaa hammam raawwatame | Raawwii Hanga Ammaa ÷ Karoora Waggaa |
+
+Fakkeenya: Karoora Waggaa 1,200; Ji'a 5 irratti Karoora Hanga Ammaa = 1,200 × 5 ÷ 12 = 500. Raawwiin 430 yoo ta'e % Karoora Hanga Ammaa = 86%, % Karoora Waggaa = 35.8%. Ibsi kun fuula Galtee, Gabaasa, Mirkaneessa fi Daashboordii irratti *Hiika kolomiiwwanii* jalatti, akkasumas mata duree kolomii irratti ⓘ tuquun ni argama.
 
 ## 6. Mirkaneessa (Mirkaneessaa)
 
@@ -88,10 +111,12 @@ Gatiin kamiyyuu sirna keessatti hin galfamne; hundi **Bulchiinsa** irraa jijjiir
 | Daangaa Magariisa/Keelloo/Diimaa fi halluu | Bulchiinsa > Daangaa haalaa |
 | Mirkaneessa C1–C8 (banuu/cufuu, gorsa) | Bulchiinsa > Mirkaneessa qulqullina daataa |
 | Fayyadamtoota, jecha icciitii haaromsuu | Bulchiinsa > Fayyadamtoota |
+| Fayyadamaa itti gaafatamaa hundaaf | Bulchiinsa > Itti Gaafatamtoota (sidebar irratti Bulchiinsa jalatti) |
+| Safartuu haaraa | Karoora Waggaa > + Safartuu Haaraa Dabali |
 | Maqaa dhaabbataa, seerota biroo | Bulchiinsa > Qindaa'ina waliigalaa |
 | Barreeffama fuulaa hunda | Bulchiinsa > Jechoota fuulaa (UI) |
 
-Damee fi KPI haaraa: *Karoora Waggaa > Damee Haaraa Dabali* (maqaa damee qofa galchi) achii *KPI Haaraa Dabali* (Agarsiistuu, safartuu, kallattii, akkaataa karoora, aanaalee; foormulaa, madda daataa fi yeroo gabaasaa ofumaan guutamu). **Koodiin ofumaan uumama**: koodii damee qubee 2 maqaa irraa (fkn. Fayyaa Hawaasaa → FH), koodii KPI koodii damee + lakkoofsa itti aanu (FH01, FH02 …). Sana booda karoora waggaa gabatee keessatti galchi; KPI haaraan galtee daataa, gabaasa, chaartii, Excel fi PowerPoint keessatti akkuma KPI kaanii ni mul'ata. Koodiin damee booda jijjiirame koodii KPI jiranii hin jijjiiru (unka Excel duraan raabsame akka hin cabneef).
+Damee fi KPI haaraa: *Karoora Waggaa > Damee Haaraa Dabali* (maqaa damee qofa galchi) achii *KPI Haaraa Dabali* (Agarsiistuu, safartuu, kallattii, akkaataa karoora, aanaalee gabaasan: *Sadarkaa gabaasaa* Aanaa / KM / Aanaa+KM filadhu yookaan aanaa tokko tokkoon tuqi; foormulaa, madda daataa fi yeroo gabaasaa ofumaan guutamu). **Koodiin ofumaan uumama**: koodii damee qubee 2 maqaa irraa (fkn. Fayyaa Hawaasaa → FH), koodii KPI koodii damee + lakkoofsa itti aanu (FH01, FH02 …). Sana booda karoora waggaa gabatee keessatti galchi; KPI haaraan galtee daataa, gabaasa, chaartii, Excel fi PowerPoint keessatti akkuma KPI kaanii ni mul'ata. Koodiin damee booda jijjiirame koodii KPI jiranii hin jijjiiru (unka Excel duraan raabsame akka hin cabneef).
 
 Bara baajataa haaraa jalqabuuf: *Bara baajataa > Haaraa dabali*, "Bara ammaa" filadhu, guyyaa jalqabaa fi xumuraa galchi; sana booda karoora waggaa galchi. Bara darbe "Cufameera" godhi.
 

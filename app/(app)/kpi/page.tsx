@@ -9,10 +9,10 @@ export default async function KpiList({ searchParams }: { searchParams: Promise<
   const u = await requireUser();
   const t = await getT();
   const sp = await searchParams;
-  const [sc] = scope(u, true);
+  const [sc, , kw] = scope(u, true);
   const sectorId = int(sp, "sector") ?? sc;
   const term = (one(sp, "q") ?? "").trim();
-  const kpis = await kpiList(sectorId, term);
+  const kpis = await kpiList(sectorId, term, kw);
   const admin = can(u, "canAdmin");
   return (
     <>

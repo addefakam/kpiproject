@@ -209,6 +209,12 @@
       "value": "",
       "label": "Teessoo sirnaa (URL)",
       "description": "fkn https://kpi.example.org; PowerPoint keessatti 'Sirna keessatti bani' linkii uumuuf. Duwwaa = teessoo gaafatame irraa"
+    },
+    {
+      "key": "owner_role",
+      "value": "Itti Gaafatamaa",
+      "label": "Gahee itti gaafatamaa (durtii)",
+      "description": "Fayyadamaa Bulchiinsa > Itti Gaafatamtoota irraa uumamuuf gahee durtii"
     }
   ],
   "roles": [
@@ -247,6 +253,15 @@
       "can_import": 0,
       "can_view_all": 1,
       "sort": 4
+    },
+    {
+      "name": "Itti Gaafatamaa",
+      "can_admin": 0,
+      "can_enter": 1,
+      "can_approve": 1,
+      "can_import": 1,
+      "can_view_all": 0,
+      "sort": 5
     }
   ],
   "location_levels": [

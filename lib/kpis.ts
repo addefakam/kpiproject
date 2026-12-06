@@ -1,9 +1,11 @@
 import prisma from "./prisma";
+import type { KpiScope } from "./auth";
 
-export async function kpiList(sectorId: number | null, term: string) {
+export async function kpiList(sectorId: number | null, term: string, kw: KpiScope = null) {
   const ks = await prisma.kpi.findMany({
     where: {
       ...(sectorId ? { sectorId } : {}),
+      ...(kw ? { AND: [kw] } : {}),
       ...(term ? { OR: [{ code: { contains: term, mode: "insensitive" } }, { name: { contains: term, mode: "insensitive" } }] } : {}),
     },
     include: { sector: true, unit: true, direction: true, planMethod: true, aggregation: true, locations: { include: { location: true } } },

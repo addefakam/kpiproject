@@ -1,13 +1,13 @@
 import { Fragment } from "react";
-import { notFound } from "next/navigation";
+import { notFound, forbidden } from "next/navigation";
 import prisma from "@/lib/prisma";
-import { requireUser, can } from "@/lib/auth";
+import { requireUser, can, kpiInScope } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
 import { getBands, type Row, type Total } from "@/lib/calc";
 import { filters, computeF } from "@/lib/view";
 import { periodLabel, type SP } from "@/lib/period";
 import { fmtNum, fmtPct } from "@/lib/format";
-import { Bar, PageHead, PeriodFilter } from "@/components/ui";
+import { Bar, PageHead, PeriodFilter, Th } from "@/components/ui";
 
 export default async function KpiDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SP> }) {
   const u = await requireUser();
@@ -16,6 +16,7 @@ export default async function KpiDetail({ params, searchParams }: { params: Prom
   if (!Number.isInteger(id)) notFound();
   const k = await prisma.kpi.findUnique({ where: { id }, include: { sector: true, unit: true, direction: true, planMethod: true, aggregation: true } });
   if (!k) notFound();
+  if (!kpiInScope(u, k, null, true)) forbidden();
   const sel = await filters(await searchParams, u, t);
   const bands = await getBands();
   const trend: { pno: number; label: string; rows: Map<number, Row>; total: Total | null }[] = [];
@@ -49,7 +50,7 @@ export default async function KpiDetail({ params, searchParams }: { params: Prom
       <div className="tblwrap"><table className="tbl">
         <thead>
           <tr><th>{t("flt.pno")}</th>{locs.map(([lid, n]) => <th key={lid} colSpan={2}>{n}</th>)}<th colSpan={2}>{t("rep.total")}</th></tr>
-          <tr><th />{locs.map(([lid]) => [<th key={lid + "a"}>{t("col.actual")}</th>, <th key={lid + "p"}>{t("col.pct_td")}</th>])}<th>{t("col.actual")}</th><th>{t("col.pct_td")}</th></tr>
+          <tr><th />{locs.map(([lid]) => [<Th key={lid + "a"} t={t} k="col.actual" />, <Th key={lid + "p"} t={t} k="col.pct_td" />])}<Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /></tr>
         </thead>
         <tbody>
           {trend.map((p) => (

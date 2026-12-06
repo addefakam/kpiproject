@@ -9,6 +9,7 @@ import wbMap from "@/seed/workbook_map.json";
 import { refOptions } from "@/lib/admin";
 import { PageHead } from "@/components/ui";
 import { Field } from "@/components/field";
+import { LocationPicker } from "@/components/locpicker";
 import { saveKpiAction } from "@/app/actions/admin";
 
 export default async function KpiEdit({ params, searchParams }: { params: Promise<{ rid: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -41,6 +42,11 @@ export default async function KpiEdit({ params, searchParams }: { params: Promis
     row = { active: true, sort: ((await prisma.kpi.aggregate({ _max: { sort: true } }))._max.sort ?? 0) + 1,
       sectorId, ...(await kpiDefaults(sectorId, [...chosen])), directionId: await first("direction"), planMethodId: await first("planMethod"), aggregationId: await first("aggregation") };
   }
+  // aanaalee daataa (karoora/galtee) qaban: filannoo irraa yoo haqaman daataan hin badu garuu hin mul'atu
+  const withData = new Set<number>(id ? [
+    ...(await prisma.plan.findMany({ where: { kpiId: id }, select: { locationId: true }, distinct: ["locationId"] })).map((x) => x.locationId),
+    ...(await prisma.entry.findMany({ where: { kpiId: id }, select: { locationId: true }, distinct: ["locationId"] })).map((x) => x.locationId),
+  ] : []);
   const refs: Record<string, [number, string][]> = {};
   for (const [f, ft] of KPI_FIELDS) if (ft.startsWith("ref:")) refs[f] = await refOptions(ft.slice(4));
   return (
@@ -52,10 +58,7 @@ export default async function KpiEdit({ params, searchParams }: { params: Promis
       <form action={saveKpiAction} className="card form" key={sp.f ?? ""}>
         <input type="hidden" name="_id" value={id ?? ""} />
         {KPI_FIELDS.map(([f, ft]) => <Field key={f} f={f} ft={ft} v={row![f]} refs={refs} t={t} labels={labels} lk={LABEL_KEYS["kpi." + f]} ph={f === "code" ? codeHint : undefined} hint={f === "sectorId" && id ? t("hint.sector_change") : undefined} />)}
-        <fieldset><legend>{t("f.locations")}</legend>
-          <p className="small muted">{t("hint.locations")}</p>
-          {locations.map((l) => <label key={l.id} className="chk"><input type="checkbox" name="locations" value={l.id} defaultChecked={chosen.has(l.id)} /> {l.name} <small className="muted">({l.level?.name ?? ""})</small></label>)}
-        </fieldset>
+        <LocationPicker t={t} locations={locations} chosen={chosen} withData={withData} />
         <div className="bar-actions">
           <button className="btn primary">{t("btn.save")}</button>
           {id ? <button className="btn danger" name="delete" value="1" data-confirm={t("adm.confirm_delete")}>{t("btn.delete")}</button> : null}

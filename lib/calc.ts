@@ -3,6 +3,7 @@
 import prisma from "./prisma";
 import type { FY, PT } from "./period";
 import { getSettings } from "./settings";
+import type { KpiScope } from "./auth";
 
 export type Band = { id: number; name: string; minPct: number; color: string };
 export type Rule = { id: number; code: string; kind: string; name: string; advice: string | null; param: number | null; active: boolean; sort: number };
@@ -76,6 +77,8 @@ export function rowFlags(r: Row, rules: Rule[], tol: number) {
 export type ComputeOpts = {
   sectorId?: number | null; locationId?: number | null; kpiId?: number | null;
   statuses?: string[] | null; scopeSector?: number | null; scopeLocation?: number | null;
+  /** KPI itti gaafatamaa (scope()[2]) */
+  scopeKpi?: KpiScope;
 };
 
 /** Sarara (KPI × aanaa) yeroo filatameef hunda herrega */
@@ -86,7 +89,7 @@ export async function compute(fy: FY, pt: PT, pno: number, o: ComputeOpts = {}):
   if (o.locationId && o.scopeLocation && o.locationId !== o.scopeLocation) return [];
   const [kpis, entries, prev, plans, bands, rules, settings] = await Promise.all([
     prisma.kpi.findMany({
-      where: { active: true, sector: { active: true }, ...(sector ? { sectorId: sector } : {}), ...(o.kpiId ? { id: o.kpiId } : {}) },
+      where: { active: true, sector: { active: true }, ...(sector ? { sectorId: sector } : {}), ...(o.kpiId ? { id: o.kpiId } : {}), ...(o.scopeKpi ? { AND: [o.scopeKpi] } : {}) },
       include: {
         sector: true, unit: true, direction: true, planMethod: true, aggregation: true,
         locations: { where: { location: { active: true }, ...(loc ? { locationId: loc } : {}) }, include: { location: true } },

@@ -11,7 +11,7 @@ import { computeF, qs } from "@/lib/view";
 import { fmtNum, fmtPct } from "@/lib/format";
 import type { SP } from "@/lib/period";
 import { LEAD, REPORT_COLUMNS, colCookie, reportColumns, type ColKey } from "@/lib/repcols";
-import { BandBadge, Flags, MultiSelectF, PageHead, PeriodFilter, SelectF, StatusBadge } from "@/components/ui";
+import { BandBadge, Flags, MultiSelectF, PageHead, PeriodFilter, SelectF, StatusBadge, Th, ColumnLegend } from "@/components/ui";
 
 const NOPRINT = new Set<string>(["flags", "status"]);
 
@@ -56,7 +56,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   const target = await settingNum("report_chart_target", 1);
   const cmax = await settingNum("report_chart_max", 1.5);
   const kpiHref = (id: number) => `/kpi/${id}` + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status });
-  const stat = (k: string, v: React.ReactNode) => <div key={k}><span>{k}</span><b>{v}</b></div>;
+  const stat = (k: string, v: React.ReactNode, h?: string) => <div key={k} title={h ? t(h) : undefined}><span>{k}{h ? <span className="qi"> ⓘ</span> : null}</span><b>{v}</b></div>;
   const buildKpiBars = (gs: Group[]): BarItem[] => gs.map((g) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const src: any = mode === "sector" ? g.total : g.rows[0];
@@ -65,19 +65,19 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
     const detail = (
       <>
         <div className="vstats">
-          {stat(t("col.annual_plan"), fmtNum(src?.annualPlan ?? null) || "–")}
-          {stat(t("col.plan_td"), fmtNum(src?.planTd ?? null) || "–")}
-          {stat(t("col.actual"), fmtNum(src?.actual ?? null) || "–")}
+          {stat(t("col.annual_plan"), fmtNum(src?.annualPlan ?? null) || "–", "help.annual_plan")}
+          {stat(t("col.plan_td"), fmtNum(src?.planTd ?? null) || "–", "help.plan_td")}
+          {stat(t("col.actual"), fmtNum(src?.actual ?? null) || "–", "help.actual")}
           {g.genderSplit ? stat(`${t("col.male")} / ${t("col.female")}`, `${fmtNum(src?.male ?? null) || "–"} / ${fmtNum(src?.female ?? null) || "–"}`) : null}
-          {stat(t("col.pct_td"), <>{fmtPct(src?.pctTd ?? null) || "–"} <BandBadge b={bandFor(bands, src?.pctTd ?? null)} /></>)}
-          {stat(t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null) || "–")}
+          {stat(t("col.pct_td"), <>{fmtPct(src?.pctTd ?? null) || "–"} <BandBadge b={bandFor(bands, src?.pctTd ?? null)} /></>, "help.pct_td")}
+          {stat(t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null) || "–", "help.pct_annual")}
           {mode === "sector" && src ? stat(t("rep.tip_reported"), `${src.reported}/${src.expected}`) : null}
           {mode === "location" && r0 ? stat(t("col.rank"), r0.rank ?? "–") : null}
           {mode === "location" && r0 ? stat(t("col.status"), <StatusBadge s={r0.status} t={t} />) : null}
         </div>
         {mode === "sector" ? (
           <div className="tblwrap"><table className="tbl">
-            <thead><tr><th>{t("col.location")}</th><th>{t("col.plan_td")}</th><th>{t("col.actual")}</th><th>{t("col.pct_td")}</th><th>{t("col.rank")}</th><th>{t("col.band")}</th><th>{t("col.flags")}</th><th>{t("col.status")}</th></tr></thead>
+            <thead><tr><th>{t("col.location")}</th><Th t={t} k="col.plan_td" /><Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /><th>{t("col.rank")}</th><th>{t("col.band")}</th><th>{t("col.flags")}</th><th>{t("col.status")}</th></tr></thead>
             <tbody>
               {[...g.rows].sort((x, y) => (x.rank ?? 1e9) - (y.rank ?? 1e9)).map((r) => (
                 <tr key={r.locationId} className={r.reported ? "" : "missing"}>
@@ -118,7 +118,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
               {stat(t("dash.col.flagged"), s.flagged)}
             </div>
             <div className="tblwrap"><table className="tbl">
-              <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.plan_td")}</th><th>{t("col.actual")}</th><th>{t("col.pct_td")}</th><th>{t("col.rank")}</th><th>{t("col.band")}</th><th>{t("col.status")}</th></tr></thead>
+              <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><Th t={t} k="col.plan_td" /><Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /><th>{t("col.rank")}</th><th>{t("col.band")}</th><th>{t("col.status")}</th></tr></thead>
               <tbody>
                 {groups.map((g) => {
                   const r = g.rows.find((x) => x.locationId === s.id);
@@ -197,6 +197,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
         )}
         <PeriodFilter sel={sel} t={t} status={sel.status} statusOpts={sel.statusOpts} />
       </form>
+      <ColumnLegend t={t} />
       {summary ? (
         <p className="summary">
           {t("rep.summary", { reported: summary.reported, expected: summary.expected })} · {t("dash.col.avg_td")}: <b>{fmtPct(summary.avgTd)}</b> <BandBadge b={summary.band} /> ·{" "}

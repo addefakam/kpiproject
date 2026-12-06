@@ -5,7 +5,7 @@ import { allRows, getBands, summarize } from "@/lib/calc";
 import { filters, subtitle, computeF, qs } from "@/lib/view";
 import { fmtNum, fmtPct } from "@/lib/format";
 import type { SP } from "@/lib/period";
-import { BandBadge, Bar, PageHead, PeriodFilter } from "@/components/ui";
+import { BandBadge, Bar, PageHead, PeriodFilter, Th, ColumnLegend } from "@/components/ui";
 import { Ring } from "@/components/icons";
 
 const Meter = ({ v, color }: { v: number | null; color?: string }) =>
@@ -22,8 +22,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const total = summarize(rows, bands, () => [0, "", 0])[0] ?? null;
   let pending = 0, returned = 0;
   if (sel.fy) {
-    const [sc, sl] = scope(u);
-    const where = (status: string) => ({ fyId: sel.fy!.id, status, ...(sc ? { kpi: { sectorId: sc } } : {}), ...(sl ? { locationId: sl } : {}) });
+    const [sc, sl, kw] = scope(u);
+    const kpiW = { ...(sc ? { sectorId: sc } : {}), ...(kw ? { AND: [kw] } : {}) };
+    const where = (status: string) => ({ fyId: sel.fy!.id, status, ...(sc || kw ? { kpi: kpiW } : {}), ...(sl ? { locationId: sl } : {}) });
     if (can(u, "canApprove")) pending = await prisma.entry.count({ where: where("submitted") });
     if (can(u, "canEnter")) returned = await prisma.entry.count({ where: where("returned") });
   }
@@ -40,6 +41,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <form className="filters" method="get" key={JSON.stringify(base)}>
         <PeriodFilter sel={sel} t={t} status={sel.status} statusOpts={sel.statusOpts} />
       </form>
+      <ColumnLegend t={t} />
       {pending || returned ? (
         <div className="notice">
           {pending ? <a href={"/mirkaneessa" + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno })}>{t("dash.pending", { n: pending })}</a> : null}
@@ -89,7 +91,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <>
           <h2>{t("dash.worst")}</h2>
           <div className="tblwrap"><table className="tbl">
-            <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.location")}</th><th>{t("col.plan_td")}</th><th>{t("col.actual")}</th><th>{t("col.pct_td")}</th><th>{t("col.band")}</th></tr></thead>
+            <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.location")}</th><Th t={t} k="col.plan_td" /><Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /><th>{t("col.band")}</th></tr></thead>
             <tbody>{worst.map((r) => (
               <tr key={r.kpiId + "-" + r.locationId}>
                 <td><a href={`/kpi/${r.kpiId}` + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno })}>{r.code}</a></td><td>{r.kpiName}</td><td>{r.locationName}</td>
