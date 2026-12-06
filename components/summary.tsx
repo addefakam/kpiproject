@@ -1,5 +1,6 @@
 // Cuunfaa raawwii (tiles) fi gabatee Dameedhaan / Aanaadhaan: Daashboordii fi Gabaasa lamaanuu kana fayyadamu,
 // akka lakkoofsi isaanii (summarize() lib/calc.ts irraa) yeroo hunda walsimuuf.
+import { Fragment } from "react";
 import type { Band, Summary } from "@/lib/calc";
 import type { TFn } from "@/lib/i18n";
 import { qs } from "@/lib/view";
@@ -28,20 +29,25 @@ export function SummaryTiles({ t, total, bands }: { t: TFn; total: Summary; band
 
 type Base = Record<string, string | number | null | undefined | boolean | (string | number)[]>;
 
-/** Gabatee Dameedhaan (link="sector") yookaan Aanaadhaan (link="location"). Maqaan gara Gabaasa sanaa geessa. */
+/** Gabatee Dameedhaan (link="sector") yookaan Aanaadhaan (link="location").
+ *  Maqaa tuquun Gabaasni sanaa (fuula haaraa osoo hin banin) sarara sana jalatti asumaan banama; deebisanii tuquun cufama. */
 export function SummaryTable({ t, caption, data, bands, link, base }: { t: TFn; caption: string; data: Summary[]; bands: Band[]; link: "sector" | "location"; base: Base }) {
   return (
     <div>
       <h2>{caption}</h2>
+      <p className="muted small noprint">{t("dash.expand_hint")}</p>
       <div className="tblwrap"><table className="tbl">
         <thead><tr><th>{t("dash.col.name")}</th><th>{t("dash.col.kpis")}</th><th>{t("dash.col.reported")}</th><th>{t("dash.col.avg_td")}</th><th>{t("dash.col.avg_annual")}</th>
           {bands.map((b) => <th key={b.id}>{b.name}</th>)}<th>{t("dash.col.missing")}</th><th>{t("dash.col.flagged")}</th></tr></thead>
         <tbody>
           {data.map((s) => {
             const f = { ...base, [link]: s.id };
+            const href = "/gabaasa" + qs({ mode: link, ...f });
+            const xid = `x-${link}-${s.id}`;
             return (
-              <tr key={s.id}>
-                <td><span className="namecell"><Ring v={s.avgTd} color={s.band?.color} /><a href={"/gabaasa" + qs({ mode: link, ...f })}>{s.name}</a></span></td>
+              <Fragment key={s.id}>
+              <tr>
+                <td><span className="namecell"><Ring v={s.avgTd} color={s.band?.color} /><a href={href} className="xbtn" role="button" data-expand={xid} aria-expanded="false" aria-controls={xid}>{s.name}</a></span></td>
                 <td className="n">{s.kpiCount}</td>
                 <td className="n">{s.reported} / {s.expected}</td>
                 <td><Bar v={s.avgTd} bands={bands} /> {fmtPct(s.avgTd)}</td>
@@ -50,6 +56,10 @@ export function SummaryTable({ t, caption, data, bands, link, base }: { t: TFn; 
                 <td className="n">{s.missing ? <a href={"/qulqullina" + qs(f) + "#missing"}>{s.missing}</a> : null}</td>
                 <td className="n">{s.flagged ? <a href={"/qulqullina" + qs(f)}>{s.flagged}</a> : null}</td>
               </tr>
+              <tr id={xid} className="xrow" hidden>
+                <td colSpan={7 + bands.length}><div className="xbody" data-src={href} data-open={t("dash.open_report")}><p className="muted small">{t("dash.loading")}</p></div></td>
+              </tr>
+              </Fragment>
             );
           })}
         </tbody>

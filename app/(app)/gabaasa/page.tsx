@@ -11,7 +11,7 @@ import { computeF, qs } from "@/lib/view";
 import { fmtNum, fmtPct } from "@/lib/format";
 import type { SP } from "@/lib/period";
 import { LEAD, REPORT_COLUMNS, colCookie, reportColumns, type ColKey } from "@/lib/repcols";
-import { SummaryTiles, SummaryTable } from "@/components/summary";
+import { SummaryTable } from "@/components/summary";
 import { BandBadge, Flags, MultiSelectF, PageHead, PeriodFilter, SelectF, StatusBadge, Th, ColumnLegend } from "@/components/ui";
 
 const NOPRINT = new Set<string>(["flags", "status"]);
@@ -23,7 +23,6 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   const { sel, mode, sectorIds, groups, title, sub } = await reportData(sp, u, t);
   const multi = mode === "sector" && sectorIds.length > 1;
   const bands = await getBands();
-  const summary = groups.length ? summarize(allRows(groups), bands, () => [0, "", 0])[0] : null;
   const all = REPORT_COLUMNS.filter((k) => mode === "sector" || k !== "location");
   const base = { mode, fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status, sector: mode === "sector" ? sectorIds : sel.sectorId, location: mode === "location" ? sel.locationId : null };
   // gabatee cuunfaa: link damee/aanaa filannoo yeroo/haala eeggata (akkuma Daashboordii)
@@ -205,10 +204,10 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
         <PeriodFilter sel={sel} t={t} status={sel.status} statusOpts={sel.statusOpts} />
       </form>
       <ColumnLegend t={t} />
-      {summary ? <SummaryTiles t={t} total={summary} bands={bands} /> : null}
-      {/* Akkuma Daashboordii: Raawwii Dameedhaan fi Raawwii Aanaadhaan cuunfaa booda yeroo hunda */}
+      {/* Cuunfaan (tiles) Daashboordii qofa irratti; Gabaasni gabatee fi chaartii qofa */}
       {bySector.length ? <SummaryTable t={t} caption={t("dash.by_sector")} data={bySector} bands={bands} link="sector" base={tblBase} /> : null}
       {byLocation.length ? <SummaryTable t={t} caption={t("dash.by_location")} data={byLocation} bands={bands} link="location" base={tblBase} /> : null}
+      <div data-report-body="">
       {!groups.length ? <div className="card">{t("rep.empty")}</div> : (
         <>
           {multi ? (
@@ -304,6 +303,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
         </div>
       </details>
       <p className="muted small">{t("rep.footnote")}</p>
+      </div>
     </>
   );
 }
