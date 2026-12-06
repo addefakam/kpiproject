@@ -140,6 +140,18 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
           tip: [[t("dash.col.avg_td"), fmtPct(s.avgTd)], [t("dash.col.avg_annual"), fmtPct(s.avgAnnual)], [t("rep.tip_reported"), `${s.reported}/${s.expected}`], [t("dash.col.flagged"), String(s.flagged)]] as [string, string][] };
       }).sort((a, b) => (b.value ?? -1) - (a.value ?? -1))
     : [];
+  // mode=aanaa, damee hin filatamne: raawwii aanaa sanaa dameedhaan (sector tokkoon tokkoon) walitti buusuu.
+  const secBars: BarItem[] = mode === "location" && groups.length
+    ? summarize(allRows(groups), bands, (r) => [r.sectorId, r.sectorName, r.ssort]).map((s) => {
+        const v = measure === "pctAnnual" ? s.avgAnnual : s.avgTd;
+        const sectorHref = "/gabaasa" + qs({ mode: "location", location: sel.locationId, sector: s.id, fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status });
+        return {
+          key: s.id, label: s.name, short: s.name, value: v, band: bandFor(bands, v), detail: null, href: sectorHref,
+          tip: [[t("dash.col.avg_td"), fmtPct(s.avgTd)], [t("dash.col.avg_annual"), fmtPct(s.avgAnnual)], [t("rep.tip_reported"), `${s.reported}/${s.expected}`], [t("dash.col.flagged"), String(s.flagged)]] as [string, string][],
+        };
+      }).sort((a, b) => (b.value ?? -1) - (a.value ?? -1))
+    : [];
+  const aanaaVsDamee = mode === "location" && !sel.sectorId && secBars.length > 0;
   const detailsOpen = (await setting("report_details_open", "0")) === "1" || !!sp.colset || !!sp.colreset;
   let lastSector: string | null = null;
   return (
@@ -184,6 +196,8 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
               if (!gs.length) return null;
               return <RepChart key={`ck-${s.id}`} id={`ck-${s.id}`} title={`${s.name} · ${mLabel}`} items={buildKpiBars(gs)} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />;
             })
+          ) : aanaaVsDamee ? (
+            <RepChart id="ck" title={`${t("rep.chart_aanaa_vs_damee")} · ${mLabel}`} items={secBars} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />
           ) : (
             <RepChart id="ck" title={`${t("rep.chart_kpi")} · ${mLabel}`} items={buildKpiBars(groups)} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />
           )}

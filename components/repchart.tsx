@@ -6,7 +6,7 @@ import { fmtPct } from "@/lib/format";
 
 export type BarItem = {
   key: string | number; label: string; short: string; sub?: string; value: number | null; band: Band | null;
-  tip: [string, string][]; detail: ReactNode;
+  tip: [string, string][]; detail: ReactNode; href?: string;
 };
 
 export function RepChart({ id, title, items, bands, max, target, noData, targetLabel, hint, closeLabel }: {
@@ -38,8 +38,8 @@ export function RepChart({ id, title, items, bands, max, target, noData, targetL
             <div className="varea">
               {ticks.map((v) => <i key={v} className="vgrid" style={{ bottom: h(v) + "%" }} />)}
               <i className="vtarget" style={{ bottom: h(target) + "%" }} />
-              {items.map((it) => (
-                <button type="button" className="vcol" key={it.key} data-detail={`${id}-${it.key}`} aria-expanded="false" aria-label={`${it.label}: ${it.value === null ? noData : fmtPct(it.value)}`}>
+              {items.map((it) => {
+                const inner = <>
                   {it.value === null ? <span className="vnone" /> : (
                     <span className={"vbar" + (it.value > top ? " over" : "")} style={{ height: h(it.value) + "%", background: it.band?.color ?? "#9aa3ad" }} />
                   )}
@@ -50,14 +50,19 @@ export function RepChart({ id, title, items, bands, max, target, noData, targetL
                     {it.sub ? <em>{it.sub}</em> : null}
                     {it.tip.map(([k, v]) => <span className="row" key={k}><span>{k}</span><span>{v}</span></span>)}
                   </span>
-                </button>
-              ))}
+                </>;
+                return it.href ? (
+                  <a key={it.key} className="vcol" href={it.href} aria-label={`${it.label}: ${it.value === null ? noData : fmtPct(it.value)}`}>{inner}</a>
+                ) : (
+                  <button type="button" className="vcol" key={it.key} data-detail={`${id}-${it.key}`} aria-expanded="false" aria-label={`${it.label}: ${it.value === null ? noData : fmtPct(it.value)}`}>{inner}</button>
+                );
+              })}
             </div>
           </div>
         </div>
       </div>
       <div className="vdetails">
-        {items.map((it) => (
+        {items.filter((it) => !it.href).map((it) => (
           <div className="vdetail" id={`${id}-${it.key}`} key={it.key} hidden>
             <div className="vdetail-head">
               <div>
