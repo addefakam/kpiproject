@@ -11,6 +11,7 @@ import { computeF, qs } from "@/lib/view";
 import { fmtNum, fmtPct } from "@/lib/format";
 import type { SP } from "@/lib/period";
 import { LEAD, REPORT_COLUMNS, colCookie, reportColumns, type ColKey } from "@/lib/repcols";
+import { SummaryTiles, SummaryTable } from "@/components/summary";
 import { BandBadge, Flags, MultiSelectF, PageHead, PeriodFilter, SelectF, StatusBadge, Th, ColumnLegend } from "@/components/ui";
 
 const NOPRINT = new Set<string>(["flags", "status"]);
@@ -25,6 +26,8 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   const summary = groups.length ? summarize(allRows(groups), bands, () => [0, "", 0])[0] : null;
   const all = REPORT_COLUMNS.filter((k) => mode === "sector" || k !== "location");
   const base = { mode, fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status, sector: mode === "sector" ? sectorIds : sel.sectorId, location: mode === "location" ? sel.locationId : null };
+  // gabatee cuunfaa: link damee/aanaa filannoo yeroo/haala eeggata (akkuma Daashboordii)
+  const tblBase = { fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status };
   const { cols, custom } = await reportColumns(sp, u.id, mode);
   const lead = LEAD.filter((k) => cols.includes(k));
   const mid = cols.filter((k) => !LEAD.includes(k));
@@ -198,13 +201,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
         <PeriodFilter sel={sel} t={t} status={sel.status} statusOpts={sel.statusOpts} />
       </form>
       <ColumnLegend t={t} />
-      {summary ? (
-        <p className="summary">
-          {t("rep.summary", { reported: summary.reported, expected: summary.expected })} · {t("dash.col.avg_td")}: <b>{fmtPct(summary.avgTd)}</b> <BandBadge b={summary.band} /> ·{" "}
-          {bands.map((b) => <span key={b.id}>{b.name}: <b>{summary.bands[b.id] ?? 0}</b> · </span>)}
-          {t("dash.col.flagged")}: <b>{summary.flagged}</b>
-        </p>
-      ) : null}
+      {summary ? <SummaryTiles t={t} total={summary} bands={bands} /> : null}
       {!groups.length ? <div className="card">{t("rep.empty")}</div> : (
         <>
           {multi ? (
@@ -235,6 +232,8 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
           {locBars.length > 1 ? <RepChart id="cl" title={`${t("rep.chart_location")} · ${mLabel}`} items={locBars} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} /> : null}
         </>
       )}
+      {groups.length && (multi || mode === "location") ? <SummaryTable t={t} caption={t("dash.by_sector")} data={summarize(allRows(groups), bands, (r) => [r.sectorId, r.sectorName, r.ssort])} bands={bands} link="sector" base={tblBase} /> : null}
+      {groups.length && mode === "sector" ? <SummaryTable t={t} caption={t("dash.by_location")} data={summarize(allRows(groups), bands, (r) => [r.locationId, r.locationName, r.lsort])} bands={bands} link="location" base={tblBase} /> : null}
       <details className="repdetail" open={detailsOpen}>
         <summary>{t("rep.details")} <span className="muted small">· {t("rep.details_hint")}</span></summary>
         <div className="inner">

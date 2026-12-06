@@ -1,0 +1,59 @@
+// Cuunfaa raawwii (tiles) fi gabatee Dameedhaan / Aanaadhaan: Daashboordii fi Gabaasa lamaanuu kana fayyadamu,
+// akka lakkoofsi isaanii (summarize() lib/calc.ts irraa) yeroo hunda walsimuuf.
+import type { Band, Summary } from "@/lib/calc";
+import type { TFn } from "@/lib/i18n";
+import { qs } from "@/lib/view";
+import { fmtPct } from "@/lib/format";
+import { BandBadge, Bar } from "@/components/ui";
+import { Ring } from "@/components/icons";
+
+const Meter = ({ v, color }: { v: number | null; color?: string }) =>
+  v === null ? null : <span className="bar"><span style={{ width: `${Math.min(v * 100, 100)}%`, background: color ?? "#1f8a4c" }} /></span>;
+
+export function SummaryTiles({ t, total, bands }: { t: TFn; total: Summary; bands: Band[] }) {
+  return (
+    <>
+      <div className="tiles">
+        <div className="tile"><span>{t("dash.tile_kpis")}</span><b>{total.kpiCount}</b></div>
+        <div className="tile"><span>{t("dash.tile_completeness")}</span><b>{fmtPct(total.completeness)}</b><small>{total.reported} / {total.expected}</small><Meter v={total.completeness} color="#1f8a4c" /></div>
+        <div className="tile"><span>{t("dash.tile_avg_td")}</span><b>{fmtPct(total.avgTd)}</b><BandBadge b={total.band} /><Meter v={total.avgTd} color={total.band?.color} /></div>
+        <div className="tile"><span>{t("dash.tile_avg_annual")}</span><b>{fmtPct(total.avgAnnual)}</b><Meter v={total.avgAnnual} color="#1f8a4c" /></div>
+        {bands.map((b) => <div key={b.id} className="tile"><span><i style={{ background: b.color }} />{b.name}</span><b>{total.bands[b.id] ?? 0}</b></div>)}
+        <div className="tile"><span>{t("dash.col.flagged")}</span><b>{total.flagged}</b></div>
+      </div>
+      <p className="muted small">{t("dash.legend")} {bands.map((b) => <span key={b.id}><BandBadge b={b} /> ≥ {fmtPct(b.minPct)} </span>)}</p>
+    </>
+  );
+}
+
+type Base = Record<string, string | number | null | undefined | boolean | (string | number)[]>;
+
+/** Gabatee Dameedhaan (link="sector") yookaan Aanaadhaan (link="location"). Maqaan gara Gabaasa sanaa geessa. */
+export function SummaryTable({ t, caption, data, bands, link, base }: { t: TFn; caption: string; data: Summary[]; bands: Band[]; link: "sector" | "location"; base: Base }) {
+  return (
+    <div>
+      <h2>{caption}</h2>
+      <div className="tblwrap"><table className="tbl">
+        <thead><tr><th>{t("dash.col.name")}</th><th>{t("dash.col.kpis")}</th><th>{t("dash.col.reported")}</th><th>{t("dash.col.avg_td")}</th><th>{t("dash.col.avg_annual")}</th>
+          {bands.map((b) => <th key={b.id}>{b.name}</th>)}<th>{t("dash.col.missing")}</th><th>{t("dash.col.flagged")}</th></tr></thead>
+        <tbody>
+          {data.map((s) => {
+            const f = { ...base, [link]: s.id };
+            return (
+              <tr key={s.id}>
+                <td><span className="namecell"><Ring v={s.avgTd} color={s.band?.color} /><a href={"/gabaasa" + qs({ mode: link, ...f })}>{s.name}</a></span></td>
+                <td className="n">{s.kpiCount}</td>
+                <td className="n">{s.reported} / {s.expected}</td>
+                <td><Bar v={s.avgTd} bands={bands} /> {fmtPct(s.avgTd)}</td>
+                <td className="n">{fmtPct(s.avgAnnual)}</td>
+                {bands.map((b) => <td key={b.id} className="n">{s.bands[b.id] ?? ""}</td>)}
+                <td className="n">{s.missing ? <a href={"/qulqullina" + qs(f) + "#missing"}>{s.missing}</a> : null}</td>
+                <td className="n">{s.flagged ? <a href={"/qulqullina" + qs(f)}>{s.flagged}</a> : null}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table></div>
+    </div>
+  );
+}
