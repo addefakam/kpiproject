@@ -1,7 +1,7 @@
 "use server";
 import { forbidden, redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
-import { requireUser, scope, kpiInScope } from "@/lib/auth";
+import { requireUser, scope } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
 import { withFlash, type Flash } from "@/lib/flash";
 import { parseNum } from "@/lib/format";
@@ -83,28 +83,32 @@ export async function savePlansAction(fd: FormData) {
   redirect(withFlash("/karoora" + qs({ fy: fy.id, sector: sectorId }), msgs));
 }
 
+/** Mirkaneessa: bulchaa qofa. Bulchaan galtee haala kamiyyuu (ergame, deebi'e, wixinee, mirkanaa'e) itti gaafatamaa hundaaf bulcha. */
 export async function approveAction(fd: FormData) {
-  const u = await requireUser("canApprove");
+  const u = await requireUser("canAdmin");
   const t = await getT();
-  const [sc, sl] = scope(u);
   const ids = fd.getAll("ids").map(Number).filter(Number.isInteger);
   const action = String(fd.get("action") ?? "");
   const reason = String(fd.get("reason") ?? "").trim();
-  const back = "/mirkaneessa" + qs({ fy: fd.get("fy") as string, pt: fd.get("pt") as string, pno: fd.get("pno") as string, sector: fd.get("sector") as string, location: fd.get("location") as string });
+  const g = (k: string) => (fd.get(k) as string) || null;
+  const back = "/mirkaneessa" + qs({ fy: g("fy"), pt: g("pt"), pno: g("pno"), sector: g("sector"), location: g("location"), owner: g("owner"), st: g("st") });
   if (action === "return" && !reason) redirect(withFlash(back, [["danger", t("appr.need_reason")]]));
-  let n = 0;
+  let n = 0, skipped = 0;
   for (const id of ids) {
-    const e = await prisma.entry.findUnique({ where: { id }, include: { kpi: { select: { sectorId: true, owner: true, sector: { select: { owner: true } } } }, fy: { select: { locked: true } } } });
-    if (!e || e.status !== "submitted" || e.fy.locked) continue;
-    if ((sc && e.kpi.sectorId !== sc) || (sl && e.locationId !== sl) || !kpiInScope(u, e.kpi, e.locationId)) continue;
+    const e = await prisma.entry.findUnique({ where: { id }, include: { fy: { select: { locked: true } } } });
+    if (!e || e.fy.locked) { skipped++; continue; }
     if (action === "approve") {
+      if (e.status === "approved" || e.actual === null) { skipped++; continue; }
       await prisma.entry.update({ where: { id }, data: { status: "approved", approvedBy: u.id, approvedAt: new Date(), returnReason: null } });
-      await audit("entry_approve", u.id, "entry", id);
-    } else {
+      await audit("entry_approve", u.id, "entry", id, { from: e.status });
+    } else if (action === "return") {
+      if (e.status === "returned" || e.status === "draft") { skipped++; continue; }
       await prisma.entry.update({ where: { id }, data: { status: "returned", returnReason: reason } });
-      await audit("entry_return", u.id, "entry", id, reason);
-    }
+      await audit("entry_return", u.id, "entry", id, { from: e.status, reason });
+    } else continue;
     n++;
   }
-  redirect(withFlash(back, [["success", t(action === "approve" ? "appr.done_approve" : "appr.done_return", { n })]]));
+  const msgs: Flash[] = [["success", t(action === "approve" ? "appr.done_approve" : "appr.done_return", { n })]];
+  if (skipped) msgs.push(["warning", t("appr.skipped", { n: skipped })]);
+  redirect(withFlash(back, msgs));
 }

@@ -9,7 +9,8 @@ import type { Row } from "./calc";
 export async function editable(u: CurrentUser, status: string | null, fy: FY | null) {
   if (!fy || fy.locked || !can(u, "canEnter")) return false;
   if (status === null || status === "draft" || status === "returned") return true;
-  if (status === "submitted") return can(u, "canApprove");
+  // galtee ergame: bulchaa (mirkaneessaa) qofatu gulaala
+  if (status === "submitted") return u.role.canAdmin;
   if (status === "approved") return u.role.canAdmin || (await setting("allow_edit_after_approval", "0")) === "1";
   return false;
 }

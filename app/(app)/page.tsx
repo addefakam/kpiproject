@@ -25,7 +25,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     const [sc, sl, kw] = scope(u);
     const kpiW = { ...(sc ? { sectorId: sc } : {}), ...(kw ? { AND: [kw] } : {}) };
     const where = (status: string) => ({ fyId: sel.fy!.id, status, ...(sc || kw ? { kpi: kpiW } : {}), ...(sl ? { locationId: sl } : {}) });
-    if (can(u, "canApprove")) pending = await prisma.entry.count({ where: where("submitted") });
+    if (can(u, "canAdmin")) pending = await prisma.entry.count({ where: where("submitted") });
     if (can(u, "canEnter")) returned = await prisma.entry.count({ where: where("returned") });
   }
   const worst = rows.filter((r) => r.pctTd !== null).sort((a, b) => a.pctTd! - b.pctTd!).slice(0, 10);

@@ -8,9 +8,9 @@ Sirni kun gabaasa raawwii damee fi aanaalee hundaa **akkaataa tokkoon, yeroo tok
 |---|---|
 | Bulchaa Sirnaa | Waan hunda: aanaa, damee, KPI, bara baajataa, daangaa, fayyadamtoota fi jechoota fuulaa to'ata |
 | Galchaa Daataa | Daataa fi karoora damee/aanaa isaaf kennameef galcha, Excel fe'a, mirkaneessaaf erga |
-| Mirkaneessaa | Daataa ergame ilaala; ni mirkaneessa yookaan sababa barreessee deebisa |
+| Mirkaneessaa | Daataa galcha fi Excel fe'a. Fuulli **Mirkaneessa** bulchaa qofaaf |
 | Hoggansa (Ilaalaa) | Gabaasa fi daashboordii hunda ilaala; daataa hin galchu |
-| Itti Gaafatamaa | KPI itti gaafatamummaa isaa qofaaf: karoora waggaa fi raawwii galcha, Excel fe'a, mirkaneessa, gabaasa ilaala |
+| Itti Gaafatamaa | KPI itti gaafatamummaa isaa qofaaf: karoora waggaa fi raawwii galcha, Excel fe'a, mirkaneessaaf erga, gabaasa ilaala |
 
 Fayyadamaan tokko **damee** fi/yookaan **aanaa** tokkotti hidhamuu danda'a. Fkn. "Galchaa Daataa + Interpraayizii + Horaa" KPI Interpraayizii aanaa Horaa qofa galcha. Damee yookaan aanaan duwwaa yoo ta'e "hunda" jechuudha. Gaheewwan fi mirgi isaanii *Bulchiinsa > Gahee fi mirga* irratti jijjiiramuu danda'u.
 
@@ -70,12 +70,14 @@ Sarara KPI tokkoo irratti: **Gulaali** (KPI, safartuu, aanaalee gabaasan), **Kar
 
 Fakkeenya: Karoora Waggaa 1,200; Ji'a 5 irratti Karoora Hanga Ammaa = 1,200 × 5 ÷ 12 = 500. Raawwiin 430 yoo ta'e % Karoora Hanga Ammaa = 86%, % Karoora Waggaa = 35.8%. Ibsi kun fuula Galtee, Gabaasa, Mirkaneessa fi Daashboordii irratti *Hiika kolomiiwwanii* jalatti, akkasumas mata duree kolomii irratti ⓘ tuquun ni argama.
 
-## 6. Mirkaneessa (Mirkaneessaa)
+## 6. Mirkaneessa (Bulchaa qofa)
+
+Fuulli **Mirkaneessa** fi gochi isaa (mirkaneessuu, deebisuu) **bulchaa sirnaa qofaaf** (server irratti eegama; fayyadamaan biroo 403 argata).
 
 1. **Mirkaneessa** bani. Gabateen "Haala gabaasaa" aanaa fi damee tokko tokkoof baay'ina mirkanaa'e / ergame / wixinee fi sarara eegamu agarsiisa.
-2. "Mirkaneessa eeggatan" keessaa sarara filadhu.
-3. **Mirkaneessi** yookaan sababa barreessii **Deebisi**.
-4. Daataan mirkanaa'e galchaan jijjiiruu hin danda'u (bulchaa qofa, yookaan qindaa'inni yoo hayyame).
+2. Damee, aanaa, **itti gaafatamaa** fi yeroo filadhu; achii haala (Ergameera, Deebi'eera, Wixinee, Mirkanaa'eera, Hunda) tuqi.
+3. Sarara filadhu: **Mirkaneessi** (wixinee, ergame yookaan deebi'e) yookaan sababa barreessii **Deebisi** (ergame yookaan mirkanaa'e).
+4. **Gulaali** fuula Galtee Daataa sarara sanaaf bana; bulchaan haala kamiyyuu irratti sirreessuu danda'a.
 
 ## 7. Gabaasa, daashboordii fi qulqullina
 
