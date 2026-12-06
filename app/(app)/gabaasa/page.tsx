@@ -172,6 +172,10 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   const aanaaSeries: GroupedSeries[] = sel.locations
     .filter((l) => sel.sectors.some((s) => { const v = dameeMatrix.get(s.id)?.get(l.id); return v !== null && v !== undefined; }))
     .map((l, i) => ({ id: l.id, name: l.name, color: SERIES_PALETTE[i % SERIES_PALETTE.length] }));
+  // Cuunfaa Dameedhaan/Aanaadhaan: mode aanaa irratti aanaalee hunda (damee filatame keessatti) akka Daashboordii agarsiisi
+  const locScopeRows = mode === "location" ? (showDameeByAanaa ? dameeRows : allRows(await computeF(sel, { sectorId: sel.sectorId }))) : allRows(groups);
+  const bySector = summarize(allRows(groups), bands, (r) => [r.sectorId, r.sectorName, r.ssort]);
+  const byLocation = summarize(locScopeRows, bands, (r) => [r.locationId, r.locationName, r.lsort]);
   const detailsOpen = (await setting("report_details_open", "0")) === "1" || !!sp.colset || !!sp.colreset;
   let lastSector: string | null = null;
   return (
@@ -202,6 +206,9 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
       </form>
       <ColumnLegend t={t} />
       {summary ? <SummaryTiles t={t} total={summary} bands={bands} /> : null}
+      {/* Akkuma Daashboordii: Raawwii Dameedhaan fi Raawwii Aanaadhaan cuunfaa booda yeroo hunda */}
+      {bySector.length ? <SummaryTable t={t} caption={t("dash.by_sector")} data={bySector} bands={bands} link="sector" base={tblBase} /> : null}
+      {byLocation.length ? <SummaryTable t={t} caption={t("dash.by_location")} data={byLocation} bands={bands} link="location" base={tblBase} /> : null}
       {!groups.length ? <div className="card">{t("rep.empty")}</div> : (
         <>
           {multi ? (
@@ -232,8 +239,6 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
           {locBars.length > 1 ? <RepChart id="cl" title={`${t("rep.chart_location")} · ${mLabel}`} items={locBars} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} /> : null}
         </>
       )}
-      {groups.length && (multi || mode === "location") ? <SummaryTable t={t} caption={t("dash.by_sector")} data={summarize(allRows(groups), bands, (r) => [r.sectorId, r.sectorName, r.ssort])} bands={bands} link="sector" base={tblBase} /> : null}
-      {groups.length && mode === "sector" ? <SummaryTable t={t} caption={t("dash.by_location")} data={summarize(allRows(groups), bands, (r) => [r.locationId, r.locationName, r.lsort])} bands={bands} link="location" base={tblBase} /> : null}
       <details className="repdetail" open={detailsOpen}>
         <summary>{t("rep.details")} <span className="muted small">· {t("rep.details_hint")}</span></summary>
         <div className="inner">
