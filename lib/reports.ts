@@ -14,7 +14,8 @@ export async function reportData(sp: SP, u: CurrentUser, t: TFn) {
   const raw = many(sp, "sector");
   let sectorIds = raw.includes("all") ? [...allowed] : [...new Set(raw.map(Number).filter((n) => allowed.has(n)))];
   if (mode === "sector") {
-    if (!sectorIds.length && sel.sectors.length) sectorIds = [sel.sectors[0].id];
+    // Durtii: damee hunda (akkuma Daashboordii), akka cuunfaan lamaan walsimuuf
+    if (!sectorIds.length) sectorIds = [...allowed];
     const pick = new Set(sectorIds);
     sel.sectorId = sectorIds.length === 1 ? sectorIds[0] : null;
     groups = sectorIds.length === 1 ? await computeF(sel, { sectorId: sectorIds[0] }) : (await computeF(sel, {})).filter((g) => pick.has(g.sectorId));
