@@ -102,7 +102,14 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
         </div>
       </>
     );
+    // % hin herregamne yoo ta'e: sababa isaa (Karoora hin jiru / hin gabaafamne) column irratti agarsiisi
+    const act: number | null = src?.actual ?? null;
+    const plan: number | null = measure === "pctAnnual" ? src?.annualPlan ?? null : src?.planTd ?? null;
+    const empty = v !== null ? undefined
+      : act === null ? t("dash.col.missing")
+      : !plan ? `${t("col.actual")}: ${fmtNum(act)} · ${t("rep.no_plan")}` : undefined;
     return {
+      empty,
       key: g.kpiId, label: `${g.code} · ${g.kpiName}`, short: g.kpiName, sub: mode === "location" ? g.sectorName : g.unit ?? undefined, value: v, band: bandFor(bands, v), detail,
       tip: [[t("col.annual_plan"), fmtNum(src?.annualPlan ?? null)], [t("col.plan_td"), fmtNum(src?.planTd ?? null)], [t("col.actual"), fmtNum(src?.actual ?? null)], [t("col.pct_td"), fmtPct(src?.pctTd ?? null)], [t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null)],
         ...(mode === "sector" && src ? [[t("rep.tip_reported"), `${src.reported}/${src.expected}`] as [string, string]] : [])],
@@ -182,6 +189,15 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
     .filter((s) => mode !== "sector" || sectorIds.includes(s.id))
     .map((s) => ({ s, gs: kpiGroupsAll.filter((g) => g.sectorId === s.id) }))
     .filter((x) => x.gs.length);
+  // Column % hin qabne: Raawwii jiraatee Karoorri yoo hin jirre ibsa
+  const kpiNote = (g: Group | undefined) => {
+    if (!g) return undefined;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const src: any = g.total ?? g.rows[0];
+    const act: number | null = src?.actual ?? null;
+    const plan: number | null = measure === "pctAnnual" ? src?.annualPlan ?? null : src?.planTd ?? null;
+    return act === null ? t("dash.col.missing") : !plan ? `${t("col.actual")}: ${fmtNum(act)} · ${t("rep.no_plan")}` : undefined;
+  };
   const kpiCell = (g: Group, locId: number) => {
     const src = g.rows.find((r) => r.locationId === locId);
     return src ? ((src as unknown as Record<string, number | null>)[measure] ?? null) : null;
@@ -255,7 +271,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
               categories={gs.map((g) => ({ id: g.kpiId, name: g.kpiName }))} series={kpiSeries}
               value={(locId, kpiId) => { const g = gs.find((x) => x.kpiId === kpiId); return g ? kpiCell(g, locId) : null; }}
               max={cmax} target={target} targetLabel={t("rep.target")} noData={t("rep.no_data")}
-              table={kpiTable(gs)} tableLabel={t("rep.show_table")} />
+              table={kpiTable(gs)} tableLabel={t("rep.show_table")} catNote={(kpiId) => kpiNote(gs.find((x) => x.kpiId === kpiId))} />
           ))}
         </div>
       ) : null}

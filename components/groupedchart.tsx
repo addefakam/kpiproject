@@ -5,10 +5,12 @@ import { fmtPct } from "@/lib/format";
 
 export type GroupedSeries = { id: number; name: string; color: string };
 
-export function GroupedBarChart({ id, title, hint, categories, series, value, max, target, targetLabel, noData, table, tableLabel }: {
+export function GroupedBarChart({ id, title, hint, categories, series, value, max, target, targetLabel, noData, table, tableLabel, catNote }: {
   id: string; title: string; hint: string;
   /** Yoo kenname: chaartii tuquun gabatee kana chaartii jalatti banaa/cufa. */
   table?: ReactNode; tableLabel?: string;
+  /** Gatiin tokkollee hin jirre yoo ta'e sababa isaa (fkn. Karoora hin galmoofne) */
+  catNote?: (catId: number) => string | undefined;
   categories: { id: number; name: string }[];
   series: GroupedSeries[];
   value: (seriesId: number, catId: number) => number | null;
@@ -55,6 +57,7 @@ export function GroupedBarChart({ id, title, hint, categories, series, value, ma
                         title={`${s.name} · ${cat.name}: ${fmtPct(v)}`}><span className="vgval">{fmtPct(v)}</span></span>
                     );
                   })}
+                  {catNote && series.every((s) => value(s.id, cat.id) === null) ? (() => { const n = catNote(cat.id); return n ? <span className="vempty">{n}</span> : null; })() : null}
                   <span className="vlab" title={cat.name}>{cat.name}</span>
                 </div>
               ))}

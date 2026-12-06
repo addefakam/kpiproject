@@ -7,6 +7,8 @@ import { fmtPct } from "@/lib/format";
 export type BarItem = {
   key: string | number; label: string; short: string; sub?: string; value: number | null; band: Band | null;
   tip: [string, string][]; detail: ReactNode; href?: string;
+  /** Gatiin hin jirre yoo ta'e sababa isaa (fkn. Karoora hin galmoofne) */
+  empty?: string;
 };
 
 export function RepChart({ id, title, items, bands, max, target, noData, targetLabel, hint, closeLabel }: {
@@ -53,6 +55,7 @@ export function RepChart({ id, title, items, bands, max, target, noData, targetL
                         <span className={"vbar" + (it.value > top ? " over" : "")} style={{ height: h(it.value) + "%", background: it.band?.color ?? "#9aa3ad" }} />
                       )}
                       <span className="vval" style={{ bottom: `calc(${h(it.value)}% + 3px)` }}>{it.value === null ? "–" : fmtPct(it.value)}</span>
+                      {it.value === null && it.empty ? <span className="vempty">{it.empty}</span> : null}
                       <span className="vlab" title={it.label}>{it.short}</span>
                       <span className="hb-tip" role="tooltip">
                         <b>{it.label}</b>
