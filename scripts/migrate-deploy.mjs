@@ -26,7 +26,7 @@ const prisma = (args) => {
   const out = (r.stdout || "") + (r.stderr || "");
   return { code: r.status ?? 1, out };
 };
-const DELAYS = [0, 5000, 15000, 30000];
+const DELAYS = [0, 5000, 15000, 30000, 45000];
 
 let lastOut = "";
 for (const [i, d] of DELAYS.entries()) {
@@ -50,5 +50,11 @@ for (const [i, d] of DELAYS.entries()) {
   lastOut = dep.out;
 }
 
+// Preview (PR) irratti: kuusdeetaan yoo hin dammaqin ijaarsa hin dhaabin (production irratti garuu dhaabi,
+// akka koodiin migration malee hin baane). Migrationiin yeroo production deploy godhamu ni fiiga.
+if (process.env.VERCEL_ENV === "preview") {
+  console.warn("[migrate] Preview: migration hin milkoofne, garuu ijaarsi itti fufa. Dogoggora dhumaa:\n" + lastOut);
+  process.exit(0);
+}
 console.error("[migrate] Migration hin milkoofne. Dogoggora dhumaa:\n" + lastOut);
 process.exit(1);
