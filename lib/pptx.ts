@@ -40,7 +40,7 @@ const kt = (g: Group): Tot | null => {
   return { annualPlan: r.annualPlan, planTd: r.planTd, actual: r.actual, male: r.male, female: r.female, pctTd: r.pctTd, pctAnnual: r.pctAnnual, band: r.band, reported: r.reported ? 1 : 0, expected: 1 };
 };
 
-type Bar = { label: string; sub?: string; value: number | null; band: Band | null; right?: string; link?: number; annual?: number | null };
+type Bar = { label: string; sub?: string; value: number | null; band: Band | null; right?: string; link?: number; annual?: number | null; color?: string };
 
 export async function buildDeck(d: DeckInput): Promise<Buffer> {
   const { t, s, bands } = d;
@@ -79,6 +79,11 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     for (const x of d.bySector) for (const g of secGroups.get(x.id)!) P.kpi.set(g.kpiId, ++n);
     for (const l of locSorted) P.loc.set(l.id, ++n);
   }
+
+  // Aanaa / Waajjira tokkoon tokkoon halluu dhaabbataa (akkuma Gabaasa irratti)
+  const LOC_PALETTE = ["1F8A4C", "2F6FB0", "C77708", "8E44AD", "C0392B", "16A085", "B9770E", "0B6E7A", "7A4F8D", "5A6B7A"];
+  const locOrder = [...new Map(d.rows.map((r) => [r.locationId, r.lsort])).entries()].sort((a, b) => a[1] - b[1]).map(([id]) => id);
+  const locColor = (id: number) => LOC_PALETTE[Math.max(0, locOrder.indexOf(id)) % LOC_PALETTE.length];
 
   const p = new PptxGenJS();
   p.layout = "LAYOUT_WIDE";
@@ -190,7 +195,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     items.forEach((it, i) => {
       const cx = px + i * cw + (cw - bw) / 2;
       if (it.value !== null) {
-        const top = yOf(it.value), col = hex(it.band?.color, C.none);
+        const top = yOf(it.value), col = it.color ?? hex(it.band?.color, C.none);
         sl.addShape(p.ShapeType.rect, { x: cx, y: top, w: bw, h: Math.max(py + ph - top, 0.02), fill: { color: col }, line: noLine(col) });
         sl.addText(fmtPct(it.value), { x: px + i * cw, y: top - valH, w: cw, h: valH, fontFace: F.body, fontSize: 9, bold: true, color: C.ink, align: "center", valign: "bottom", margin: 0 });
       } else {
@@ -382,7 +387,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     const sl = content(t("ppt.over_quality"), t("ppt.quality_title"), d.period, { slide: P.summary, label: "← " + t("ppt.back_summary") });
     const cnt = new Map<string, number>();
     for (const r of d.rows) for (const f of r.flags) cnt.set(f, (cnt.get(f) ?? 0) + 1);
-    const head = (x: string, align: "left" | "right" = "left") => ({ text: x, options: { bold: true, color: "FFFFFF", fill: { color: C.accent }, align } });
+    const head = (x: string, align: "left" | "right" = "left") => ({ text: x, options: { bold: true, fontSize: 8, color: "FFFFFF", fill: { color: C.accent }, align, valign: "middle" as const } });
     const ruleRows = d.rules.filter((r) => cnt.get(r.code)).map((r) => [r.code, clip(r.name, 70), { text: String(cnt.get(r.code)), options: { align: "right" as const } }]);
     sl.addText(t("ppt.quality_rules"), { x: 0.55, y: 1.85, w: 7, h: 0.35, fontFace: F.head, fontSize: 14, bold: true, color: C.ink, margin: 0 });
     sl.addTable([[head(t("ppt.col_rule")), head(t("dash.col.name")), head(t("ppt.col_count"), "right")], ...(ruleRows.length ? ruleRows : [[t("ppt.none"), "", ""]])] as PptxGenJS.TableRow[],
@@ -428,8 +433,22 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
         ];
         tl.forEach(([l, v, nt, col], i) => tile(sl, 0.55 + i * (tw + 0.2), 1.85, tw, l, v, nt, col, 1.1));
         const rs = [...g.rows].sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
+        // Raawwii Aanaa / Waajjira tokkoon tokkoon (halluu adda addaa) + gabatee isaa
         sl.addText(t("ppt.by_location"), { x: 0.55, y: 3.08, w: 6, h: 0.3, fontFace: F.head, fontSize: 13, bold: true, color: C.ink, margin: 0 });
-        columns(sl, rs.map((r) => ({ label: r.locationName, value: r.pctTd, band: r.band, link: P.loc.get(r.locationId) })), 0.55, 3.45, 6.6, 3.4);
+        const byLoc = [...g.rows].sort((a, b) => a.lsort - b.lsort);
+        columns(sl, byLoc.map((r) => ({ label: r.locationName, value: r.pctTd, band: r.band, color: locColor(r.locationId), link: P.loc.get(r.locationId) })), 0.55, 3.45, 6.6, 3.4);
+        {
+          const th = (x: string, align: "left" | "right" = "right") => ({ text: x, options: { bold: true, color: "FFFFFF", fill: { color: C.accent }, align } });
+          const num = (x: string, extra: Record<string, unknown> = {}) => ({ text: x, options: { align: "right" as const, ...extra } });
+          const trows = byLoc.map((r) => [
+            { text: [{ text: "■ ", options: { color: locColor(r.locationId) } }, { text: clip(r.locationName, 20) }] },
+            num(fmtNum(r.planTd) || "–"), num(fmtNum(r.actual) || "–", { bold: true }),
+            num(fmtPct(r.pctTd) || "–", { color: hex(r.band?.color, C.ink) }), num(fmtPct(r.pctAnnual) || "–"),
+          ]);
+          const rh = Math.min(0.28, 2.8 / Math.max(1, trows.length));
+          sl.addTable([[th(t("col.location"), "left"), th(t("col.plan_td")), th(t("col.actual")), th(t("col.pct_td")), th(t("col.pct_annual"))], ...trows] as unknown as PptxGenJS.TableRow[],
+            { x: 7.45, y: 3.1, w: W - 0.55 - 7.45, colW: [1.55, 1.0, 1.0, 0.8, 0.98], fontFace: F.body, fontSize: 9, color: C.ink, border: { type: "solid", color: C.line, pt: 0.5 }, rowH: [0.5, ...trows.map(() => rh)], autoPage: false });
+        }
         const pts: string[] = [];
         const ok = rs.filter((r) => r.pctTd !== null);
         if (ok.length > 1) pts.push(t("ppt.kd_best", { name: ok[0].locationName, pct: fmtPct(ok[0].pctTd) }));
@@ -444,7 +463,11 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
         const flagged = rs.filter((r) => r.flags.length).map((r) => `${r.locationName} (${r.flags.join(", ")})`);
         if (flagged.length) pts.push(t("ppt.kd_flags", { list: flagged.slice(0, 4).join("; ") }));
         for (const r of rs.filter((x) => x.comment).slice(0, 2)) pts.push(`${r.locationName}: “${clip(r.comment!, 90)}”`);
-        insights(sl, 7.45, 3.1, W - 0.55 - 7.45, base ? 3.3 : 3.75, t("ppt.insights"), pts);
+        {
+          const ty = 3.1 + 0.5 + Math.min(0.28, 2.8 / Math.max(1, g.rows.length)) * g.rows.length + 0.15;
+          const ih = (base ? 6.4 : 6.85) - ty;
+          if (ih > 0.9) insights(sl, 7.45, ty, W - 0.55 - 7.45, ih, t("ppt.insights"), pts.slice(0, Math.max(1, Math.floor((ih - 0.45) / 0.35))));
+        }
         if (base) linkBtn(sl, 7.45, 6.5, 2.6, t("ppt.open_in_system") + " ↗", { url: `${base}/kpi/${g.kpiId}${d.query ?? ""}`, tooltip: t("ppt.open_in_system") });
       }
     }
