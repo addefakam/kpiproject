@@ -122,7 +122,7 @@ export async function importStandardWorkbook(prisma: PrismaClient, file: Buffer 
       }
     }
     const sec = str(col(row, L.sectors_col));
-    if (sec && !(await prisma.sector.findUnique({ where: { name: sec } }))) {
+    if (sec && !(await findSector(prisma, sec))) {
       await prisma.sector.create({ data: { code: `S${String(i + 1).padStart(2, "0")}`, name: sec, sort: i + 1 } });
       bump(stats, "sector");
     }
@@ -158,7 +158,7 @@ export async function importStandardWorkbook(prisma: PrismaClient, file: Buffer 
     code = code.toUpperCase();
     const prefix = code.replace(/\d/g, "");
     const secName = str(col(row, C.sector)) ?? "";
-    let sec = await prisma.sector.findUnique({ where: { name: secName } });
+    let sec = await findSector(prisma, secName);
     if (!sec) {
       sec = await prisma.sector.create({ data: { code: (await prisma.sector.findUnique({ where: { code: prefix } })) ? code : prefix || code, name: secName, sort: 99 } });
       bump(stats, "sector");
@@ -238,4 +238,15 @@ export async function importStandardWorkbook(prisma: PrismaClient, file: Buffer 
     if (skipped.length) stats.skipped_lines = skipped.slice(0, 50);
   }
   return stats;
+}
+
+/** Damee maqaa yookaan maqaa biraa (aliases, ";"n addaan baafame) irraa barbaadi.
+ *  Damee walitti makame (fkn. Qusannoo fi Liqii → Interpraayizii fi Industirii) irra deebi'ee hin uumamu. */
+async function findSector(prisma: Pick<PrismaClient, "sector">, name: string) {
+  const exact = await prisma.sector.findUnique({ where: { name } });
+  if (exact || !name) return exact;
+  const key = name.trim().toLowerCase();
+  const all = await prisma.sector.findMany({ where: { aliases: { not: null } }, select: { id: true, aliases: true } });
+  const hit = all.find((x) => (x.aliases ?? "").split(";").some((a) => a.trim().toLowerCase() === key));
+  return hit ? prisma.sector.findUnique({ where: { id: hit.id } }) : null;
 }
