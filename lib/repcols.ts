@@ -15,6 +15,8 @@ export const REPORT_COLUMNS: ColKey[] = [
 ];
 const VALID = new Set<string>(REPORT_COLUMNS);
 export const LEAD: ColKey[] = ["code", "kpi", "unit"];
+/** Yeroo hunda mul'atu (filachuun hin dhabamsiifamu): KPI, Karoora waggaa fi % karoora waggaa. */
+export const ALWAYS = new Set<ColKey>(["kpi", "annual_plan", "pct_annual"]);
 
 export const colCookie = (uid: number) => `kpi_cols_${uid}`;
 
@@ -42,7 +44,7 @@ export async function reportColumns(sp: SP, uid: number, mode: "sector" | "locat
   }
   const custom = cols !== null;
   cols = cols ?? (await defaultColumns());
-  if (!cols.includes("kpi")) cols = REPORT_COLUMNS.filter((k) => k === "kpi" || cols!.includes(k));
+  cols = REPORT_COLUMNS.filter((k) => ALWAYS.has(k) || cols!.includes(k));
   if (mode === "location") cols = cols.filter((k) => k !== "location");
   return { cols, custom };
 }

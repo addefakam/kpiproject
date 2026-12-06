@@ -10,7 +10,7 @@ import { reportData } from "@/lib/reports";
 import { computeF, qs } from "@/lib/view";
 import { fmtNum, fmtPct } from "@/lib/format";
 import type { SP } from "@/lib/period";
-import { LEAD, REPORT_COLUMNS, colCookie, reportColumns, type ColKey } from "@/lib/repcols";
+import { LEAD, REPORT_COLUMNS, colCookie, reportColumns, type ColKey, ALWAYS } from "@/lib/repcols";
 import { SummaryTable } from "@/components/summary";
 import { BandBadge, Flags, MultiSelectF, PageHead, PeriodFilter, SelectF, StatusBadge, Th, ColumnLegend } from "@/components/ui";
 
@@ -79,12 +79,12 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
         </div>
         {mode === "sector" ? (
           <div className="tblwrap"><table className="tbl">
-            <thead><tr><th>{t("col.location")}</th><Th t={t} k="col.plan_td" /><Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /><th>{t("col.rank")}</th><th>{t("col.band")}</th><th>{t("col.flags")}</th><th>{t("col.status")}</th></tr></thead>
+            <thead><tr><th>{t("col.location")}</th><Th t={t} k="col.annual_plan" /><Th t={t} k="col.plan_td" /><Th t={t} k="col.actual" /><Th t={t} k="col.pct_td" /><Th t={t} k="col.pct_annual" /><th>{t("col.rank")}</th><th>{t("col.band")}</th><th>{t("col.flags")}</th><th>{t("col.status")}</th></tr></thead>
             <tbody>
               {[...g.rows].sort((x, y) => (x.rank ?? 1e9) - (y.rank ?? 1e9)).map((r) => (
                 <tr key={r.locationId} className={r.reported ? "" : "missing"}>
-                  <td>{r.locationName}</td><td className="n">{fmtNum(r.planTd)}</td><td className="n"><b>{fmtNum(r.actual)}</b></td>
-                  <td className="n">{fmtPct(r.pctTd)}</td><td className="n">{r.rank ?? ""}</td><td><BandBadge b={r.band} /></td>
+                  <td>{r.locationName}</td><td className="n">{fmtNum(r.annualPlan)}</td><td className="n">{fmtNum(r.planTd)}</td><td className="n"><b>{fmtNum(r.actual)}</b></td>
+                  <td className="n">{fmtPct(r.pctTd)}</td><td className="n">{fmtPct(r.pctAnnual)}</td><td className="n">{r.rank ?? ""}</td><td><BandBadge b={r.band} /></td>
                   <td><Flags codes={r.flags} /></td><td><StatusBadge s={r.status} t={t} /></td>
                 </tr>
               ))}
@@ -104,7 +104,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
     );
     return {
       key: g.kpiId, label: `${g.code} · ${g.kpiName}`, short: g.code, sub: mode === "location" ? g.sectorName : g.unit ?? undefined, value: v, band: bandFor(bands, v), detail,
-      tip: [[t("col.plan_td"), fmtNum(src?.planTd ?? null)], [t("col.actual"), fmtNum(src?.actual ?? null)], [t("col.pct_td"), fmtPct(src?.pctTd ?? null)], [t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null)],
+      tip: [[t("col.annual_plan"), fmtNum(src?.annualPlan ?? null)], [t("col.plan_td"), fmtNum(src?.planTd ?? null)], [t("col.actual"), fmtNum(src?.actual ?? null)], [t("col.pct_td"), fmtPct(src?.pctTd ?? null)], [t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null)],
         ...(mode === "sector" && src ? [[t("rep.tip_reported"), `${src.reported}/${src.expected}`] as [string, string]] : [])],
     };
   });
@@ -250,9 +250,9 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
           <label className="colall"><input type="checkbox" data-checkall=".colpick .pickc" defaultChecked={cols.length === all.length} /> {t("rep.cols_all")}</label>
           <div className="colgrid">
             {all.map((k) => (
-              <label key={k}><input type="checkbox" className={k === "kpi" ? undefined : "pickc"} name="c" value={k} defaultChecked={cols.includes(k)} disabled={k === "kpi"} /> {t("col." + k)}</label>
+              <label key={k}><input type="checkbox" className={ALWAYS.has(k) ? undefined : "pickc"} name="c" value={k} defaultChecked={cols.includes(k)} disabled={ALWAYS.has(k)} /> {t("col." + k)}</label>
             ))}
-            <input type="hidden" name="c" value="kpi" />
+            {[...ALWAYS].map((k) => <input key={k} type="hidden" name="c" value={k} />)}
           </div>
           <div className="actions">
             <button className="btn primary" type="submit">{t("rep.cols_apply")}</button>
