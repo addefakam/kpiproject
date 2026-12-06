@@ -228,6 +228,11 @@ code{background:var(--soft);padding:1px 5px;border-radius:5px;font-size:12px}
 .vcol .hb-tip .row{display:flex;justify-content:space-between;gap:16px}.vcol .hb-tip .row span:first-child{color:var(--muted)}
 .vcol:hover .hb-tip,.vcol:focus-visible .hb-tip{display:block}
 .vcol.active .hb-tip{display:none}
+.vgrp{position:relative;flex:1 1 0;min-width:56px;max-width:200px;height:100%;display:flex;gap:1px;align-items:flex-end;justify-content:center}
+.vgbar,.vgnone{flex:1 1 0;min-width:3px;max-width:24px;border-radius:2px 2px 0 0}
+.vgbar{min-height:2px}
+.vgbar.over{background-image:linear-gradient(180deg,rgba(255,255,255,.65) 5px,transparent 5px)}
+.vgnone{height:3px;background:repeating-linear-gradient(90deg,var(--muted) 0 2px,transparent 2px 4px)}
 .vdetail{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fbfcfd}
 .vdetail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
 .vdetail-head h4{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:17px}

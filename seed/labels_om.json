@@ -405,6 +405,8 @@
  "rep.chart_kpi": "Raawwii KPI tokkoon tokkoon",
  "rep.chart_location": "Raawwii aanaalee (giddugaleessa KPI hundaa)",
  "rep.chart_aanaa_vs_damee": "Raawwii Aanaadhaan vs Dameedhaan",
+ "rep.chart_damee_by_aanaa": "Raawwii Dameedhaan vs Aanaadhaan",
+ "rep.chart_damee_by_aanaa_hint": "Damee tokkoon tokkoo raawwiin isaa aanaa hunda keessatti; bar tuqiin gatii ilaali",
  "rep.cols": "Kolomiiwwan",
  "rep.cols_all": "Hunda",
  "rep.cols_apply": "Fayyadami",

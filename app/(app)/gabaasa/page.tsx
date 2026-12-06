@@ -5,8 +5,9 @@ import { getT } from "@/lib/i18n";
 import { allRows, bandFor, getBands, summarize, type Group } from "@/lib/calc";
 import { setting, settingNum } from "@/lib/settings";
 import { RepChart, type BarItem } from "@/components/repchart";
+import { GroupedBarChart, type GroupedSeries } from "@/components/groupedchart";
 import { reportData } from "@/lib/reports";
-import { qs } from "@/lib/view";
+import { computeF, qs } from "@/lib/view";
 import { fmtNum, fmtPct } from "@/lib/format";
 import type { SP } from "@/lib/period";
 import { LEAD, REPORT_COLUMNS, colCookie, reportColumns, type ColKey } from "@/lib/repcols";
@@ -152,6 +153,20 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
       }).sort((a, b) => (b.value ?? -1) - (a.value ?? -1))
     : [];
   const aanaaVsDamee = mode === "location" && !sel.sectorId && secBars.length > 0;
+  // Chaartii: damee tokkoon tokkoo raawwiin isaa aanaa hunda keessatti (matrix damee × aanaa).
+  const showDameeByAanaa = mode === "location" && !sel.sectorId;
+  const dameeRows = showDameeByAanaa ? allRows(await computeF(sel, {})) : [];
+  const dameeMatrix = new Map<number, Map<number, number | null>>();
+  for (const s of sel.sectors) {
+    const locSum = summarize(dameeRows.filter((r) => r.sectorId === s.id), bands, (r) => [r.locationId, r.locationName, r.lsort]);
+    const inner = new Map<number, number | null>();
+    for (const ls of locSum) inner.set(ls.id, measure === "pctAnnual" ? ls.avgAnnual : ls.avgTd);
+    dameeMatrix.set(s.id, inner);
+  }
+  const DAMEE_PALETTE = ["#1f8a4c", "#2f6fb0", "#c77708", "#8e44ad", "#c0392b", "#16a085", "#b9770e", "#0b6e7a", "#7a4f8d", "#5a6b7a"];
+  const sectorSeries: GroupedSeries[] = sel.sectors
+    .filter((s) => { const inner = dameeMatrix.get(s.id); return !!inner && [...inner.values()].some((v) => v !== null); })
+    .map((s, i) => ({ id: s.id, name: s.name, color: DAMEE_PALETTE[i % DAMEE_PALETTE.length] }));
   const detailsOpen = (await setting("report_details_open", "0")) === "1" || !!sp.colset || !!sp.colreset;
   let lastSector: string | null = null;
   return (
@@ -207,6 +222,9 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
                 <SelectF name="location" label={t("flt.location")} options={sel.locations} current={sel.locationId} />
               </form>
               <RepChart id="ck" title={`${t("rep.chart_aanaa_vs_damee")} · ${mLabel}`} items={secBars} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />
+              {sectorSeries.length > 0 && sel.locations.length > 0 ? (
+                <GroupedBarChart id="cg" title={`${t("rep.chart_damee_by_aanaa")} · ${mLabel}`} hint={t("rep.chart_damee_by_aanaa_hint")} categories={sel.locations} series={sectorSeries} value={(sid, lid) => dameeMatrix.get(sid)?.get(lid) ?? null} max={cmax} target={target} targetLabel={t("rep.target")} noData={t("rep.no_data")} />
+              ) : null}
             </>
           ) : (
             <RepChart id="ck" title={`${t("rep.chart_kpi")} · ${mLabel}`} items={buildKpiBars(groups)} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />
