@@ -197,7 +197,17 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
               return <RepChart key={`ck-${s.id}`} id={`ck-${s.id}`} title={`${s.name} · ${mLabel}`} items={buildKpiBars(gs)} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />;
             })
           ) : aanaaVsDamee ? (
-            <RepChart id="ck" title={`${t("rep.chart_aanaa_vs_damee")} · ${mLabel}`} items={secBars} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />
+            <>
+              <form className="filters noprint" method="get" style={{ marginTop: 12 }}>
+                <input type="hidden" name="mode" value="location" />
+                {sel.fy?.id != null ? <input type="hidden" name="fy" value={sel.fy.id} /> : null}
+                {sel.pt?.id != null ? <input type="hidden" name="pt" value={sel.pt.id} /> : null}
+                {sel.pno ? <input type="hidden" name="pno" value={sel.pno} /> : null}
+                {sel.status ? <input type="hidden" name="status" value={sel.status} /> : null}
+                <SelectF name="location" label={t("flt.location")} options={sel.locations} current={sel.locationId} />
+              </form>
+              <RepChart id="ck" title={`${t("rep.chart_aanaa_vs_damee")} · ${mLabel}`} items={secBars} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />
+            </>
           ) : (
             <RepChart id="ck" title={`${t("rep.chart_kpi")} · ${mLabel}`} items={buildKpiBars(groups)} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />
           )}
