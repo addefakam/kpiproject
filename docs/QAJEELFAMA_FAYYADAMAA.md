@@ -82,7 +82,7 @@ Fuulli **Mirkaneessa** fi gochi isaa (mirkaneessuu, deebisuu) **bulchaa sirnaa q
 ## 7. Gabaasa, daashboordii fi qulqullina
 
 - **Daashboordii**: guutummaa gabaasaa, giddugaleessa %, baay'ina Magariisa / Keelloo / Diimaa dameedhaan fi aanaadhaan, fi KPI gadi aanaa 10.
-- **Gabaasa**: "Dameedhaan" (KPI tokko tokkoof aanaalee fi ida'ama) yookaan "Aanaadhaan" (KPI aanaa tokkoo hunda). Sadarkaan aanaalee gidduutti ofumaan kennama.
+- **Gabaasa**: "Dameedhaan" (KPI tokko tokkoof aanaalee fi ida'ama) yookaan "Aanaadhaan" (KPI aanaa tokkoo hunda). Sadarkaan aanaalee gidduutti ofumaan kennama. Durtiin: **Aanaadhaan**, Damee hunda.
 - **Haala daataa**: "Daataa hunda", "Ergame fi mirkanaa'e" yookaan "Mirkanaa'e qofa" filachuun gabaasa idilee mirkanaa'e qofaan baasi.
 - **Excel buusi** gabaasa Excel godha; **Maxxansi / PDF** maxxansuuf yookaan PDF godhuuf.
 - **Qulqullina Daataa**: mirkaneessa C1–C8 fi sarara hin gabaafamne agarsiisa. **Sirreessi** tuquun gara galtee sanaa si geessa.

@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import type React from "react";
-import { requireUser } from "@/lib/auth";
+import { requireUser, can } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
 import { allRows, bandFor, getBands, summarize, type Group } from "@/lib/calc";
 import { setting, settingNum } from "@/lib/settings";
@@ -205,7 +205,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
       </form>
       <ColumnLegend t={t} />
       {/* Cuunfaan (tiles) Daashboordii qofa irratti; Gabaasni gabatee fi chaartii qofa */}
-      {bySector.length ? <SummaryTable t={t} caption={t("dash.by_sector")} data={bySector} bands={bands} link="sector" base={tblBase} /> : null}
+      {bySector.length ? <SummaryTable t={t} caption={t("dash.by_sector")} data={bySector} bands={bands} link="sector" base={tblBase} reorder={can(u, "canAdmin")} /> : null}
       {byLocation.length ? <SummaryTable t={t} caption={t("dash.by_location")} data={byLocation} bands={bands} link="location" base={tblBase} /> : null}
       <div data-report-body="">
       {!groups.length ? <div className="card">{t("rep.empty")}</div> : (

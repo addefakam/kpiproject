@@ -294,3 +294,9 @@ tr.xopen>td{background:#eef4fa}
 tr.xrow>td{background:#fafcfe;padding:12px 14px;white-space:normal}
 .xbody{max-width:100%;overflow-x:auto}
 @media print{tr.xrow[hidden]{display:none}}
+/* Tartiiba Dameewwanii (bulchaa) */
+.ordcell{white-space:nowrap;width:1%}
+.ordcell form{display:inline-flex;gap:2px}
+.ordbtn{border:1px solid var(--line,#d6dde5);background:#fff;border-radius:6px;width:26px;height:24px;padding:0;font-size:11px;line-height:1;cursor:pointer;color:#33475b}
+.ordbtn:hover:not(:disabled){background:#eef4fa;border-color:#9fb6cc}
+.ordbtn:disabled{opacity:.3;cursor:default}

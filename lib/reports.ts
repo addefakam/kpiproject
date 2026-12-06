@@ -7,7 +7,8 @@ import type { Group } from "./calc";
 
 export async function reportData(sp: SP, u: CurrentUser, t: TFn) {
   const sel: Filters = await filters(sp, u, t);
-  const mode = one(sp, "mode") === "location" ? "location" : "sector";
+  // Durtiin: Aanaadhaan, Damee hunda (mode=sector yoo ifatti filatame qofa Dameedhaan)
+  const mode = one(sp, "mode") === "sector" ? "sector" : "location";
   let groups: Group[] = [], title = t("rep.title");
   // Dameelee filataman (filannoo baay'ee): daangaa fayyadamaa keessatti qofa
   const allowed = new Set(sel.sectors.map((x) => x.id));
