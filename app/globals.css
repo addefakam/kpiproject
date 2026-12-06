@@ -319,3 +319,6 @@ tr.xrow>td{background:#fafcfe;padding:12px 14px;white-space:normal}
 .vgbar{position:relative}
 .vgval{position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%) rotate(180deg);writing-mode:vertical-rl;font-size:10px;font-weight:600;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
 .vgbar.over .vgval{bottom:auto;top:4px;color:#fff}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:baseline}
+tr.hl-row>td{background:#eef4fa;font-weight:600}
+.vdetail .chart.card{box-shadow:none;margin:8px 0 12px}
