@@ -38,12 +38,12 @@ export function RepChart({ id, title, items, bands, max, target, noData, targetL
       </div>
       {rows.map((row, ri) => (
         <div className="vrow" key={ri}>
-          <div className={"vchart" + (long ? " long" : "")}>
+          <div className={"vchart" + (long ? " long" : "") + (rows.length > 1 ? " split" : "")}>
             <div className="vaxis" aria-hidden="true">
               {ticks.map((v) => <span key={v} style={{ bottom: h(v) + "%" }}>{Math.round(v * 100)}%</span>)}
             </div>
             <div className="vscroll">
-              <div className="vplot" style={{ ["--n" as string]: row.length }}>
+              <div className="vplot" style={{ ["--n" as string]: size }}>
                 <div className="varea">
                   {ticks.map((v) => <i key={v} className="vgrid" style={{ bottom: h(v) + "%" }} />)}
                   <i className="vtarget" style={{ bottom: h(target) + "%" }} />
@@ -66,6 +66,8 @@ export function RepChart({ id, title, items, bands, max, target, noData, targetL
                       <button type="button" className="vcol" key={it.key} data-detail={`${id}-${it.key}`} aria-expanded="false" aria-label={`${it.label}: ${it.value === null ? noData : fmtPct(it.value)}`}>{inner}</button>
                     );
                   })}
+                  {/* Sarara dhumaa: bakka duwwaa itti dabaluun column hundi sarara hunda keessatti bal'ina tokko qabaatu */}
+                  {Array.from({ length: size - row.length }, (_, i) => <span key={`pad-${i}`} className="vcol vpad" aria-hidden="true" />)}
                 </div>
               </div>
             </div>
