@@ -3,7 +3,7 @@ import { notFound, forbidden } from "next/navigation";
 import prisma from "@/lib/prisma";
 import { requireUser, can, kpiInScope } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
-import { getBands, type Row, type Total } from "@/lib/calc";
+import { getBands, groupTotal, type Row, type Total } from "@/lib/calc";
 import { filters, computeF } from "@/lib/view";
 import { periodLabel, type SP } from "@/lib/period";
 import { fmtNum, fmtPct } from "@/lib/format";
@@ -27,7 +27,7 @@ export default async function KpiDetail({ params, searchParams }: { params: Prom
       if (!gs.length) return;
       const g = gs[0];
       if (!locs.length) locs = g.rows.map((r) => [r.locationId, r.locationName]);
-      trend.push({ pno: i + 1, label: periodLabel(sel.pt, i + 1), rows: new Map(g.rows.map((r) => [r.locationId, r])), total: g.total });
+      trend.push({ pno: i + 1, label: periodLabel(sel.pt, i + 1), rows: new Map(g.rows.map((r) => [r.locationId, r])), total: groupTotal(g) });
     });
   }
   const dl: [string, React.ReactNode][] = [
