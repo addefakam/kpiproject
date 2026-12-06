@@ -171,22 +171,19 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   const aanaaSeries: GroupedSeries[] = sel.locations
     .filter((l) => sel.sectors.some((s) => { const v = dameeMatrix.get(s.id)?.get(l.id); return v !== null && v !== undefined; }))
     .map((l, i) => ({ id: l.id, name: l.name, color: SERIES_PALETTE[i % SERIES_PALETTE.length] }));
-  // Chaartii Agarsiistuu × Aanaa (Damee tokkoon tokkoon): X = Agarsiistuu (KPI), bar = Aanaa/Waajjira hunda + Ida'ama.
+  // Chaartii Agarsiistuu × Aanaa (Damee tokkoon tokkoon): X = Agarsiistuu (KPI), bar = Aanaa/Waajjira hunda.
   // Chaartii tuquun gabatee Damee sanaa (Agarsiistuu hunda) jalatti bana.
   const kpiGroupsAll: Group[] = mode === "sector" ? groups
     : showDameeByAanaa ? await computeF(sel, {}) : await computeF(sel, { sectorId: sel.sectorId });
   const kpiLocs = sel.locations.filter((l) => kpiGroupsAll.some((g) => g.rows.some((r) => r.locationId === l.id)));
-  const TOTAL_ID = 0;
-  const kpiSeries: GroupedSeries[] = [
-    ...kpiLocs.map((l, i) => ({ id: l.id, name: l.name, color: SERIES_PALETTE[i % SERIES_PALETTE.length] })),
-    { id: TOTAL_ID, name: t("rep.total"), color: "#26323f" },
-  ];
+  // Bar: raawwii Aanaa / Waajjira tokkoon tokkoon qofa (halluu adda addaa); Ida'amni gabatee keessatti qofa.
+  const kpiSeries: GroupedSeries[] = kpiLocs.map((l, i) => ({ id: l.id, name: l.name, color: SERIES_PALETTE[i % SERIES_PALETTE.length] }));
   const kpiSectors = sel.sectors
     .filter((s) => mode !== "sector" || sectorIds.includes(s.id))
     .map((s) => ({ s, gs: kpiGroupsAll.filter((g) => g.sectorId === s.id) }))
     .filter((x) => x.gs.length);
   const kpiCell = (g: Group, locId: number) => {
-    const src = locId === TOTAL_ID ? g.total : g.rows.find((r) => r.locationId === locId);
+    const src = g.rows.find((r) => r.locationId === locId);
     return src ? ((src as unknown as Record<string, number | null>)[measure] ?? null) : null;
   };
   const kpiTable = (gs: Group[]) => (

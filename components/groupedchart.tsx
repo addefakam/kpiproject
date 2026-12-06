@@ -52,7 +52,7 @@ export function GroupedBarChart({ id, title, hint, categories, series, value, ma
                     ) : (
                       <span className={"vgbar" + (v > top ? " over" : "")} key={s.id}
                         style={{ height: h(v) + "%", background: s.color }}
-                        title={`${s.name} · ${cat.name}: ${fmtPct(v)}`} />
+                        title={`${s.name} · ${cat.name}: ${fmtPct(v)}`}><span className="vgval">{fmtPct(v)}</span></span>
                     );
                   })}
                   <span className="vlab" title={cat.name}>{cat.name}</span>
