@@ -155,6 +155,14 @@ export async function compute(fy: FY, pt: PT, pno: number, o: ComputeOpts = {}):
   return groups;
 }
 
+/** Ida'ama KPI: Aanaa / Waajjira tokko qofa (fkn. KM Dhibaayyuu) yoo ta'e sarara sana irraa uumama. */
+export function groupTotal(g: Group): Total | null {
+  if (g.total) return g.total;
+  if (g.rows.length !== 1) return null;
+  const r = g.rows[0];
+  return { annualPlan: r.annualPlan, planTd: r.planTd, actual: r.actual, male: r.male, female: r.female, pctTd: r.pctTd, pctAnnual: r.pctAnnual, band: r.band, reported: r.reported ? 1 : 0, expected: 1 };
+}
+
 export const allRows = (gs: Group[]) => gs.flatMap((g) => g.rows);
 
 export type Summary = { id: number; name: string; sort: number; kpiCount: number; expected: number; reported: number; missing: number; flagged: number; avgTd: number | null; avgAnnual: number | null; band: Band | null; completeness: number | null; bands: Record<number, number> };

@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import type React from "react";
 import { requireUser, can } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
-import { allRows, bandFor, getBands, summarize, type Group } from "@/lib/calc";
+import { allRows, bandFor, groupTotal, getBands, summarize, type Group } from "@/lib/calc";
 import { setting, settingNum } from "@/lib/settings";
 import { RepChart, type BarItem } from "@/components/repchart";
 import { GroupedBarChart, type GroupedSeries } from "@/components/groupedchart";
@@ -61,7 +61,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   const stat = (k: string, v: React.ReactNode, h?: string) => <div key={k} title={h ? t(h) : undefined}><span>{k}{h ? <span className="qi"> ⓘ</span> : null}</span><b>{v}</b></div>;
   const buildKpiBars = (gs: Group[]): BarItem[] => gs.map((g) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const src: any = mode === "sector" ? g.total : g.rows[0];
+    const src: any = mode === "sector" ? groupTotal(g) : g.rows[0];
     const v: number | null = src ? src[measure] ?? null : null;
     const r0 = g.rows[0];
     const detail = (
@@ -193,7 +193,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   const kpiNote = (g: Group | undefined) => {
     if (!g) return undefined;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const src: any = g.total ?? g.rows[0];
+    const src: any = groupTotal(g) ?? g.rows[0];
     const act: number | null = src?.actual ?? null;
     const plan: number | null = measure === "pctAnnual" ? src?.annualPlan ?? null : src?.planTd ?? null;
     return act === null ? t("dash.col.missing") : !plan ? `${t("col.actual")}: ${fmtNum(act)} · ${t("rep.no_plan")}` : undefined;
@@ -220,9 +220,9 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
               return [<td key={l.id + "a"} className="n">{r ? fmtNum(r.actual) : ""}</td>,
                 <td key={l.id + "p"} className="n">{r && r.pctTd !== null ? <span style={{ color: r.band?.color }}>{fmtPct(r.pctTd)}</span> : ""}</td>];
             })}
-            <td className="n gtot">{fmtNum(g.total?.annualPlan ?? null)}</td><td className="n">{fmtNum(g.total?.planTd ?? null)}</td>
-            <td className="n"><b>{fmtNum(g.total?.actual ?? null)}</b></td><td className="n">{fmtPct(g.total?.pctTd ?? null)} <BandBadge b={g.total?.band ?? null} /></td>
-            <td className="n">{fmtPct(g.total?.pctAnnual ?? null)}</td>
+            <td className="n gtot">{fmtNum(groupTotal(g)?.annualPlan ?? null)}</td><td className="n">{fmtNum(groupTotal(g)?.planTd ?? null)}</td>
+            <td className="n"><b>{fmtNum(groupTotal(g)?.actual ?? null)}</b></td><td className="n">{fmtPct(groupTotal(g)?.pctTd ?? null)} <BandBadge b={groupTotal(g)?.band ?? null} /></td>
+            <td className="n">{fmtPct(groupTotal(g)?.pctAnnual ?? null)}</td>
           </tr>
         ))}
       </tbody>

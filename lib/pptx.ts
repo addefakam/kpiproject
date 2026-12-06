@@ -2,7 +2,7 @@
 // Barreeffamni hundi label (jechoota) irraa, qindaa'inni (halluu, qubee, baay'ina, daangaa) qindaa'ina irraa dhufa.
 // Sarara (bar) hundi fuula bal'inaa (KPI/aanaa) isaatti hidhama: slideshow keessatti tuquun bal'ina ilaaluun ni danda'ama.
 import PptxGenJS from "pptxgenjs";
-import type { Band, Group, Row, Rule, Summary } from "./calc";
+import { groupTotal, type Band, type Group, type Row, type Rule, type Summary } from "./calc";
 import type { TFn } from "./i18n";
 import { fmtNum, fmtPct } from "./format";
 
@@ -31,14 +31,7 @@ const num = (v: string | undefined, d: number) => { const n = Number(v); return 
 const chunk = <T,>(a: T[], n: number): T[][] => { const o: T[][] = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o.length ? o : [[]]; };
 const byVal = <T,>(a: T[], f: (x: T) => number | null) => a.filter((x) => f(x) !== null).sort((x, y) => f(y)! - f(x)!);
 
-type Tot = NonNullable<Group["total"]>;
-/** Ida'ama KPI: aanaa tokko qofa yoo ta'e sarara sana irraa uumama. */
-const kt = (g: Group): Tot | null => {
-  if (g.total) return g.total;
-  if (g.rows.length !== 1) return null;
-  const r = g.rows[0];
-  return { annualPlan: r.annualPlan, planTd: r.planTd, actual: r.actual, male: r.male, female: r.female, pctTd: r.pctTd, pctAnnual: r.pctAnnual, band: r.band, reported: r.reported ? 1 : 0, expected: 1 };
-};
+const kt = groupTotal;
 
 type Bar = { label: string; sub?: string; value: number | null; band: Band | null; right?: string; link?: number; annual?: number | null; color?: string };
 
