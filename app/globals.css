@@ -328,3 +328,4 @@ tr.xrow>td{background:#fafcfe;padding:12px 14px;white-space:normal}
 .vchart.long.split .vaxis{margin-bottom:112px}
 .vchart.long.split .vplot{padding-bottom:112px}
 .vchart.long.split .vlab{max-height:110px}
+.vempty{position:absolute;left:2px;right:2px;bottom:18px;text-align:center;font-size:10px;line-height:1.25;color:#8a5a00;background:#fff7e6;border:1px dashed #e0b25c;border-radius:4px;padding:3px 2px;z-index:3}
