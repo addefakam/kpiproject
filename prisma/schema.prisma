@@ -326,3 +326,35 @@ model ImportPending {
 
   @@map("import_pending")
 }
+
+/// Gaaffii AI: ergaa fayyadamaa tokkoon tokkoon (daangaa guyyaa fi seenaa)
+model AiLog {
+  id           Int      @id @default(autoincrement())
+  ts           DateTime @default(now())
+  userId       Int
+  question     String
+  answer       String?
+  tools        String?
+  inputTokens  Int?
+  outputTokens Int?
+  error        String?
+
+  @@index([userId, ts])
+  @@map("ai_log")
+}
+
+/// Gaaffii AI: ajaja (galtee, karoora, mirkaneessa). status: proposed | done | cancelled | failed | expired
+model AiAction {
+  id        Int       @id @default(autoincrement())
+  ts        DateTime  @default(now())
+  userId    Int
+  kind      String
+  payload   String
+  summary   String
+  status    String    @default("proposed")
+  result    String?
+  decidedAt DateTime?
+
+  @@index([userId, ts])
+  @@map("ai_action")
+}
