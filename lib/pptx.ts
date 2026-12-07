@@ -429,7 +429,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
         // Raawwii Aanaa / Waajjira tokkoon tokkoon (halluu adda addaa) + gabatee isaa
         sl.addText(t("ppt.by_location"), { x: 0.55, y: 3.08, w: 6, h: 0.3, fontFace: F.head, fontSize: 13, bold: true, color: C.ink, margin: 0 });
         const byLoc = [...g.rows].sort((a, b) => a.lsort - b.lsort);
-        columns(sl, byLoc.map((r) => ({ label: r.locationName, value: r.pctTd, band: r.band, color: locColor(r.locationId), link: P.loc.get(r.locationId) })), 0.55, 3.45, 6.6, 3.4);
+        columns(sl, byLoc.map((r) => ({ label: r.locationName, value: r.pctAnnual, band: r.band, color: locColor(r.locationId), link: P.loc.get(r.locationId) })), 0.55, 3.45, 6.6, 3.4);
         {
           const th = (x: string, align: "left" | "right" = "right") => ({ text: x, options: { bold: true, color: "FFFFFF", fill: { color: C.accent }, align } });
           const num = (x: string, extra: Record<string, unknown> = {}) => ({ text: x, options: { align: "right" as const, ...extra } });
