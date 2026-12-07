@@ -433,14 +433,16 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
         {
           const th = (x: string, align: "left" | "right" = "right") => ({ text: x, options: { bold: true, color: "FFFFFF", fill: { color: C.accent }, align } });
           const num = (x: string, extra: Record<string, unknown> = {}) => ({ text: x, options: { align: "right" as const, ...extra } });
+          // Lakkoofsa guddaa (≥ 100,000) qabxii malee, akka gabatee keessatti hin cabneef
+          const big = (v: number | null) => (v !== null && Math.abs(v) >= 100000 ? fmtNum(Math.round(v)) : fmtNum(v)) || "–";
           const trows = byLoc.map((r) => [
-            { text: [{ text: "■ ", options: { color: locColor(r.locationId) } }, { text: clip(r.locationName, 20) }] },
-            num(fmtNum(r.planTd) || "–"), num(fmtNum(r.actual) || "–", { bold: true }),
+            { text: [{ text: "■ ", options: { color: locColor(r.locationId) } }, { text: clip(r.locationName, 16) }] },
+            num(big(r.annualPlan)), num(big(r.planTd)), num(big(r.actual), { bold: true }),
             num(fmtPct(r.pctTd) || "–", { color: hex(r.band?.color, C.ink) }), num(fmtPct(r.pctAnnual) || "–"),
           ]);
           const rh = Math.min(0.28, 2.8 / Math.max(1, trows.length));
-          sl.addTable([[th(t("col.location"), "left"), th(t("col.plan_td")), th(t("col.actual")), th(t("col.pct_td")), th(t("col.pct_annual"))], ...trows] as unknown as PptxGenJS.TableRow[],
-            { x: 7.45, y: 3.1, w: W - 0.55 - 7.45, colW: [1.55, 1.0, 1.0, 0.8, 0.98], fontFace: F.body, fontSize: 9, color: C.ink, border: { type: "solid", color: C.line, pt: 0.5 }, rowH: [0.5, ...trows.map(() => rh)], autoPage: false });
+          sl.addTable([[th(t("col.location"), "left"), th(t("col.annual_plan")), th(t("col.plan_td")), th(t("col.actual")), th(t("col.pct_td")), th(t("col.pct_annual"))], ...trows] as unknown as PptxGenJS.TableRow[],
+            { x: 7.45, y: 3.1, w: W - 0.55 - 7.45, colW: [1.15, 1.0, 1.0, 0.98, 0.6, 0.6], fontFace: F.body, fontSize: 8.5, color: C.ink, border: { type: "solid", color: C.line, pt: 0.5 }, rowH: [0.5, ...trows.map(() => rh)], autoPage: false });
         }
         const pts: string[] = [];
         const ok = rs.filter((r) => r.pctTd !== null);
