@@ -55,6 +55,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   // Chaartii: qindaa'ina irraa (safartuu, sarara karooraa, gatii olaanaa)
   const measure = (await setting("report_chart_measure", "pct_td")) === "pct_annual" ? "pctAnnual" : "pctTd";
   const mLabel = t(measure === "pctAnnual" ? "col.pct_annual" : "col.pct_td");
+  const kpiLabel = t("col.pct_annual");
   const target = await settingNum("report_chart_target", 1);
   const cmax = await settingNum("report_chart_max", 1.5);
   const kpiHref = (id: number) => `/kpi/${id}` + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno, status: sel.status });
@@ -62,7 +63,8 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
   const buildKpiBars = (gs: Group[]): BarItem[] => gs.map((g) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const src: any = mode === "sector" ? groupTotal(g) : g.rows[0];
-    const v: number | null = src ? src[measure] ?? null : null;
+    // Raawwii KPI tokkoon tokkoon: yeroo hunda % Karoora Waggaa (halluun garuu haala % karoora hanga irraa)
+    const v: number | null = src ? src.pctAnnual ?? null : null;
     const r0 = g.rows[0];
     const detail = (
       <>
@@ -104,13 +106,13 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
     );
     // % hin herregamne yoo ta'e: sababa isaa (Karoora hin jiru / hin gabaafamne) column irratti agarsiisi
     const act: number | null = src?.actual ?? null;
-    const plan: number | null = measure === "pctAnnual" ? src?.annualPlan ?? null : src?.planTd ?? null;
+    const plan: number | null = src?.annualPlan ?? null;
     const empty = v !== null ? undefined
       : act === null ? t("dash.col.missing")
       : !plan ? `${t("col.actual")}: ${fmtNum(act)} · ${t("rep.no_plan")}` : undefined;
     return {
       empty,
-      key: g.kpiId, label: `${g.code} · ${g.kpiName}`, short: g.kpiName, sub: mode === "location" ? g.sectorName : g.unit ?? undefined, value: v, band: bandFor(bands, v), detail,
+      key: g.kpiId, label: `${g.code} · ${g.kpiName}`, short: g.kpiName, sub: mode === "location" ? g.sectorName : g.unit ?? undefined, value: v, band: bandFor(bands, src?.pctTd ?? null), detail,
       tip: [[t("col.annual_plan"), fmtNum(src?.annualPlan ?? null)], [t("col.plan_td"), fmtNum(src?.planTd ?? null)], [t("col.actual"), fmtNum(src?.actual ?? null)], [t("col.pct_td"), fmtPct(src?.pctTd ?? null)], [t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null)],
         ...(mode === "sector" && src ? [[t("rep.tip_reported"), `${src.reported}/${src.expected}`] as [string, string]] : [])],
     };
@@ -219,7 +221,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
             sel.sectors.filter((s) => sectorIds.includes(s.id)).map((s) => {
               const gs = groups.filter((g) => g.sectorId === s.id);
               if (!gs.length) return null;
-              return <RepChart key={`ck-${s.id}`} id={`ck-${s.id}`} title={`${s.name} · ${mLabel}`} items={buildKpiBars(gs)} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />;
+              return <RepChart key={`ck-${s.id}`} id={`ck-${s.id}`} title={`${s.name} · ${kpiLabel}`} items={buildKpiBars(gs)} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />;
             })
           ) : aanaaVsDamee ? (
             <>
@@ -237,7 +239,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
               ) : null}
             </>
           ) : (
-            <RepChart id="ck" title={`${t("rep.chart_kpi")} · ${mLabel}`} items={buildKpiBars(groups)} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />
+            <RepChart id="ck" title={`${t("rep.chart_kpi")} · ${kpiLabel}`} items={buildKpiBars(groups)} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} />
           )}
           {locBars.length > 1 ? <RepChart id="cl" title={`${t("rep.chart_location")} · ${mLabel}`} items={locBars} bands={bands} max={cmax} target={target} noData={t("rep.no_data")} targetLabel={t("rep.target")} hint={t("rep.chart_hint")} closeLabel={t("rep.detail_close")} /> : null}
         </>
