@@ -7,6 +7,9 @@ import { getSettings } from "@/lib/settings";
 import Nav from "@/components/nav";
 import Flash from "@/components/flash";
 import { Flag, Icon } from "@/components/icons";
+import AiChat from "@/components/aichat";
+import { getLabels } from "@/lib/i18n";
+import { aiEnabled } from "@/lib/ai/config";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const u = await getUser();
@@ -29,6 +32,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       { href: "/bulchiinsa/t/role", label: t("tbl.role"), icon: "role", sub: true, parent: "/bulchiinsa" });
   }
   items.push({ href: "/gargaarsa", label: t("nav.help"), icon: "help" });
+  // Gaaffii AI: ANTHROPIC_API_KEY fi qindaa'ina 'ai_enabled' yoo jiraate qofa
+  const ai = !u.mustChangePw && (await aiEnabled());
+  const aiLabels = ai ? Object.fromEntries(Object.entries(await getLabels()).filter(([k]) => k.startsWith("ai."))) : {};
   return (
     <div className="shell">
       <aside className="side">
@@ -63,6 +69,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {children}
         </main>
       </div>
+      {ai ? <AiChat labels={aiLabels} suggestions={(aiLabels["ai.suggest"] ?? "").split("|").filter(Boolean)} /> : null}
     </div>
   );
 }

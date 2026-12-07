@@ -215,6 +215,18 @@
       "value": "Itti Gaafatamaa",
       "label": "Gahee itti gaafatamaa (durtii)",
       "description": "Fayyadamaa Bulchiinsa > Itti Gaafatamtoota irraa uumamuuf gahee durtii"
+    },
+    {
+      "key": "ai_enabled",
+      "value": "1",
+      "label": "Gaaffii AI",
+      "description": "1 = Gaaffii AI ni mul'ata (ANTHROPIC_API_KEY barbaachisa); 0 = dhokata"
+    },
+    {
+      "key": "ai_daily_limit",
+      "value": "40",
+      "label": "Gaaffii AI: daangaa guyyaa",
+      "description": "Ergaa fayyadamaan tokko guyyaatti erguu danda'u (bulchaaf dachaa 3)"
     }
   ],
   "roles": [

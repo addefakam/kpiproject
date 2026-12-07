@@ -39,6 +39,19 @@ npm start                    # PORT=8080 npm start
 
 Interneetii irratti HTTPS (fkn. Caddy) duratti kaa'i. Cookie'n seenii HTTPS irratti qofa "secure" ta'a; LAN http irrattis seeniin ni hojjeta (`COOKIE_SECURE=1` dirqamsiisa).
 
+## Gaaffii AI (chat)
+
+Fuula hunda irratti mallattoon **Gaaffii AI** (gubbaa mirgaa gadii) ni mul'ata yoo `ANTHROPIC_API_KEY` jiraate fi qindaa'inni `ai_enabled` = `1` ta'e.
+
+- Fayyadamaan daataa KPI gaafachuu danda'a: cuunfaa KPI, raawwii aanaa/dameedhaan, KPI gad aanaa, gabaasa hin galle/ergame, yeroo lama walbira qabuu. Deebiin Afaan Oromoo (durtii), Amaariffaa yookaan Ingiliffaan.
+- Gaaffiin hundi daangaa fayyadamaa (damee, aanaa, itti gaafatamaa) server irratti eega; AI'n lakkoofsa hin uumu, daataa meeshaalee irraa qofa fayyadama.
+- Ajaja: AI'n Raawwii (wixinee), Karoora Waggaa yookaan mirkaneessa/deebisuu (bulchaa qofa) **ni qopheessa** qofa. Kaardii mirkaneessaa irratti **Mirkaneessi** yoo tuqame qofa raawwatama (daqiiqaa 30 keessatti); mirgi irra deebi'ee ni mirkanaa'a.
+- Galmee: ergaan hundi `ai_log` (gaaffii, meeshaalee, token), ajajni hundi `ai_action` fi seenaa jijjiiramaa (`audit`) keessatti.
+- Daangaa guyyaa: `ai_daily_limit` (durtii 40; bulchaaf ×3).
+- Environment: `ANTHROPIC_API_KEY` (barbaachisaa), `AI_MODEL` (durtii `claude-opus-5-5`), `AI_EFFORT` (durtii `medium`).
+
+Koodii: `app/api/ai/chat` (Claude + tools, stream), `app/api/ai/action` (mirkaneessa), `lib/ai/` (prompt, tools, actions), `components/aichat.tsx`.
+
 ## Caasaa
 
 ```
