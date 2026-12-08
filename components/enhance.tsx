@@ -30,6 +30,19 @@ function recalc(tr: HTMLElement) {
   }
 }
 
+/** Yeroo fayyadamaan filate cookie seenii keessa kaa'i (browser cufamu hanga ta'etti fuula hundatti hojjeta; durtiin ji'a ammaa) */
+function savePeriod(form: HTMLFormElement) {
+  let prev: Record<string, string> = {};
+  try { prev = JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )kpi_period=([^;]*)/)?.[1] ?? "")) ?? {}; } catch { /* */ }
+  const v: Record<string, string> = { ...prev };
+  for (const k of ["fy", "pt", "pno"]) {
+    const el = form.querySelector<HTMLSelectElement>(`select[name=${k}]`);
+    if (el) v[k] = el.value;
+    else if (k === "pno" && form.querySelector("select[name=pt]")) delete v.pno; // gosa yeroo jijjiirame: yeroo ammaa
+  }
+  document.cookie = `kpi_period=${encodeURIComponent(JSON.stringify(v))}; path=/; SameSite=Lax`;
+}
+
 export default function Enhance() {
   useEffect(() => {
     let dirty = false;
@@ -38,6 +51,7 @@ export default function Enhance() {
       const s = e.target as HTMLSelectElement;
       if (!(s instanceof HTMLSelectElement) || !s.classList.contains("autosubmit") || !s.form) return;
       if (s.classList.contains("reset-pno")) s.form.querySelector("select[name=pno]")?.remove();
+      if (["fy", "pt", "pno"].includes(s.name)) savePeriod(s.form);
       s.form.requestSubmit ? s.form.requestSubmit() : s.form.submit();
     };
     const onInput = (e: Event) => {

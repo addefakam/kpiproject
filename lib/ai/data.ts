@@ -2,7 +2,7 @@
 // Meeshaaleen (tools) hundi asii fayyadamu; daangaan (scope) server irratti yeroo hunda hojiirra oola.
 import prisma from "@/lib/prisma";
 import { can, scope, type CurrentUser } from "@/lib/auth";
-import { currentPeriodNo, periodDue, periodLabel, type FY, type PT } from "@/lib/period";
+import { currentPeriodNo, periodDue, periodLabel, selection, type FY, type PT } from "@/lib/period";
 import { getBands, type Band } from "@/lib/calc";
 import { sectorsFor, locationsFor, type Opt } from "@/lib/view";
 import { setting } from "@/lib/settings";
@@ -21,14 +21,8 @@ export type AiCtx = {
 };
 
 export async function loadCtx(u: CurrentUser): Promise<AiCtx> {
-  const fys = await prisma.fiscalYear.findMany({ orderBy: { label: "desc" } });
-  const pts = (await prisma.periodType.findMany({
-    where: { active: true }, orderBy: [{ sort: "asc" }, { id: "asc" }], include: { names: { select: { number: true, name: true } } },
-  })) as PT[];
-  const fy = fys.find((f) => f.isCurrent) ?? fys[0] ?? null;
-  // durtii: gosa yeroo giddugaleessaa (akka fuula gabaasaa)
-  const pt = pts.length ? [...pts].sort((a, b) => a.periodsPerYear - b.periodsPerYear)[Math.floor(pts.length / 2)] : null;
-  const pno = fy && pt ? currentPeriodNo(fy, pt) : 1;
+  // durtii: ji'a ammaa (yookaan yeroo fayyadamaan dhumaan filate), akka fuulota biroo
+  const { fys, pts, fy, pt, pno } = await selection({});
   const [sv, lv, ws, wl, bands, defaultStatus] = await Promise.all([
     sectorsFor(u, true), locationsFor(u, true), sectorsFor(u, false), locationsFor(u, false), getBands(), setting("report_default_status", "all"),
   ]);
@@ -91,7 +85,7 @@ export function resolvePeriod(c: AiCtx, a: { fiscal_year?: unknown; period_type?
   }
   if (!fy || !pt) throw new ToolError("No fiscal year or period type is configured in the system.");
   let pno = a.period_no === undefined || a.period_no === null || a.period_no === "" ? null : Number(a.period_no);
-  if (pno === null) pno = currentPeriodNo(fy, pt);
+  if (pno === null) pno = fy === c.fy && pt === c.pt ? c.pno : currentPeriodNo(fy, pt);
   if (!Number.isInteger(pno) || pno < 1 || pno > pt.periodsPerYear) throw new ToolError(`period_no must be 1..${pt.periodsPerYear} for ${pt.name}.`);
   return { fy, pt, pno };
 }
