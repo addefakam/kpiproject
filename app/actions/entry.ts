@@ -10,6 +10,7 @@ import { entrySelection } from "@/lib/entrysel";
 import { selection } from "@/lib/period";
 import { sectorsFor, locationsFor, qs } from "@/lib/view";
 import { audit } from "@/lib/audit";
+import { loadLocks, planLock, entryLock } from "@/lib/locks";
 import { editable, planEditable, submitRows, upsertEntry, upsertPlan, type EntryVals } from "@/lib/workflow";
 
 const sp = (fd: FormData, keys: string[]) => Object.fromEntries(keys.map((k) => [k, String(fd.get(k) ?? "")]));
@@ -24,14 +25,20 @@ export async function saveEntryAction(fd: FormData) {
   const msgs: Flash[] = [];
   let changed = 0;
   const pok = planEditable(u, fy);
+  // Cufaa: bulchaan ni darba; fayyadamaa kan biraaf sararri cufame ni dhiifama (server irratti)
+  const locks = u.role.canAdmin ? { plan: [], entry: [] } : await loadLocks(fy.id);
+  let locked = 0;
   for (const r of allRows(await load())) {
     const k = r.kpiId;
-    if (fd.has(`p_${k}`) && pok) {
+    const pLocked = !!planLock(locks, { id: k, sectorId: r.sectorId });
+    const eLocked = !!entryLock(locks, pt.id, pno, r.sectorId, r.locationId);
+    if (fd.has(`p_${k}`) && pok && !pLocked) {
       try {
         if (await upsertPlan(u, fy.id, locId, k, parseNum(fd.get(`p_${k}`)))) changed++;
       } catch { msgs.push(["danger", t("entry.bad_number", { code: r.code, value: fd.get(`p_${k}`) })]); }
     }
     if (!fd.has(`a_${k}`)) continue;
+    if (eLocked) { locked++; continue; }
     const vals: EntryVals = { planOverride: null, actual: null, male: null, female: null, comment: null };
     for (const [key, f] of [["planOverride", "o"], ["actual", "a"], ["male", "m"], ["female", "f"]] as const) {
       const raw = fd.get(`${f}_${k}`);
@@ -44,8 +51,9 @@ export async function saveEntryAction(fd: FormData) {
     if (await upsertEntry(u, fy, pt, pno, locId, k, vals, existing)) changed++;
   }
   msgs.push(["success", t("entry.saved", { n: changed })]);
+  if (locked) msgs.push(["warning", t("lock.entry_skipped", { n: locked })]);
   if (fd.get("action") === "submit") {
-    const [done, skipped] = await submitRows(u, allRows(await load()), fy);
+    const [done, skipped] = await submitRows(u, allRows(await load()), fy, pt, pno);
     msgs.push([done ? "success" : "warning", t("entry.submitted", { n: done })]);
     for (const r of skipped) msgs.push(["warning", t("entry.need_comment", { code: r.code, flags: r.flags.join(", ") })]);
   }
@@ -63,16 +71,19 @@ export async function savePlansAction(fd: FormData) {
   if (!fy || !sectorId || !planEditable(u, fy)) forbidden();
   const locs = await locationsFor(u, false);
   const [, , kw] = scope(u);
-  const kpis = await prisma.kpi.findMany({ where: { sectorId, active: true, ...(kw ? { AND: [kw] } : {}) }, select: { id: true, code: true } });
+  const kpis = await prisma.kpi.findMany({ where: { sectorId, active: true, ...(kw ? { AND: [kw] } : {}) }, select: { id: true, code: true, sectorId: true } });
+  const locks = u.role.canAdmin ? { plan: [], entry: [] } : await loadLocks(fy.id);
   // Karoorri aanaalee KPI sanaaf filataman (Hiika KPI → "Aanaalee gabaasan") qofaaf fudhatama; bulchaafis.
   const linked = new Set((await prisma.kpiLocation.findMany({ where: { kpi: { sectorId, active: true } }, select: { kpiId: true, locationId: true } })).map((r) => `${r.kpiId}:${r.locationId}`));
   const msgs: Flash[] = [];
-  let changed = 0, skipped = 0;
+  let changed = 0, skipped = 0, locked = 0;
   for (const k of kpis) {
+    const isLocked = !!planLock(locks, k);
     for (const l of locs) {
       const key = `p_${k.id}_${l.id}`;
       if (!fd.has(key)) continue;
       if (!linked.has(`${k.id}:${l.id}`)) { if (String(fd.get(key)).trim()) skipped++; continue; }
+      if (isLocked) { locked++; continue; }
       let v: number | null;
       try { v = parseNum(fd.get(key)); } catch { msgs.push(["danger", t("entry.bad_number", { code: k.code, value: fd.get(key) })]); continue; }
       if (await upsertPlan(u, fy.id, l.id, k.id, v)) changed++;
@@ -80,6 +91,7 @@ export async function savePlansAction(fd: FormData) {
   }
   msgs.push(["success", t("entry.saved", { n: changed })]);
   if (skipped) msgs.push(["warning", t("plan.not_applicable_skipped", { n: skipped })]);
+  if (locked) msgs.push(["warning", t("lock.plan_skipped", { n: locked })]);
   redirect(withFlash("/karoora" + qs({ fy: fy.id, sector: sectorId }), msgs));
 }
 

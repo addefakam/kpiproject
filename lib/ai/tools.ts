@@ -5,6 +5,7 @@ import prisma from "@/lib/prisma";
 import { can, kpiInScope, scope } from "@/lib/auth";
 import { allRows, compute, groupTotal, statusesFor, summarize, type Group, type Row } from "@/lib/calc";
 import { editable, planEditable } from "@/lib/workflow";
+import { loadLocks, entryLock, planLock } from "@/lib/locks";
 import { periodDue, periodLabel } from "@/lib/period";
 import { kpiList } from "@/lib/kpis";
 import {
@@ -156,6 +157,7 @@ async function proposeRaawwii(c: AiCtx, a: Input): Promise<Proposal> {
   const { fy, pt, pno } = resolvePeriod(c, a);
   if (fy.locked) throw new ToolError(`Fiscal year ${fy.label} is locked.`);
   const kpis = await findKpis(c, items.map((i) => i.kpi_code), false);
+  const locks = c.u.role.canAdmin ? null : await loadLocks(fy.id);
   const out: { kpiId: number; locationId: number; actual: number; male: number | null; female: number | null; comment: string | null }[] = [];
   const rows: string[][] = [];
   for (const it of items) {
@@ -164,6 +166,7 @@ async function proposeRaawwii(c: AiCtx, a: Input): Promise<Proposal> {
     if (!c.wLocations.some((l) => l.id === locationId)) throw new ToolError(`User cannot enter data for location "${it.location}".`);
     if (!k.locations.some((l) => l.locationId === locationId)) throw new ToolError(`KPI ${k.code} is not reported by "${it.location}".`);
     if (!kpiInScope(c.u, k, locationId)) throw new ToolError(`KPI ${k.code} is outside this user's responsibility.`);
+    if (locks && entryLock(locks, pt.id, pno, k.sectorId, locationId)) throw new ToolError(`Data entry for ${k.code} / ${it.location} in ${periodLabel(pt, pno)} ${fy.label} is locked by the system administrator.`);
     const actual = fin(it.actual, "actual")!;
     let male = fin(it.male, "male", true), female = fin(it.female, "female", true);
     if (!k.genderSplit) male = female = null;
@@ -189,6 +192,7 @@ async function proposeKaroora(c: AiCtx, a: Input): Promise<Proposal> {
   const { fy } = resolvePeriod(c, { fiscal_year: a.fiscal_year });
   if (!planEditable(c.u, fy)) throw new ToolError(`This user cannot change plans for ${fy.label} (no permission or plans are locked).`);
   const kpis = await findKpis(c, items.map((i) => i.kpi_code), false);
+  const locks = c.u.role.canAdmin ? null : await loadLocks(fy.id);
   const out: { kpiId: number; locationId: number; value: number }[] = [];
   const rows: string[][] = [];
   for (const it of items) {
@@ -197,6 +201,7 @@ async function proposeKaroora(c: AiCtx, a: Input): Promise<Proposal> {
     if (!c.wLocations.some((l) => l.id === locationId)) throw new ToolError(`User cannot enter plans for location "${it.location}".`);
     if (!k.locations.some((l) => l.locationId === locationId)) throw new ToolError(`KPI ${k.code} is not reported by "${it.location}".`);
     if (!kpiInScope(c.u, k, locationId)) throw new ToolError(`KPI ${k.code} is outside this user's responsibility.`);
+    if (locks && planLock(locks, k)) throw new ToolError(`Karoora Waggaa for ${k.code} (${fy.label}) is locked by the system administrator.`);
     const value = fin(it.annual_plan, "annual_plan")!;
     if (out.some((o) => o.kpiId === k.id && o.locationId === locationId)) throw new ToolError(`Duplicate item ${k.code} / ${it.location}.`);
     const old = await prisma.plan.findUnique({ where: { fyId_locationId_kpiId: { fyId: fy.id, locationId, kpiId: k.id } } });

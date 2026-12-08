@@ -29,7 +29,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     items.push({ href: "/bulchiinsa", label: t("nav.admin"), icon: "admin", match: "/bulchiinsa" },
       { href: "/bulchiinsa/itti-gaafatamtoota", label: t("own.title"), icon: "users", sub: true, parent: "/bulchiinsa" },
       { href: "/bulchiinsa/fayyadamtoota", label: t("tbl.user"), icon: "user", sub: true, parent: "/bulchiinsa" },
-      { href: "/bulchiinsa/t/role", label: t("tbl.role"), icon: "role", sub: true, parent: "/bulchiinsa" });
+      { href: "/bulchiinsa/t/role", label: t("tbl.role"), icon: "role", sub: true, parent: "/bulchiinsa" },
+      { href: "/bulchiinsa/cufaa", label: t("lock.title"), icon: "lock", sub: true, parent: "/bulchiinsa" });
   }
   items.push({ href: "/gargaarsa", label: t("nav.help"), icon: "help" });
   // Gaaffii AI: ANTHROPIC_API_KEY fi qindaa'ina 'ai_enabled' yoo jiraate qofa

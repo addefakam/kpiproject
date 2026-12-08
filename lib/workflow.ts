@@ -5,6 +5,7 @@ import { can, type CurrentUser } from "./auth";
 import { setting } from "./settings";
 import type { FY, PT } from "./period";
 import type { Row } from "./calc";
+import { entryLockedFor, loadLocks, entryLock, planLockedFor } from "./locks";
 
 export async function editable(u: CurrentUser, status: string | null, fy: FY | null) {
   if (!fy || fy.locked || !can(u, "canEnter")) return false;
@@ -25,6 +26,8 @@ export async function requiredCommentCodes() {
 }
 
 export async function upsertPlan(u: CurrentUser, fyId: number, locationId: number, kpiId: number, value: number | null) {
+  // Cufaa Damee/KPI: fayyadamaa bulchaa hin taaneef karaa kamiinuu (fuula, galchii, Gaaffii AI) hin jijjiiramu
+  if (await planLockedFor(u, fyId, kpiId)) return false;
   const old = await prisma.plan.findUnique({ where: { fyId_locationId_kpiId: { fyId, locationId, kpiId } } });
   if (old) {
     if (old.annualPlan === value) return false;
@@ -44,6 +47,8 @@ type ExistingEntry = Awaited<ReturnType<typeof prisma.entry.findUnique>>;
 
 /** Galtee haaraa uumi yookaan jijjiiri. true = jijjiirameera. */
 export async function upsertEntry(u: CurrentUser, fy: FY, pt: PT, pno: number, locationId: number, kpiId: number, vals: EntryVals, existing: ExistingEntry) {
+  // Cufaa Galtee (Bara + Yeroo, Damee/Aanaa): fayyadamaa bulchaa hin taaneef hin jijjiiramu
+  if (await entryLockedFor(u, fy.id, pt.id, pno, locationId, kpiId)) return false;
   if (existing) {
     if (FIELDS.every((f) => (existing[f] ?? null) === (vals[f] ?? null))) return false;
     let status = existing.status;
@@ -62,13 +67,15 @@ export async function upsertEntry(u: CurrentUser, fy: FY, pt: PT, pno: number, l
 }
 
 /** Sarara qophaa'an ergi: [ergaman, kan yaada barbaadan] */
-export async function submitRows(u: CurrentUser, rows: Row[], fy: FY): Promise<[number, Row[]]> {
+export async function submitRows(u: CurrentUser, rows: Row[], fy: FY, pt: { id: number }, pno: number): Promise<[number, Row[]]> {
   const need = await requiredCommentCodes();
+  const locks = u.role.canAdmin ? null : await loadLocks(fy.id);
   let done = 0;
   const skipped: Row[] = [];
   for (const r of rows) {
     if (!r.entryId || !(r.status === "draft" || r.status === "returned") || r.actual === null) continue;
     if (!(await editable(u, r.status, fy))) continue;
+    if (locks && entryLock(locks, pt.id, pno, r.sectorId, r.locationId)) continue;
     if (r.flags.some((f) => need.includes(f)) && !(r.comment ?? "").trim()) { skipped.push(r); continue; }
     await prisma.entry.update({ where: { id: r.entryId }, data: { status: "submitted", submittedBy: u.id, submittedAt: new Date(), returnReason: null } });
     await audit("entry_submit", u.id, "entry", r.entryId);
