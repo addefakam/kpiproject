@@ -220,7 +220,7 @@
       "key": "ai_enabled",
       "value": "1",
       "label": "Gaaffii AI",
-      "description": "1 = Gaaffii AI ni mul'ata (ANTHROPIC_API_KEY barbaachisa); 0 = dhokata"
+      "description": "1 = Gaaffii AI ni mul'ata (ANTHROPIC_API_KEY ykn GEMINI_API_KEY barbaachisa); 0 = dhokata"
     },
     {
       "key": "ai_daily_limit",

@@ -604,6 +604,7 @@
  "ai.err_disabled": "Gaaffii AI amma hin hojjetu (bulchaa gaafadhu).",
  "ai.err_failed": "Dogoggora uumameera. Irra deebi'ii yaali.",
  "ai.err_limit": "Daangaa gaaffii guyyaa har'aa xumurteetta. Boru irra deebi'ii yaali.",
+ "ai.err_rate": "Gaaffii AI bilisaa daangaa yeroo gabaabaa irra ga'eera. Daqiiqaa tokko booda irra deebi'ii yaali; yoo itti fufe, daangaan guyyaa xumurameera, boru yaali.",
  "ai.err_refusal": "Gaaffii kanaaf deebii kennuu hin danda'u.",
  "ai.err_too_long": "Deebiin baay'ee dheerate. Gaaffii xiqqeessi.",
  "ai.err_too_many_steps": "Tarkaanfiin baay'ate. Gaaffii addaan qoodi.",

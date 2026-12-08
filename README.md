@@ -41,16 +41,19 @@ Interneetii irratti HTTPS (fkn. Caddy) duratti kaa'i. Cookie'n seenii HTTPS irra
 
 ## Gaaffii AI (chat)
 
-Fuula hunda irratti mallattoon **Gaaffii AI** (gubbaa mirgaa gadii) ni mul'ata yoo `ANTHROPIC_API_KEY` jiraate fi qindaa'inni `ai_enabled` = `1` ta'e.
+Fuula hunda irratti mallattoon **Gaaffii AI** (gubbaa mirgaa gadii) ni mul'ata yoo `GEMINI_API_KEY` (bilisaa) ykn `ANTHROPIC_API_KEY` jiraate fi qindaa'inni `ai_enabled` = `1` ta'e.
 
 - Fayyadamaan daataa KPI gaafachuu danda'a: cuunfaa KPI, raawwii aanaa/dameedhaan, KPI gad aanaa, gabaasa hin galle/ergame, yeroo lama walbira qabuu. Deebiin Afaan Oromoo (durtii), Amaariffaa yookaan Ingiliffaan.
 - Gaaffiin hundi daangaa fayyadamaa (damee, aanaa, itti gaafatamaa) server irratti eega; AI'n lakkoofsa hin uumu, daataa meeshaalee irraa qofa fayyadama.
 - Ajaja: AI'n Raawwii (wixinee), Karoora Waggaa yookaan mirkaneessa/deebisuu (bulchaa qofa) **ni qopheessa** qofa. Kaardii mirkaneessaa irratti **Mirkaneessi** yoo tuqame qofa raawwatama (daqiiqaa 30 keessatti); mirgi irra deebi'ee ni mirkanaa'a.
 - Galmee: ergaan hundi `ai_log` (gaaffii, meeshaalee, token), ajajni hundi `ai_action` fi seenaa jijjiiramaa (`audit`) keessatti.
 - Daangaa guyyaa: `ai_daily_limit` (durtii 40; bulchaaf ×3).
-- Environment: `ANTHROPIC_API_KEY` (barbaachisaa), `AI_MODEL` (durtii `claude-opus-5-5`), `AI_EFFORT` (durtii `medium`).
+- Dhiyeessaa AI: `ANTHROPIC_API_KEY` yoo jiraate Claude fayyadama; yoo hin jiraanne `GEMINI_API_KEY` yoo jiraate Google Gemini (sadarkaa bilisaa) fayyadama. Meeshaaleen, mirkaneessi, galmeen fi daangaan lamaanuu irratti tokkuma.
+- Environment (Gemini): `GEMINI_API_KEY` (aistudio.google.com/apikey irraa bilisaan), `GEMINI_MODEL` (durtii `gemini-3.8-flash`).
+- Environment (Claude): `ANTHROPIC_API_KEY`, `AI_MODEL` (durtii `claude-opus-5-5`), `AI_EFFORT` (durtii `medium`).
+- Sadarkaa bilisaa Gemini daangaa gaaffii daqiiqaa fi guyyaa qaba; yoo irra ga'e fayyadamaan ergaa Afaan Oromoo "Daqiiqaa tokko booda yaali" arga. Hubachiisa: sadarkaa bilisaa irratti Google gaaffii fi deebii tajaajila isaa fooyyessuuf fayyadamuu danda'a.
 
-Koodii: `app/api/ai/chat` (Claude + tools, stream), `app/api/ai/action` (mirkaneessa), `lib/ai/` (prompt, tools, actions), `components/aichat.tsx`.
+Koodii: `app/api/ai/chat` (tools, stream), `lib/ai/providers/` (Claude / Gemini adapter), `app/api/ai/action` (mirkaneessa), `lib/ai/` (prompt, tools, actions), `components/aichat.tsx`.
 
 ## Caasaa
 

@@ -32,8 +32,10 @@ This version is built with **Next.js 16 (App Router)**, **Prisma ORM 7** and **P
    | `DATABASE_URL_UNPOOLED` | Neon direct string. Migrations and seeding use it. |
    | `SECRET_KEY` | A long random string, e.g. the output of `openssl rand -base64 32`. It signs login cookies. |
    | `SETUP_TOKEN` | Any secret word. You type it once on the first-run page. |
-   | `ANTHROPIC_API_KEY` | Optional. Claude API key from console.anthropic.com. Turns on the **Gaaffii AI** chat. Never put it in client code. |
-   | `AI_MODEL` / `AI_EFFORT` | Optional. Defaults `claude-opus-5-5` and `medium`. |
+   | `GEMINI_API_KEY` | Optional, free. Google Gemini API key from aistudio.google.com/apikey. Turns on the **Gaaffii AI** chat when `ANTHROPIC_API_KEY` is not set. |
+   | `GEMINI_MODEL` | Optional. Default `gemini-3.8-flash`. |
+   | `ANTHROPIC_API_KEY` | Optional, paid. Claude API key from console.anthropic.com. If set, the chat uses Claude instead of Gemini. Never put either key in client code. |
+   | `AI_MODEL` / `AI_EFFORT` | Optional, Claude only. Defaults `claude-opus-5-5` and `medium`. |
 
 4. Under **Settings > Functions > Function Region**, pick the region closest to your Neon region (for example `iad1` for `aws-us-east-1`, or `fra1` for `aws-eu-central-1`). Every page makes several database queries, so a matching region makes pages noticeably faster.
 5. Click **Deploy**. The build log should show `Applying migration ..._init` and then `All migrations have been successfully applied`.
