@@ -50,7 +50,10 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
   const perLoc = Math.max(4, num(s.ppt_locations_per_slide, 14));
   const target = num(s.report_chart_target, 1);
   const cmax = Math.max(num(s.report_chart_max, 1.5), target * 1.05);
-  const withDetails = (s.ppt_detail_slides ?? "1") !== "0";
+  // Fuulonni cuunfaa (cuunfaa, wal bira qabuu, damee, qulqullina) durtiidhaan hin jiran: deck = fuula mata duree + fuula bal'ina KPI/aanaa + xumura.
+  // Kan duraa deebisuuf: qindaa'ina ppt_overview_slides = 1
+  const overview = (s.ppt_overview_slides ?? "0") === "1";
+  const withDetails = !overview || (s.ppt_detail_slides ?? "1") !== "0";
   const org = s.org_name || "";
   const title = s.ppt_title || t("ppt.title");
   // Daangaa hubannoo: band olaanaa (gaarii) fi band itti aanu (balaa) kuusdeeta irraa; qindaa'inaan jijjiiramuu danda'a
@@ -65,16 +68,20 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
   const locSorted = [...byVal(d.byLocation, (x) => x.avgTd), ...d.byLocation.filter((x) => x.avgTd === null)];
   const secGroups = new Map<number, Group[]>(d.bySector.map((x) => [x.id, d.groups.filter((g) => g.sectorId === x.id)]));
   let n = 0;
-  const P = { title: ++n, howto: ++n, summary: ++n, secCmp: 0, locCmp: 0, sector: new Map<number, number>(), quality: 0, closing: 0, kpi: new Map<number, number>(), loc: new Map<number, number>() };
-  P.secCmp = n + 1; n += chunk(secSorted, perLoc).length;
-  P.locCmp = n + 1; n += chunk(locSorted, perLoc).length;
-  for (const x of d.bySector) { const gs = secGroups.get(x.id)!; if (!gs.length) continue; P.sector.set(x.id, n + 1); n += chunk(gs, perKpi).length; }
-  P.quality = ++n;
-  P.closing = ++n;
+  const P = { title: ++n, howto: 0, summary: 0, secCmp: 0, locCmp: 0, sector: new Map<number, number>(), quality: 0, closing: 0, kpi: new Map<number, number>(), loc: new Map<number, number>() };
+  if (overview) {
+    P.howto = ++n; P.summary = ++n;
+    P.secCmp = n + 1; n += chunk(secSorted, perLoc).length;
+    P.locCmp = n + 1; n += chunk(locSorted, perLoc).length;
+    for (const x of d.bySector) { const gs = secGroups.get(x.id)!; if (!gs.length) continue; P.sector.set(x.id, n + 1); n += chunk(gs, perKpi).length; }
+    P.quality = ++n;
+    P.closing = ++n;
+  }
   if (withDetails) {
     for (const x of d.bySector) for (const g of secGroups.get(x.id)!) P.kpi.set(g.kpiId, ++n);
     for (const l of locSorted) P.loc.set(l.id, ++n);
   }
+  if (!overview) P.closing = ++n; // xumurri dhuma irratti
 
   // Aanaa / Waajjira tokkoon tokkoon halluu dhaabbataa (akkuma Gabaasa irratti)
   const LOC_PALETTE = ["1F8A4C", "2F6FB0", "C77708", "8E44AD", "C0392B", "16A085", "B9770E", "0B6E7A", "7A4F8D", "5A6B7A"];
@@ -110,7 +117,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
   };
 
   /** Fuula qabiyyee: mata duree, sarara bandii, miila. */
-  const content = (over: string, ttl: string, sub?: string, back?: { slide: number; label: string }) => {
+  const content = (over: string, ttl: string, sub?: string, back?: { slide?: number; url?: string; label: string }) => {
     const sl = p.addSlide();
     page++;
     sl.background = { color: "FFFFFF" };
@@ -118,7 +125,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     sl.addText(over.toUpperCase(), { x: 1.4, y: 0.33, w: 8.6, h: 0.3, fontFace: F.body, fontSize: 10, color: C.muted, charSpacing: 1.5, margin: 0 });
     sl.addText(ttl, { x: 1.4, y: 0.6, w: back ? 9.4 : 11.4, h: 0.58, fontFace: F.head, fontSize: ttl.length > 62 ? 24 : ttl.length > 46 ? 28 : 32, bold: true, color: C.title, margin: 0, fit: "shrink" });
     if (sub) sl.addText(sub, { x: 1.4, y: 1.18, w: 11.4, h: 0.3, fontFace: F.body, fontSize: 11, color: C.muted, margin: 0 });
-    if (back) linkBtn(sl, W - 0.55 - 2.3, 0.45, 2.3, back.label, { slide: back.slide, tooltip: back.label });
+    if (back) linkBtn(sl, W - 0.55 - 2.3, 0.45, 2.3, back.label, back.url ? { url: back.url, tooltip: back.label } : { slide: back.slide, tooltip: back.label });
     sl.addShape(p.ShapeType.rect, { x: 0, y: 1.55, w: W, h: 0.035, fill: { color: C.red }, line: noLine(C.red) });
     sl.addShape(p.ShapeType.rect, { x: 0, y: 1.6, w: W, h: 0.035, fill: { color: C.black }, line: noLine(C.black) });
     sl.addShape(p.ShapeType.line, { x: 0.55, y: 7.0, w: W - 1.1, h: 0, line: { color: C.line, width: 0.75 } });
@@ -179,7 +186,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
 
   /** Column (gara olii) aanaaleef: fuula bal'ina KPI irratti. */
   const columns = (sl: Slide, items: Bar[], x: number, y: number, w: number, h: number) => {
-    const axisW = 0.45, labH = 0.95, valH = 0.34;
+    const axisW = 0.45, labH = 0.7, valH = 0.34;
     const px = x + axisW, pw = w - axisW, ph = h - labH - valH, py = y + valH;
     const cnt = Math.max(items.length, 1), cw = pw / cnt, bw = Math.min(cw * 0.6, 0.7);
     // Maqaa axis X: hanga danda'ametti guddaa (≤ 20 pt), jecha dheeraa citu malee bal'ina kolomii keessa akka galu
@@ -208,23 +215,25 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
 
   const tile = (sl: Slide, x: number, y: number, w: number, label: string, value: string, note: string, color?: string, h = 1.45) => {
     sl.addShape(p.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.12, fill: { color: "FFFFFF" }, line: { color: C.line, width: 0.75 } });
-    if (color) sl.addShape(p.ShapeType.rect, { x: x + 0.22, y: y + 0.2, w: 0.5, h: 0.05, fill: { color }, line: noLine(color) });
+    if (color) sl.addShape(p.ShapeType.rect, { x: x + 0.22, y: y + (h < 1.2 ? 0.1 : 0.2), w: 0.5, h: 0.05, fill: { color }, line: noLine(color) });
     // Fagoo irraa akka dubbifamuuf: qubee guddaa fi halluu dukkanaa'aa
     const big = h > 1.2 && w > 2.2, tall = !big && h >= 1.45; // tall: tile dheeraa fi dhiphaa (barreeffamni sarara 2)
-    const labH = big ? 0.32 : 0.44, valY = y + 0.25 + labH + 0.02, noteH = tall ? 0.42 : big ? 0.3 : 0.22;
-    sl.addText(label, { x: x + 0.16, y: y + 0.25, w: w - 0.26, h: labH, fontFace: F.body, fontSize: big ? 15 : 13, bold: true, color: C.ink, valign: "top", margin: 0, fit: "shrink" });
+    const short = !big && !tall && h < 1.2; // tile gabaabaa (fuula bal'ina KPI): yaadannoo malee
+    const ly = y + (short ? 0.2 : 0.25), labH = big ? 0.32 : short ? 0.42 : 0.44, valY = ly + labH + 0.02, noteH = tall ? 0.42 : big ? 0.3 : 0.22;
+    sl.addText(label, { x: x + 0.16, y: ly, w: w - 0.26, h: labH, fontFace: F.body, fontSize: big ? 15 : 13, bold: true, color: C.ink, valign: "top", margin: 0, fit: "shrink" });
     sl.addText(value, { x: x + 0.16, y: valY, w: w - 0.26, h: big ? 0.55 : 0.4, fontFace: F.head, fontSize: big ? 32 : 24, bold: true, color: C.ink, valign: "top", margin: 0, fit: "shrink" });
-    if (note) sl.addText(note, { x: x + 0.16, y: y + h - noteH - 0.05, w: w - 0.26, h: noteH, fontFace: F.body, fontSize: big ? 14 : 12, bold: true, color: C.axis, valign: "bottom", margin: 0, fit: "shrink" });
+    if (note && !short) sl.addText(note, { x: x + 0.16, y: y + h - noteH - 0.05, w: w - 0.26, h: noteH, fontFace: F.body, fontSize: big ? 14 : 12, bold: true, color: C.axis, valign: "bottom", margin: 0, fit: "shrink" });
   };
 
   /** Hubannoo (insight) tarreeffama. */
   const insights = (sl: Slide, x: number, y: number, w: number, h: number, head: string, pts: string[]) => {
     // Sanduuqa cimaa: bakka duubaa teal dukkanaa'aa, barreeffama adii, akka fagoo irraa mul'atuuf
     sl.addShape(p.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.12, fill: { color: C.box }, line: noLine(C.box) });
-    sl.addShape(p.ShapeType.rect, { x: x + 0.25, y: y + 0.6, w: 0.9, h: 0.06, fill: { color: C.boxAccent }, line: noLine(C.boxAccent) });
-    sl.addText(head, { x: x + 0.25, y: y + 0.13, w: w - 0.5, h: 0.45, fontFace: F.head, fontSize: 22, bold: true, color: "FFFFFF", margin: 0, fit: "shrink" });
+    const cmp = h < 1.4; // sanduuqa gabaabaa: mata duree xiqqoo
+    sl.addShape(p.ShapeType.rect, { x: x + 0.25, y: y + (cmp ? 0.47 : 0.6), w: 0.9, h: 0.06, fill: { color: C.boxAccent }, line: noLine(C.boxAccent) });
+    sl.addText(head, { x: x + 0.25, y: y + (cmp ? 0.08 : 0.13), w: w - 0.5, h: cmp ? 0.36 : 0.45, fontFace: F.head, fontSize: cmp ? 18 : 22, bold: true, color: "FFFFFF", margin: 0, fit: "shrink" });
     // Fagoo irraa akka dubbifamuuf: 20 pt (yoo bakki hin ga'u 18 pt); qabxiiwwan bakka hin qabne ni hafu
-    const bw = w - 0.5, bh = h - 0.9;
+    const bw = w - 0.5, bh = h - (cmp ? 0.66 : 0.9);
     const fitPts = (fs: number) => {
       const cpl = Math.max(8, Math.floor((bw - 0.2) * 72 / (fs * 0.5))), lh = (fs * 1.2) / 72, gap = 8 / 72;
       const out: string[] = []; let used = 0;
@@ -236,7 +245,27 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     if (!shown.length) { fs = 16; shown = fitPts(16); }
     if (!shown.length && pts.length) shown = [pts[0]];
     sl.addText(shown.length ? shown.map((x2) => ({ text: x2, options: { bullet: { indent: 14 }, breakLine: true, paraSpaceAfter: 8 } })) : t("ppt.none"),
-      { x: x + 0.25, y: y + 0.78, w: bw, h: bh, fontFace: F.body, fontSize: fs, bold: true, color: "FFFFFF", valign: "top", margin: 0, fit: "shrink" });
+      { x: x + 0.25, y: y + (cmp ? 0.6 : 0.78), w: bw, h: bh, fontFace: F.body, fontSize: fs, bold: true, color: "FFFFFF", valign: "top", margin: 0, fit: "shrink" });
+  };
+
+  /** Hubannoo sarara bal'aa (gadi fuulaa): mata duree bitaa, qabxiiwwan mirgaa. */
+  const insightsStrip = (sl: Slide, x: number, y: number, w: number, h: number, head: string, pts: string[]) => {
+    sl.addShape(p.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.1, fill: { color: C.box }, line: noLine(C.box) });
+    const hw = 3.0;
+    sl.addText(head, { x: x + 0.2, y, w: hw - 0.2, h: h - 0.12, fontFace: F.head, fontSize: 19, bold: true, color: "FFFFFF", valign: "middle", margin: 0, fit: "shrink" });
+    sl.addShape(p.ShapeType.rect, { x: x + 0.2, y: y + h - 0.16, w: 0.9, h: 0.06, fill: { color: C.boxAccent }, line: noLine(C.boxAccent) });
+    const bx = x + hw + 0.1, bw = w - hw - 0.3;
+    const fit = (fs: number) => {
+      const cpl = Math.max(8, Math.floor((bw - 0.25) * 72 / (fs * 0.52))), lh = (fs * 1.18) / 72;
+      const out: string[] = []; let used = 0;
+      for (const q of pts) { const need = Math.ceil(q.length / cpl) * lh + 3 / 72; if (used + need > h - 0.12) break; out.push(q); used += need; }
+      return out;
+    };
+    let fs = 18, shown = fit(18);
+    if (shown.length < Math.min(pts.length, 2)) { fs = 16; shown = fit(16); }
+    if (!shown.length && pts.length) shown = [pts[0]];
+    sl.addText(shown.length ? shown.map((q) => ({ text: q, options: { bullet: { indent: 14 }, breakLine: true, paraSpaceAfter: 3 } })) : t("ppt.none"),
+      { x: bx, y: y + 0.06, w: bw, h: h - 0.12, fontFace: F.body, fontSize: fs, bold: true, color: "FFFFFF", valign: "middle", margin: 0, fit: "shrink" });
   };
 
   const sumBar = (x: Summary, link?: number): Bar => ({ label: x.name, value: x.avgTd, band: x.band, annual: x.avgAnnual, right: `${x.reported}/${x.expected}`, link });
@@ -280,10 +309,10 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     sl.addText(d.period, { x: 0.8, y: 5.0, w: 7.3, h: 0.7, fontFace: F.body, fontSize: 12, color: C.muted, valign: "top", margin: 0 });
     sl.addText(t("ppt.generated", { date: d.generatedAt.toISOString().slice(0, 10) }), { x: 0.8, y: 6.7, w: 7.3, h: 0.3, fontFace: F.body, fontSize: 9.5, color: C.muted, margin: 0 });
     const stats: [string, string, number | undefined][] = [
-      [String(d.bySector.length), t("ppt.stat_sectors"), P.secCmp],
-      [String(d.byLocation.length), t("ppt.stat_locations"), P.locCmp],
-      [String(d.groups.length), t("ppt.stat_kpis"), P.summary],
-      [fmtPct(d.total?.avgTd ?? null) || "–", t("dash.tile_avg_td"), P.summary],
+      [String(d.bySector.length), t("ppt.stat_sectors"), overview ? P.secCmp : P.title + 1],
+      [String(d.byLocation.length), t("ppt.stat_locations"), overview ? P.locCmp : P.loc.get(locSorted[0]?.id ?? -1)],
+      [String(d.groups.length), t("ppt.stat_kpis"), overview ? P.summary : P.title + 1],
+      [fmtPct(d.total?.avgTd ?? null) || "–", t("dash.tile_avg_td"), overview ? P.summary : undefined],
     ];
     stats.forEach(([v, l, link], i) => {
       const y = 1.05 + i * 1.45;
@@ -294,6 +323,8 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     if (s.banner_right) sl.addText(s.banner_right, { x: 9.15, y: 6.7, w: 3.7, h: 0.3, fontFace: F.body, fontSize: 9.5, color: "C9CED4", margin: 0 });
   }
 
+  // 2–8: fuulota cuunfaa (yoo ppt_overview_slides = 1 qofa)
+  if (overview) {
   // 2. Akkaataa itti dubbisan + qabiyyee
   {
     const sl = content(t("ppt.over_howto"), t("ppt.howto_title"));
@@ -408,19 +439,22 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     const ruleRows = d.rules.filter((r) => cnt.get(r.code)).map((r) => [r.code, clip(r.name, 70), { text: String(cnt.get(r.code)), options: { align: "right" as const } }]);
     sl.addText(t("ppt.quality_rules"), { x: 0.55, y: 1.85, w: 7, h: 0.35, fontFace: F.head, fontSize: 14, bold: true, color: C.ink, margin: 0 });
     sl.addTable([[head(t("ppt.col_rule")), head(t("dash.col.name")), head(t("ppt.col_count"), "right")], ...(ruleRows.length ? ruleRows : [[t("ppt.none"), "", ""]])] as PptxGenJS.TableRow[],
-      { x: 0.55, y: 2.3, w: 7.2, colW: [0.9, 5.3, 1.0], fontFace: F.body, fontSize: 10, color: C.ink, border: { type: "solid", color: C.line, pt: 0.5 }, rowH: [HR, ...Array(Math.max(ruleRows.length, 1)).fill(0.3)], autoPage: false });
-    const qy = 2.3 + HR + 0.3 * Math.max(ruleRows.length, 1) + 0.3;
+      { x: 0.55, y: 2.3, w: 7.2, colW: [0.9, 5.3, 1.0], fontFace: F.body, fontSize: 13, color: C.ink, border: { type: "solid", color: C.line, pt: 0.5 }, rowH: [HR, ...Array(Math.max(ruleRows.length, 1)).fill(0.36)], autoPage: false });
+    const qy = 2.3 + HR + 0.36 * Math.max(ruleRows.length, 1) + 0.3;
     const advice = d.rules.filter((r) => cnt.get(r.code) && r.advice).slice(0, 4).map((r) => `${r.code}: ${r.advice}`);
     if (advice.length) insights(sl, 0.55, qy, 7.2, Math.min(6.85 - qy, 2.6), t("ppt.quality_advice"), advice);
     const miss = [...d.bySector].sort((a, b) => b.missing - a.missing).slice(0, 12)
       .map((x) => [clip(x.name, 34), { text: `${x.missing}`, options: { align: "right" as const } }, { text: fmtPct(x.completeness), options: { align: "right" as const } }]);
     sl.addText(t("ppt.quality_missing"), { x: 8.1, y: 1.85, w: 4.7, h: 0.35, fontFace: F.head, fontSize: 14, bold: true, color: C.ink, margin: 0 });
     sl.addTable([[head(t("col.sector")), head(t("dash.col.missing"), "right"), head(t("dash.tile_completeness"), "right")], ...miss] as PptxGenJS.TableRow[],
-      { x: 8.1, y: 2.3, w: 4.68, colW: [1.9, 1.39, 1.39], fontFace: F.body, fontSize: 10, color: C.ink, border: { type: "solid", color: C.line, pt: 0.5 }, rowH: [0.75, ...miss.map(() => 0.3)], autoPage: false });
+      { x: 8.1, y: 2.3, w: 4.68, colW: [1.9, 1.39, 1.39], fontFace: F.body, fontSize: 13, color: C.ink, border: { type: "solid", color: C.line, pt: 0.5 }, rowH: [0.75, ...miss.map(() => 0.36)], autoPage: false });
   }
 
   // 8. Xumura
-  {
+  closing();
+  }
+
+  function closing() {
     const sl = p.addSlide(); page++;
     sl.background = { color: C.accent };
     flag(sl, W / 2 - 0.9, 1.6, 1.8);
@@ -428,7 +462,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     sl.addText(s.ppt_closing_text || t("ppt.closing_text"), { x: 1.5, y: 4.15, w: W - 3, h: 0.8, fontFace: F.body, fontSize: 14, color: "C9CED4", align: "center", margin: 0, fit: "shrink" });
     sl.addText(org, { x: 1, y: 5.6, w: W - 2, h: 0.4, fontFace: F.head, fontSize: 16, color: "FFFFFF", align: "center", margin: 0 });
     if (s.banner_top) sl.addText(s.banner_top, { x: 1, y: 6.05, w: W - 2, h: 0.35, fontFace: F.body, fontSize: 10, color: "C9CED4", align: "center", margin: 0 });
-    if (withDetails) sl.addText(t("ppt.appendix_note"), { x: 1, y: 6.6, w: W - 2, h: 0.3, fontFace: F.body, fontSize: 9.5, italic: true, color: "C9CED4", align: "center", margin: 0 });
+    if (overview && withDetails) sl.addText(t("ppt.appendix_note"), { x: 1, y: 6.6, w: W - 2, h: 0.3, fontFace: F.body, fontSize: 9.5, italic: true, color: "C9CED4", align: "center", margin: 0 });
   }
 
   // 9. Dabaleeyii: fuula bal'ina KPI tokkoon tokkoon
@@ -438,7 +472,8 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
       for (const [gi, g] of gs.entries()) {
         const tt = kt(g);
         const sl = content(`${t("ppt.over_detail")} · ${sec.name}`, clip(`${g.code} · ${g.kpiName}`, 70), [g.unit, t("col.pct_td") + ": " + (fmtPct(tt?.pctTd ?? null) || "–"), t("col.pct_annual") + ": " + (fmtPct(tt?.pctAnnual ?? null) || "–")].filter(Boolean).join(" · "),
-          { slide: P.sector.get(sec.id)! + Math.floor(gi / perKpi), label: "← " + clip(sec.name, 22) });
+          overview ? { slide: P.sector.get(sec.id)! + Math.floor(gi / perKpi), label: "← " + clip(sec.name, 22) }
+            : base ? { url: `${base}/kpi/${g.kpiId}${d.query ?? ""}`, label: t("ppt.open_in_system") + " ↗" } : undefined);
         const tw = (W - 1.1 - 0.2 * 5) / 6;
         const tl: [string, string, string, string?][] = [
           [t("col.annual_plan"), fmtNum(tt?.annualPlan ?? null) || "–", ""],
@@ -448,26 +483,30 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
           [t("col.pct_annual"), fmtPct(tt?.pctAnnual ?? null) || "–", ""],
           [t("rep.tip_reported"), tt ? `${tt.reported}/${tt.expected}` : "–", ""],
         ];
-        tl.forEach(([l, v, nt, col], i) => tile(sl, 0.55 + i * (tw + 0.2), 1.8, tw, l, v, nt, col, 1.3));
+        tl.forEach(([l, v, nt, col], i) => tile(sl, 0.55 + i * (tw + 0.2), 1.78, tw, l, v, nt, col, 1.07));
         const rs = [...g.rows].sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
         // Raawwii Aanaa / Waajjira tokkoon tokkoon (halluu adda addaa) + gabatee isaa
-        sl.addText(t("ppt.by_location"), { x: 0.55, y: 3.22, w: 6, h: 0.3, fontFace: F.head, fontSize: 13, bold: true, color: C.ink, margin: 0 });
-        const TX = 6.95; // gabatee: bal'ina ga'aa mataa 14 pt'f; chart bal'aa maqaa axis X guddaaf
+        sl.addText(t("ppt.by_location"), { x: 0.55, y: 2.93, w: 6, h: 0.3, fontFace: F.head, fontSize: 13, bold: true, color: C.ink, margin: 0 });
+        const TX = 6.95, SY = 6.0; // SY: sarara Hubannoo gadi fuulaa // gabatee: bal'ina ga'aa mataa 14 pt'f; chart bal'aa maqaa axis X guddaaf
         const byLoc = [...g.rows].sort((a, b) => a.lsort - b.lsort);
-        columns(sl, byLoc.map((r) => ({ label: r.locationName, value: r.pctAnnual, band: r.band, color: locColor(r.locationId), link: P.loc.get(r.locationId) })), 0.5, 3.55, TX - 0.7, 3.35);
+        columns(sl, byLoc.map((r) => ({ label: r.locationName, value: r.pctAnnual, band: r.band, color: locColor(r.locationId), link: P.loc.get(r.locationId) })), 0.5, 3.25, TX - 0.7, SY - 3.3);
         {
           const th = (x: string, align: "left" | "right" = "right") => ({ text: x, options: { bold: true, fontSize: 14, color: "FFFFFF", fill: { color: C.th }, align, valign: "middle" as const, margin: [2, 4, 2, 4] } });
           const num = (x: string, extra: Record<string, unknown> = {}) => ({ text: x, options: { align: "right" as const, ...extra } });
           // Lakkoofsa guddaa (≥ 100,000) qabxii malee, akka gabatee keessatti hin cabneef
           const big = (v: number | null) => (v !== null && Math.abs(v) >= 100000 ? fmtNum(Math.round(v)) : fmtNum(v)) || "–";
+          const bfsName = byLoc.length <= 6 ? 11.5 : byLoc.length <= 8 ? 10.5 : 9;
           const trows = byLoc.map((r) => [
-            { text: [{ text: "■ ", options: { color: locColor(r.locationId) } }, { text: clip(r.locationName, 16) }] },
+            { text: [{ text: "■ ", options: { color: locColor(r.locationId) } }, { text: clip(r.locationName, 13), options: { fontSize: bfsName } }] },
             num(big(r.annualPlan)), num(big(r.planTd)), num(big(r.actual), { bold: true }),
             num(fmtPct(r.pctTd) || "–", { color: hex(r.band?.color, C.ink) }), num(fmtPct(r.pctAnnual) || "–"),
           ]);
-          const rh = Math.min(0.26, 2.0 / Math.max(1, trows.length));
+          // Galmee gabatee: qubee guddaa (13 pt) yoo aanaaleen muraasa ta'an; baay'inaan xiqqaata
+          const nr = trows.length, avail = SY - 0.08 - 2.93 - 0.85;
+          const bfs = nr <= 6 ? 13 : nr <= 8 ? 11.5 : nr <= 12 ? 9.5 : 8;
+          const rh = Math.min((bfs * 1.75) / 72, avail / Math.max(1, nr));
           sl.addTable([[th(t("col.location"), "left"), th(t("col.annual_plan")), th(t("col.plan_td")), th(t("col.actual")), th(t("col.pct_td")), th(t("col.pct_annual"))], ...trows] as unknown as PptxGenJS.TableRow[],
-            { x: TX, y: 3.22, w: W - 0.55 - TX, colW: [1.1, 0.93, 0.95, 0.95, 0.95, 0.95], fontFace: F.body, fontSize: 8.5, color: C.ink, border: { type: "solid", color: C.line, pt: 0.5 }, rowH: [0.85, ...trows.map(() => rh)], autoPage: false });
+            { x: TX, y: 2.93, w: W - 0.55 - TX, colW: [1.3, 0.85, 0.88, 0.88, 0.96, 0.96], fontFace: F.body, fontSize: bfs, color: C.ink, border: { type: "solid", color: C.line, pt: 0.5 }, rowH: [0.85, ...trows.map(() => rh)], autoPage: false });
         }
         const pts: string[] = [];
         const ok = rs.filter((r) => r.pctTd !== null);
@@ -484,17 +523,15 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
         if (flagged.length) pts.push(t("ppt.kd_flags", { list: flagged.slice(0, 4).join("; ") }));
         for (const r of rs.filter((x) => x.comment).slice(0, 2)) pts.push(`${r.locationName}: “${clip(r.comment!, 90)}”`);
         {
-          const ty = 3.22 + 0.85 + Math.min(0.26, 2.0 / Math.max(1, g.rows.length)) * g.rows.length + 0.12;
-          const ih = (base ? 6.4 : 6.85) - ty;
-          if (ih > 0.9) insights(sl, TX, ty, W - 0.55 - TX, ih, t("ppt.insights"), pts);
+          insightsStrip(sl, 0.55, SY + 0.05, W - 1.1, 6.9 - SY - 0.05, t("ppt.insights"), pts);
         }
-        if (base) linkBtn(sl, TX, 6.5, 2.6, t("ppt.open_in_system") + " ↗", { url: `${base}/kpi/${g.kpiId}${d.query ?? ""}`, tooltip: t("ppt.open_in_system") });
+        if (base && overview) linkBtn(sl, W - 0.55 - 2.6, 1.15, 2.6, t("ppt.open_in_system") + " ↗", { url: `${base}/kpi/${g.kpiId}${d.query ?? ""}`, tooltip: t("ppt.open_in_system") });
       }
     }
     // Fuula bal'ina aanaa
     for (const [li, loc] of locSorted.entries()) {
       const sl = content(t("ppt.over_detail_loc"), loc.name, `${t("dash.col.avg_td")}: ${fmtPct(loc.avgTd) || "–"} · ${t("dash.col.avg_annual")}: ${fmtPct(loc.avgAnnual) || "–"} · ${t("rep.tip_reported")}: ${loc.reported}/${loc.expected}`,
-        { slide: P.locCmp + Math.floor(li / perLoc), label: "← " + t("ppt.back_locations") });
+        overview ? { slide: P.locCmp + Math.floor(li / perLoc), label: "← " + t("ppt.back_locations") } : undefined);
       const rows = d.rows.filter((r) => r.locationId === loc.id);
       const secMap = new Map<number, { name: string; vals: number[] }>();
       for (const r of rows) { const e = secMap.get(r.sectorId) ?? { name: r.sectorName, vals: [] }; if (r.pctTd !== null) e.vals.push(r.pctTd); secMap.set(r.sectorId, e); }
@@ -513,6 +550,8 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
       insights(sl, 8.5, 2.25, W - 0.55 - 8.5, 4.6, t("ppt.insights"), pts);
     }
   }
+
+  if (!overview) closing();
 
   const out = await p.write({ outputType: "STREAM", compression: true });
   return out as Buffer;
