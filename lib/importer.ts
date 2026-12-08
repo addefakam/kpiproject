@@ -2,9 +2,10 @@
 import prisma from "./prisma";
 import { scope, kpiInScope, type CurrentUser } from "./auth";
 import type { TFn } from "./i18n";
-import { activeRules, allRows, compute } from "./calc";
+import { activeRules, allRows, compute, rowFlags, type Row } from "./calc";
+import { settingNum } from "./settings";
 import { numOrError, type ImportRec } from "./excel";
-import { editable, planEditable, submitRows, upsertEntry, upsertPlan } from "./workflow";
+import { editable, planEditable, requiredCommentCodes, submitRows, upsertEntry, upsertPlan } from "./workflow";
 import { audit } from "./audit";
 import type { Flash } from "./flash";
 import type { PT } from "./period";
@@ -14,6 +15,8 @@ export type OkRec = {
   conflict: Conflict | null; line: string; fyId: number; ptId: number; pno: number; locId: number; kpiId: number;
   code: string; location: string; fy: string; pt: string; comment: string | null;
   annualPlan: number | null; planOverride: number | null; actual: number | null; male: number | null; female: number | null;
+  /** Mirkaneessa C3–C6 (akeekkachiisa; sararri ni gala, garuu Yaada barbaachisuu danda'a) */
+  flags: string[]; needComment: boolean;
 };
 export type ErrRec = { line: string; code: unknown; location: unknown; problems: string[] };
 
@@ -29,7 +32,12 @@ export async function validateImport(u: CurrentUser, recs: ImportRec[], t: TFn):
   }
   const kpis = new Map((await prisma.kpi.findMany({ where: { active: true }, include: { sector: { select: { owner: true } } } })).map((k) => [k.code.trim().toUpperCase(), k]));
   const applic = new Set((await prisma.kpiLocation.findMany()).map((a) => `${a.kpiId}:${a.locationId}`));
-  const rules = new Map((await activeRules()).map((r) => [r.kind, r.code]));
+  const ruleList = await activeRules();
+  const rules = new Map(ruleList.map((r) => [r.kind, r.code]));
+  const rowRules = ruleList.filter((r) => ["plan_missing", "actual_missing", "over_plan", "gender_mismatch"].includes(r.kind));
+  const tol = await settingNum("gender_tolerance", 0.5);
+  const needCodes = new Set(await requiredCommentCodes());
+  const planCache = new Map<string, number | null>();
   const [sc, sl] = scope(u);
   const ok: OkRec[] = [], errs: ErrRec[] = [];
   const seen = new Map<string, string>();
@@ -83,8 +91,17 @@ export async function validateImport(u: CurrentUser, recs: ImportRec[], t: TFn):
         conflict = { serverActual: existing?.actual ?? null, serverAt: existing?.updatedAt ? existing.updatedAt.toISOString().slice(0, 16).replace("T", " ") : null, serverBy: who?.username ?? "" };
       }
     }
+    // C3–C6: karoorri faayilii keessa yoo hin jiraanne kan server irra jiru fayyadami
+    let annual = nums.annualPlan;
+    if (annual === null) {
+      const pk = `${fy!.id}:${loc!.id}:${kpi!.id}`;
+      if (!planCache.has(pk)) planCache.set(pk, (await prisma.plan.findUnique({ where: { fyId_locationId_kpiId: { fyId: fy!.id, locationId: loc!.id, kpiId: kpi!.id } } }))?.annualPlan ?? null);
+      annual = planCache.get(pk)!;
+    }
+    const flags = rowFlags({ reported: true, annualPlan: annual, actual: nums.actual, male: nums.male, female: nums.female, genderSplit: kpi!.genderSplit, prevActual: null } as Row, rowRules, tol);
+    const needComment = !comment && flags.some((f) => needCodes.has(f));
     ok.push({
-      conflict, line, fyId: fy!.id, ptId: pt!.id, pno: pno!, locId: loc!.id, kpiId: kpi!.id, code: kpi!.code, location: loc!.name, fy: fy!.label, pt: pt!.name, comment,
+      flags, needComment, conflict, line, fyId: fy!.id, ptId: pt!.id, pno: pno!, locId: loc!.id, kpiId: kpi!.id, code: kpi!.code, location: loc!.name, fy: fy!.label, pt: pt!.name, comment,
       annualPlan: nums.annualPlan, planOverride: nums.planOverride, actual: nums.actual, male: nums.male, female: nums.female,
     });
   }

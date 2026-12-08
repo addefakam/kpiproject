@@ -210,33 +210,76 @@ function cv(v: ExcelJS.CellValue): unknown {
 
 export type ImportRec = Record<string, unknown> & { line: number; sheet: string };
 
-/** Faayilii Excel dubbisa: [sarara, dogoggora] */
-export async function readImportFile(buf: Buffer, t: TFn): Promise<[ImportRec[] | null, string | null]> {
+/** Faayilii CSV (UTF-8; qooddii , ; yookaan Tab) gara sarara seeliiwwanii. Mallattoo "..." ni beeka. */
+export function parseCsv(text: string): string[][] {
+  text = text.replace(/^\uFEFF/, "");
+  const first = text.split(/\r?\n/, 1)[0] ?? "";
+  const cnt = (c: string) => first.split(c).length - 1;
+  const sep = [",", ";", "\t"].sort((a, b) => cnt(b) - cnt(a))[0];
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += c;
+    } else if (c === '"' && cell === "") q = true;
+    else if (c === sep) { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell); rows.push(row); row = []; cell = "";
+    } else cell += c;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+const HEADER_ALIASES: Record<string, string> = {
+  "aanaa": "location", "waajjira": "location", "karoora hanga": "plan_override", "lakk yeroo": "period_no", "koodii": "kpi_code", "raawwii": "actual",
+};
+
+/** Faayilii zip (xlsx) ta'uu isaa mallattoo jalqabaa irraa */
+const isZip = (buf: Buffer) => buf.length > 3 && buf[0] === 0x50 && buf[1] === 0x4b;
+
+/** Gabatee (sarara × kolomii, 1-irraa) irraa mata duree barbaadee sarara ImportRec baasa */
+function gridRecords(wanted: Map<string, string>, get: (r: number, c: number) => unknown, nrows: number, ncols: (r: number) => number, sheet: string): ImportRec[] | null {
+  const required = ["location", "kpi_code", "actual"];
+  let headerRow = 0;
+  let colmap = new Map<string, number>();
+  for (let i = 1; i <= Math.min(30, nrows); i++) {
+    const m = new Map<string, number>();
+    for (let j = 1; j <= ncols(i); j++) {
+      const k = wanted.get(norm(get(i, j)));
+      if (k && !m.has(k)) m.set(k, j);
+    }
+    if (required.every((k) => m.has(k))) { headerRow = i; colmap = m; break; }
+  }
+  if (!headerRow) return null;
+  const out: ImportRec[] = [];
+  for (let i = headerRow + 1; i <= nrows; i++) {
+    const rec: ImportRec = { line: i, sheet };
+    for (const [k, j] of colmap) { const v = get(i, j); rec[k] = typeof v === "string" && v.trim() === "" ? null : v; }
+    if (!rec.kpi_code && !rec.location) continue;
+    out.push(rec);
+  }
+  return out;
+}
+/** Faayilii Excel (.xlsx) yookaan CSV dubbisa: [sarara, dogoggora] */
+export async function readImportFile(buf: Buffer, t: TFn, filename = ""): Promise<[ImportRec[] | null, string | null]> {
+  const wanted = new Map(IMPORT_COLUMNS.map(([key, lbl]) => [norm(t(lbl)), key]));
+  // Mata duree gabaabaa (fkn. "Aanaa", "Karoora Hanga") illee fudhadhu
+  for (const [k, v] of Object.entries(HEADER_ALIASES)) if (!wanted.has(k)) wanted.set(k, v);
+  if (/\.(csv|txt)$/i.test(filename) || !isZip(buf)) {
+    if (isZip(buf) || buf.includes(0)) return [null, t("imp.err_not_excel")];
+    const grid = parseCsv(buf.toString("utf8"));
+    const recs = gridRecords(wanted, (r, c) => grid[r - 1]?.[c - 1] ?? null, grid.length, (r) => grid[r - 1]?.length ?? 0, "CSV");
+    return recs ? [recs, null] : [null, t("imp.err_no_header")];
+  }
   let wb: ExcelJS.Workbook;
   try { wb = await loadWorkbook(buf); } catch { return [null, t("imp.err_not_excel")]; }
-  const wanted = new Map(IMPORT_COLUMNS.map(([key, lbl]) => [norm(t(lbl)), key]));
-  const required = ["location", "kpi_code", "actual"];
   for (const ws of wb.worksheets) {
-    let headerRow = 0;
-    let colmap = new Map<string, number>();
-    for (let i = 1; i <= Math.min(30, ws.rowCount); i++) {
-      const m = new Map<string, number>();
-      ws.getRow(i).eachCell({ includeEmpty: false }, (cell, j) => {
-        const k = wanted.get(norm(cv(cell.value)));
-        if (k && !m.has(k)) m.set(k, j);
-      });
-      if (required.every((k) => m.has(k))) { headerRow = i; colmap = m; break; }
-    }
-    if (!headerRow) continue;
-    const out: ImportRec[] = [];
-    for (let i = headerRow + 1; i <= ws.rowCount; i++) {
-      const row = ws.getRow(i);
-      const rec: ImportRec = { line: i, sheet: ws.name };
-      for (const [k, j] of colmap) rec[k] = cv(row.getCell(j).value);
-      if (!rec.kpi_code && !rec.location) continue;
-      out.push(rec);
-    }
-    return [out, null];
+    const recs = gridRecords(wanted, (r, c) => cv(ws.getRow(r).getCell(c).value), ws.rowCount, (r) => ws.getRow(r).cellCount, ws.name);
+    if (recs) return [recs, null];
   }
   return [null, t("imp.err_no_header")];
 }

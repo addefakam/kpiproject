@@ -267,7 +267,7 @@
  "imp.err_no_header": "Mata dureen kolomii (Aanaa / Waajjira, Koodii KPI, Raawwii Hanga) hin argamne.",
  "imp.err_not_applicable": "{code} aanaa {loc}f hin hojjetu",
  "imp.err_not_editable": "Galteen duraan jiru '{status}' waan ta'eef jijjiiramuu hin danda'u",
- "imp.err_not_excel": "Faayiliin kun Excel (.xlsx) miti.",
+ "imp.err_not_excel": "Faayiliin kun Excel (.xlsx) yookaan CSV miti.",
  "imp.err_number": "{col}: '{v}' lakkoofsa miti",
  "imp.err_pno": "Lakk. yeroo '{v}' sirrii miti",
  "imp.err_pt": "Gosti yeroo '{v}' hin jiru",
@@ -275,7 +275,7 @@
  "imp.errors_skipped": "Sararri dogoggora qabu hin galu.",
  "imp.expired": "Yeroon ilaalchaa darbeera; faayilii irra deebi'ii fe'i.",
  "imp.file_value": "Raawwii faayilii keessaa",
- "imp.help": "Daataa baay'ee yeroo tokkoon galchuuf: unka buusi, guuti, deebisii fe'i. Workbook standaardii keessaa gabatee 'Galtee Daataa' kallattiin fe'uun ni danda'ama.",
+ "imp.help": "Daataa baay'ee yeroo tokkoon galchuuf: unka buusi, guuti, deebisii fe'i (Excel .xlsx yookaan CSV). Sararri hundi dura mirkanaa'a (C1–C7); sarara sirrii qofa mirkaneessitee galchita. Workbook standaardii keessaa gabatee 'Galtee Daataa' kallattiin fe'uun ni danda'ama.",
  "imp.line": "Sarara",
  "imp.no_file": "Faayilii filadhu.",
  "imp.ok_rows": "Sarara sirrii {n} ilaali",
@@ -621,5 +621,9 @@
  "ai.stop": "Dhaabi",
  "ai.sub": "Daataa KPI kee gaafadhu yookaan galtee qopheessi",
  "ai.suggest": "Raawwii KPI yeroo kanaa cuunfi|KPI 5 gad aanaa agarsiisi|Gabaasni eenyu hin galle?|Galteewwan mirkaneessa eegan meeqa?",
- "ai.title": "Gaaffii AI"
+ "ai.title": "Gaaffii AI",
+ "btn.bulk_import": "Galchii hedduu (Excel/CSV)",
+ "imp.flagged_note": "Sarara {n} akeekkachiisa C3–C6 qabu (karoorri hin jiru, raawwiin hin jiru, raawwiin karoora caala, yookaan Dhiira + Dubartii ≠ Raawwii). Ni galu, garuu dura mirkaneessi.",
+ "imp.need_comment_note": "Sarara {n} Yaada malee mirkaneessaaf hin ergamu (diimaan agarsiifame).",
+ "imp.confirm_q": "Sarara sirrii {n} galchuu? Sararri dogoggora qabu {bad} hin galu."
 }

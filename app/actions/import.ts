@@ -12,7 +12,7 @@ export async function checkImportAction(fd: FormData) {
   const t = await getT();
   const f = fd.get("file");
   if (!(f instanceof File) || !f.name || !f.size) redirect(withFlash("/galchii", [["danger", t("imp.no_file")]]));
-  const [recs, err] = await readImportFile(Buffer.from(await f.arrayBuffer()), t);
+  const [recs, err] = await readImportFile(Buffer.from(await f.arrayBuffer()), t, f.name);
   if (err || !recs) redirect(withFlash("/galchii", [["danger", err ?? t("imp.err_not_excel")]]));
   const token = crypto.randomUUID();
   await savePending(token, u.id, { recs, submit: !!fd.get("submit"), filename: f.name });
