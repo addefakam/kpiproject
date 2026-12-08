@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { requireUser } from "@/lib/auth";
+import { requireUser, can } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
 import { allRows } from "@/lib/calc";
 import { entrySelection } from "@/lib/entrysel";
@@ -42,6 +42,7 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
     <>
       <PageHead over={t("over.data")} title={t("entry.title")} sub={<>{t("entry.help")}{due ? <> <b>{t("entry.due", { date: dmy(due) })}</b></> : null}</>}>
         <a className="btn" href={"/xlsx/template" + qs({ fy: fy.id, pt: pt.id, pno, location: locId, sector: sectorId })}>{t("btn.template")}</a>
+        {can(u, "canImport") ? <a className="btn primary" href={"/galchii" + qs({ fy: fy.id, pt: pt.id, pno, location: locId, sector: sectorId })}>{t("btn.bulk_import")}</a> : null}
       </PageHead>
       {filtersForm}
       <ColumnLegend t={t} />

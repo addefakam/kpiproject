@@ -1,0 +1,8 @@
+-- Galtee Daataa: galchii hedduu (Excel/CSV), akeekkachiisa C3–C6 ilaalcha keessatti
+INSERT INTO "label" ("key", "text") SELECT 'btn.bulk_import', 'Galchii hedduu (Excel/CSV)' WHERE EXISTS (SELECT 1 FROM "label") ON CONFLICT ("key") DO NOTHING;
+INSERT INTO "label" ("key", "text") SELECT 'imp.flagged_note', 'Sarara {n} akeekkachiisa C3–C6 qabu (karoorri hin jiru, raawwiin hin jiru, raawwiin karoora caala, yookaan Dhiira + Dubartii ≠ Raawwii). Ni galu, garuu dura mirkaneessi.' WHERE EXISTS (SELECT 1 FROM "label") ON CONFLICT ("key") DO NOTHING;
+INSERT INTO "label" ("key", "text") SELECT 'imp.need_comment_note', 'Sarara {n} Yaada malee mirkaneessaaf hin ergamu (diimaan agarsiifame).' WHERE EXISTS (SELECT 1 FROM "label") ON CONFLICT ("key") DO NOTHING;
+INSERT INTO "label" ("key", "text") SELECT 'imp.confirm_q', 'Sarara sirrii {n} galchuu? Sararri dogoggora qabu {bad} hin galu.' WHERE EXISTS (SELECT 1 FROM "label") ON CONFLICT ("key") DO NOTHING;
+-- Jechoota jijjiiraman: kan bulchaan hin jijjiirre qofa haaromsi
+UPDATE "label" SET "text" = 'Faayiliin kun Excel (.xlsx) yookaan CSV miti.' WHERE "key" = 'imp.err_not_excel' AND "text" = 'Faayiliin kun Excel (.xlsx) miti.';
+UPDATE "label" SET "text" = 'Daataa baay''ee yeroo tokkoon galchuuf: unka buusi, guuti, deebisii fe''i (Excel .xlsx yookaan CSV). Sararri hundi dura mirkanaa''a (C1–C7); sarara sirrii qofa mirkaneessitee galchita. Workbook standaardii keessaa gabatee ''Galtee Daataa'' kallattiin fe''uun ni danda''ama.' WHERE "key" = 'imp.help' AND "text" = 'Daataa baay''ee yeroo tokkoon galchuuf: unka buusi, guuti, deebisii fe''i. Workbook standaardii keessaa gabatee ''Galtee Daataa'' kallattiin fe''uun ni danda''ama.';
