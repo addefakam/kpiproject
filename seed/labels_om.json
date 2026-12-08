@@ -686,5 +686,19 @@
  "lock.locked_by": "Kan cufe",
  "lock.locked_at": "Yeroo cufame",
  "lock.none": "Cufaan hin jiru.",
- "lock.log": "Seenaa cufuu fi banuu"
+ "lock.log": "Seenaa cufuu fi banuu",
+ "entry.all_locations": "Aanaalee hunda (KPI × Aanaa)",
+ "entry.help_damee": "Damee tokko filadhu: KPI Damee sanaa hundi gabatee tokko keessatti ni mul'atu. Raawwii HANGA AMMAA hunda guutii al tokko olkaa'i. Raawwiin yoo hin jirre 0 galchi; duwwaa hin dhiisin. Enter'n gara Raawwii itti aanutti darba.",
+ "entry.plan_link": "Karoora Waggaa jijjiiri",
+ "entry.not_applicable": "KPI kun Aanaa kana irraa hin gabaafamu",
+ "entry.sum_filled": "Raawwii guutame",
+ "entry.sum_empty": "Duwwaa (C4)",
+ "entry.sum_flagged": "Mirkaneessa qaba",
+ "entry.sum_bad": "Lakkoofsa miti",
+ "entry.save_all": "Hunda olkaa'i",
+ "entry.confirm_save_all": "{sector} · {location}: Raawwii {filled}/{total} guutameera; {empty} duwwaa, {flagged} mirkaneessa qaba, {bad} lakkoofsa miti (hin olkaa'amu). Hunda olkaa'uu barbaaddaa?",
+ "entry.confirm_save_submit": "{sector} · {location}: Raawwii {filled}/{total} guutameera; {empty} duwwaa, {flagged} mirkaneessa qaba, {bad} lakkoofsa miti (hin olkaa'amu). Olkaa'ee mirkaneessaaf erguu barbaaddaa?",
+ "entry.male_short": "Dh",
+ "entry.female_short": "Du",
+ "entry.plan_short": "K:"
 }
