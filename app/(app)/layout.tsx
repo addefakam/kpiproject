@@ -32,7 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       { href: "/bulchiinsa/t/role", label: t("tbl.role"), icon: "role", sub: true, parent: "/bulchiinsa" });
   }
   items.push({ href: "/gargaarsa", label: t("nav.help"), icon: "help" });
-  // Gaaffii AI: ANTHROPIC_API_KEY fi qindaa'ina 'ai_enabled' yoo jiraate qofa
+  // Gaaffii AI: ANTHROPIC_API_KEY ykn GEMINI_API_KEY fi qindaa'ina 'ai_enabled' yoo jiraate qofa
   const ai = !u.mustChangePw && (await aiEnabled());
   const aiLabels = ai ? Object.fromEntries(Object.entries(await getLabels()).filter(([k]) => k.startsWith("ai."))) : {};
   return (
