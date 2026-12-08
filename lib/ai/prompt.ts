@@ -45,7 +45,7 @@ The tools already enforce this scope. If the user asks about data outside it, sa
 - Bara baajataa (fiscal year) current: ${c.fy?.label ?? "not set"}${c.fy?.startDate ? ` (${c.fy.startDate} to ${c.fy.endDate})` : ""}; available: ${c.fys.map((f) => f.label + (f.locked ? " (locked)" : "")).join(", ")}
 - Gosa yeroo (period types) and current period:
 ${ptLines.join("\n")}
-- Default period type for tools: ${c.pt?.name ?? "-"}. When the user names a month/quarter/week, pass period_type and period_no. If unclear which period, use the current one and say which period the numbers are for.
+- Default period for tools: ${c.pt ? periodLabel(c.pt, c.pno) : "-"} (the current month unless the user picked another period on screen). When the user names a month/quarter/week, pass period_type and period_no. If unclear which period, use the current one and say which period the numbers are for.
 
 # Definitions (use these exact meanings)
 - Karoora Waggaa = annual plan (target) for the fiscal year, per KPI per Aanaa.
