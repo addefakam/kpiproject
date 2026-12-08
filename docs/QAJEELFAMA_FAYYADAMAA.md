@@ -31,12 +31,14 @@ Fuula hunda irratti **Bara Baajataa**, **Gosa Yeroo** (Torban / Ji'a / Kurmaana)
 
 ## 4. Galtee Daataa (Galchaa Daataa)
 
-1. **Galtee Daataa** bani. Aanaa, damee fi yeroo filadhu.
-2. KPI tokko tokkoof **Raawwii Hanga** galchi. KPI nama lakkaa'an (Saalaan qoodama = Eeyyee) **Dhiira** fi **Dubartii** galchi; ida'amni isaanii raawwii waliin wal qixa ta'uu qaba.
-3. **Karoora Waggaa** yoo hin jirre asumaan galchuu dandeessa (yookaan fuula *Karoora Waggaa* irratti).
-4. **Karoora Hanga** kan karoorri walqixa hin qoodamne qofaaf guuti; yoo duwwaa ta'e ofumaan herregama.
-5. % fi haalli yeroo barreessitu ofumaan mul'ata.
-6. **Olkaa'i (wixinee)**: olkaa'a, garuu hin ergu. **Olkaa'ii ergi**: mirkaneessaaf erga.
+1. **Galtee Daataa** bani. **Damee** tokko, **Aanaa** fi **Yeroo** filadhu (Yeroo ji'a ammaa ofumaan filata). Damee gubbaa jiran tuquunis Damee jijjiiruu dandeessa; tokko tokkoon Raawwii hammam akka guutame (fkn. 12/15) agarsiisa.
+2. KPI Damee sanaa kan Aanaa sana irraa gabaafaman hundi gabatee tokko keessatti mul'atu. KPI tokko tokkoof **Raawwii Hanga** galchi. **Enter** tuquun gara Raawwii itti aanutti darba.
+3. KPI nama lakkaa'an (Saalaan qoodama = Eeyyee) qofaaf **Dhiira** fi **Dubartii** galchi; ida'amni isaanii raawwii waliin wal qixa ta'uu qaba.
+4. **Karoora Waggaa** fi **Karoora Hanga** asirratti dubbisuuf qofa; jijjiiruuf **Karoora Waggaa jijjiiri →** tuqi.
+5. %, mirkaneessi (C3, C4, C5, C6, C8) fi lakkoofsi guutamee yeroo barreessitu ofumaan mul'atu. Raawwiin duwwaa (C4) diimaan calaqqisa; **Duwwaa** tuquun gara isaa si geessa.
+6. Hunda erga guuttee booda al tokko **Hunda olkaa'i** (wixinee) yookaan **Olkaa'ii ergi** (mirkaneessaaf erga) tuqi. Mirkaneessa irratti cuunfaa (guutame, duwwaa, mirkaneessa) argitee mirkaneessita.
+7. **Aanaalee hunda (KPI × Aanaa)**: Aanaa keessaa kana yoo filatte KPI sarara irratti, Aanaaleen kolomii irratti mul'atu; Raawwii Aanaa hundaa al tokkoon guutta. KPI Aanaa sana irraa hin gabaafamne "—" agarsiisa. Yaada galchuuf Aanaa tokko filadhu.
+8. Galteen bulchaan cufe (🔒) dubbisuuf qofa; bulchaan qofatu jijjiira.
 
 Seerota barbaachisoo:
 

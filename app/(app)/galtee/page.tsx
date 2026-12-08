@@ -1,62 +1,114 @@
 import { Fragment } from "react";
 import { requireUser, can } from "@/lib/auth";
-import { getT } from "@/lib/i18n";
-import { allRows } from "@/lib/calc";
-import { entrySelection } from "@/lib/entrysel";
+import { getT, type TFn } from "@/lib/i18n";
+import { allRows, activeRules, type Row } from "@/lib/calc";
+import { entrySelection, ALL_LOC } from "@/lib/entrysel";
 import { periodDue, type SP } from "@/lib/period";
 import { qs } from "@/lib/view";
 import { fmtNum, fmtPct, fmtRaw } from "@/lib/format";
 import { settingNum } from "@/lib/settings";
-import { editable, planEditable, requiredCommentCodes } from "@/lib/workflow";
-import { Flags, PageHead, PeriodFilter, SelectF, StatusBadge, Th, ColumnLegend } from "@/components/ui";
+import { editable, requiredCommentCodes } from "@/lib/workflow";
+import { Flags, PageHead, PeriodFilter, StatusBadge, Th, ColumnLegend } from "@/components/ui";
+import EntryGrid from "@/components/entrygrid";
 import { saveEntryAction } from "@/app/actions/entry";
 import { entryLockAction, unlockAction } from "@/app/actions/locks";
-import { loadLocks, entryLock, periodLock, planLock } from "@/lib/locks";
+import { loadLocks, entryLock, periodLock } from "@/lib/locks";
 
 const dmy = (d: Date) => `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+const cid = (r: Row) => `${r.kpiId}_${r.locationId}`;
+/** Mirkaneessa galtee irratti qofa ilaalamu (C1, C2, C7 galchii Excel qofaaf) */
+const LIVE_KINDS = ["plan_missing", "actual_missing", "over_plan", "gender_mismatch", "decreased"];
+
+/** Seelii galtee tokko (KPI × Aanaa): data-* herrega browser'f */
+function cellData(r: Row, tol: number) {
+  return {
+    "data-plan": r.annualPlan ?? "", "data-ptd": r.planTd ?? "", "data-prev": r.prevActual ?? "",
+    "data-hib": r.higherIsBetter ? 1 : 0, "data-split": r.genderSplit ? 1 : 0, "data-tol": tol,
+  };
+}
 
 export default async function EntryPage({ searchParams }: { searchParams: Promise<SP> }) {
   const u = await requireUser("canEnter");
   const t = await getT();
   const sp = await searchParams;
-  const { sel, locations, sectors, locId, sectorId, load } = await entrySelection(sp, u);
+  const { sel, locations, sectors, locId, allLoc, sectorId, load, loadAllSectors } = await entrySelection(sp, u);
   const { fy, pt, pno } = sel;
-  const key = JSON.stringify([fy?.id, pt?.id, pno, locId, sectorId]);
+  const locParam = allLoc ? ALL_LOC : locId;
+  const key = JSON.stringify([fy?.id, pt?.id, pno, locParam, sectorId]);
   const filtersForm = (
     <form className="filters" method="get" key={key}>
-      <SelectF name="location" label={t("flt.location")} options={locations} current={locId} />
-      <SelectF name="sector" label={t("flt.sector")} options={sectors} current={sectorId} blank={sectors.length > 1 ? t("flt.all") : null} />
+      <label>{t("flt.sector")}
+        <select name="sector" className="autosubmit" defaultValue={sectorId ?? ""}>
+          {sectors.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+        </select>
+      </label>
+      <label>{t("flt.location")}
+        <select name="location" className="autosubmit" defaultValue={locParam ?? ""}>
+          {locations.length > 1 ? <option value={ALL_LOC}>{t("entry.all_locations")}</option> : null}
+          {locations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+        </select>
+      </label>
       <PeriodFilter sel={sel} t={t} showStatus={false} />
     </form>
   );
-  if (!fy || !pt || !locId) {
+  if (!fy || !pt || !(locId || allLoc) || !sectorId) {
     return (<><PageHead over={t("over.data")} title={t("entry.title")} sub={t("entry.help")} />{filtersForm}<div className="flash warning">{t("entry.no_setup")}</div></>);
   }
-  const groups = await load();
+  const [groups, everySector, rules, need, tol, locks] = await Promise.all([
+    load(), loadAllSectors(), activeRules(), requiredCommentCodes(), settingNum("gender_tolerance", 0.5), loadLocks(fy.id),
+  ]);
   const admin = !!u.role.canAdmin;
-  // Cufaa bulchaa: Bara + Yeroo (Damee/Aanaa filannoo) galtee; Damee/KPI karoora. Bulchaan ni darba.
-  const locks = await loadLocks(fy.id);
-  const eLock = new Map<number, boolean>(), pLock = new Map<number, boolean>();
-  for (const r of allRows(groups)) { eLock.set(r.kpiId, !!entryLock(locks, pt.id, pno, r.sectorId, r.locationId)); pLock.set(r.kpiId, !!planLock(locks, { id: r.kpiId, sectorId: r.sectorId })); }
+  const rows = allRows(groups);
+  // Cufaa bulchaa (Bara + Yeroo, Damee/Aanaa): fayyadamaa bulchaa hin taaneef sararri cufame dubbisuuf qofa
+  const eLock = new Map<string, boolean>(), edit = new Map<string, boolean>();
+  for (const r of rows) {
+    const lk = !!entryLock(locks, pt.id, pno, r.sectorId, r.locationId);
+    eLock.set(cid(r), lk);
+    edit.set(cid(r), (admin || !lk) && (await editable(u, r.entryId ? r.status : null, fy)));
+  }
   const nLocked = [...eLock.values()].filter(Boolean).length;
+  const anyEdit = [...edit.values()].some(Boolean);
   const pLockNow = periodLock(locks, pt.id, pno);
-  const edit = new Map<string, boolean>();
-  for (const r of allRows(groups)) edit.set(`${r.kpiId}`, (admin || !eLock.get(r.kpiId)) && (await editable(u, r.entryId ? r.status : null, fy)));
-  const planOk = planEditable(u, fy);
-  const anyEdit = [...edit.values()].some(Boolean) || (planOk && [...pLock.values()].some((v) => admin || !v));
-  const here = "/galtee" + qs({ fy: fy.id, pt: pt.id, pno, location: locId, sector: sectorId });
+  const here = "/galtee" + qs({ fy: fy.id, pt: pt.id, pno, location: locParam, sector: sectorId });
   const pname = sel.periodOpts.find(([n]) => n === pno)?.[1] ?? String(pno);
   const due = periodDue(fy, pt, pno);
-  const need = await requiredCommentCodes();
-  const tol = await settingNum("gender_tolerance", 0.5);
-  let lastSector: string | null = null;
+  const sectorName = sectors.find((s) => s.id === sectorId)?.name ?? "";
+  const locName = allLoc ? t("entry.all_locations") : locations.find((l) => l.id === locId)?.name ?? "";
+  const liveRules = rules.filter((r) => LIVE_KINDS.includes(r.kind)).map((r) => ({ code: r.code, kind: r.kind, param: r.param }));
+  // Damee hundaaf: Raawwii guutame / sarara eegamu (Aanaa filatame keessatti)
+  const prog = new Map<number, { done: number; total: number; returned: number }>();
+  for (const r of allRows(everySector)) {
+    const p = prog.get(r.sectorId) ?? { done: 0, total: 0, returned: 0 };
+    p.total++; if (r.actual !== null) p.done++; if (r.status === "returned") p.returned++;
+    prog.set(r.sectorId, p);
+  }
+  const tab = (id: number) => "/galtee" + qs({ fy: fy.id, pt: pt.id, pno, location: locParam, sector: id });
+  const matrixLocs = allLoc ? locations.filter((l) => rows.some((r) => r.locationId === l.id)) : [];
+  const anySplit = groups.some((g) => g.genderSplit);
+
   return (
     <>
-      <PageHead over={t("over.data")} title={t("entry.title")} sub={<>{t("entry.help")}{due ? <> <b>{t("entry.due", { date: dmy(due) })}</b></> : null}</>}>
+      <PageHead over={t("over.data")} title={t("entry.title")} sub={<>{t("entry.help_damee")}{due ? <> <b>{t("entry.due", { date: dmy(due) })}</b></> : null}</>}>
         <a className="btn" href={"/xlsx/template" + qs({ fy: fy.id, pt: pt.id, pno, location: locId, sector: sectorId })}>{t("btn.template")}</a>
         {can(u, "canImport") ? <a className="btn primary" href={"/galchii" + qs({ fy: fy.id, pt: pt.id, pno, location: locId, sector: sectorId })}>{t("btn.bulk_import")}</a> : null}
       </PageHead>
       {filtersForm}
+      {sectors.length > 1 ? (
+        <nav className="damee-tabs noprint" aria-label={t("flt.sector")}>
+          {sectors.map((s) => {
+            const p = prog.get(s.id);
+            if (!p && s.id !== sectorId) return null;
+            const full = p && p.total && p.done === p.total;
+            return (
+              <a key={s.id} href={tab(s.id)} className={`dtab ${s.id === sectorId ? "on" : ""} ${full ? "full" : ""}`} aria-current={s.id === sectorId ? "page" : undefined}>
+                <span>{s.name}</span>
+                <small>{p ? `${p.done}/${p.total}` : "0/0"}{full ? " ✓" : ""}</small>
+                {p?.returned ? <i className="dot" title={t("status.returned")} /> : null}
+              </a>
+            );
+          })}
+        </nav>
+      ) : null}
       <ColumnLegend t={t} />
       {fy.locked ? <div className="flash warning">{t("entry.fy_locked")}</div> : null}
       {nLocked || admin ? (
@@ -64,7 +116,7 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
           <span className="lock-ico" aria-hidden>{nLocked ? "🔒" : "🔓"}</span>
           <span>
             {nLocked
-              ? <><b>{t(nLocked === groups.length ? "lock.entry_all_locked" : "lock.entry_some_locked", { n: nLocked, period: `${pname} ${fy.label}` })}</b> {admin ? <span className="small">{t("lock.admin_can_edit")}</span> : <span className="small">{t("lock.ask_admin")}</span>}</>
+              ? <><b>{t(nLocked === rows.length ? "lock.entry_all_locked" : "lock.entry_some_locked", { n: nLocked, period: `${pname} ${fy.label}` })}</b> {admin ? <span className="small">{t("lock.admin_can_edit")}</span> : <span className="small">{t("lock.ask_admin")}</span>}</>
               : t("lock.entry_open", { period: `${pname} ${fy.label}` })}
           </span>
           {admin ? (pLockNow ? (
@@ -79,54 +131,115 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
       ) : null}
       {need.length ? <p className="small muted">{t("entry.comment_rule", { codes: need.join(", ") })}</p> : null}
       {groups.length ? (
-        <form action={saveEntryAction} id="entryform" data-dirty="" key={"f" + key + String(sp.f ?? "")}>
+        <form action={saveEntryAction} id="entryform" data-dirty="" data-rules={JSON.stringify(liveRules)} key={"f" + key + String(sp.f ?? "")}>
           <input type="hidden" name="fy" value={fy.id} /><input type="hidden" name="pt" value={pt.id} />
-          <input type="hidden" name="pno" value={pno} /><input type="hidden" name="location" value={locId} />
-          <input type="hidden" name="sector" value={sectorId ?? ""} />
-          <div className="tblwrap"><table className="tbl entry">
-            <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.unit")}</th><Th t={t} k="col.annual_plan" /><Th t={t} k="col.plan_td" />
-              <Th t={t} k="col.actual" /><th>{t("col.male")}</th><th>{t("col.female")}</th><Th t={t} k="col.pct_td" />
-              <th>{t("col.flags")}</th><th>{t("col.comment")}</th><th>{t("col.status")}</th></tr></thead>
-            <tbody>
-              {groups.map((g) => {
-                const r = g.rows[0], k = g.kpiId, ed = edit.get(`${k}`);
-                const head = g.sectorName !== lastSector ? (lastSector = g.sectorName, <tr className="grp"><td colSpan={12}>{g.sectorName}</td></tr>) : null;
-                return (
-                  <Fragment key={k}>
-                    {head}
-                    <tr id={`k${k}`} className={`calc ${ed ? "" : "ro"} ${eLock.get(k) ? "locked" : ""}`} data-kind={r.planKind} data-n={pt.periodsPerYear} data-pno={pno} data-hib={g.higherIsBetter ? 1 : 0} data-tol={tol}>
-                      <td><a href={`/kpi/${k}`} target="_blank">{g.code}</a></td>
-                      <td>{g.kpiName}{r.returnReason && r.status === "returned" ? <div className="ret">↩ {r.returnReason}</div> : null}</td>
+          <input type="hidden" name="pno" value={pno} /><input type="hidden" name="location" value={locParam ?? ""} />
+          <input type="hidden" name="sector" value={sectorId} />
+          <div className="entry-head">
+            <div><b>{sectorName}</b> · {locName} · {pname} {fy.label}</div>
+            <a className="small" href={"/karoora" + qs({ fy: fy.id, sector: sectorId })}>{t("entry.plan_link")} →</a>
+          </div>
+          <div className="tblwrap"><table className={`tbl entry ${allLoc ? "matrix" : ""}`}>
+            {allLoc ? (
+              <>
+                <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.unit")}</th>
+                  {matrixLocs.map((l) => <th key={l.id} className="mloc">{l.name}<div className="small muted">{t("col.actual")}</div></th>)}</tr></thead>
+                <tbody>
+                  {groups.map((g) => (
+                    <tr key={g.kpiId} id={`k${g.kpiId}`}>
+                      <td><a href={`/kpi/${g.kpiId}`} target="_blank">{g.code}</a></td>
+                      <td>{g.kpiName}{g.genderSplit ? <div className="small muted">{t("col.male")} / {t("col.female")}</div> : null}</td>
                       <td className="small">{g.unit ?? ""}</td>
-                      <td>{planOk && (admin || !pLock.get(k)) ? <input className="num plan" name={`p_${k}`} defaultValue={fmtRaw(r.annualPlan)} /> : <span className="plan" data-v={r.annualPlan ?? ""}>{fmtNum(r.annualPlan)}</span>}</td>
-                      {ed ? (
-                        <>
-                          <td><input className="num ovr" name={`o_${k}`} defaultValue={fmtRaw(r.planOverride)} placeholder={fmtNum(r.planTd)} title={t("entry.override_hint")} /></td>
-                          <td><input className="num act" name={`a_${k}`} defaultValue={fmtRaw(r.actual)} /></td>
-                          <td>{g.genderSplit ? <input className="num m" name={`m_${k}`} defaultValue={fmtRaw(r.male)} /> : null}</td>
-                          <td>{g.genderSplit ? <input className="num f" name={`f_${k}`} defaultValue={fmtRaw(r.female)} /> : null}</td>
-                        </>
-                      ) : (
-                        <>
-                          <td className="n">{fmtNum(r.planTd)}</td><td className="n"><b>{fmtNum(r.actual)}</b></td><td className="n">{fmtNum(r.male)}</td><td className="n">{fmtNum(r.female)}</td>
-                        </>
-                      )}
-                      <td className="n pct">{fmtPct(r.pctTd)}</td>
-                      <td><Flags codes={r.flags} /></td>
-                      <td>{ed ? <input className="cmt" name={`c_${k}`} defaultValue={r.comment ?? ""} /> : <span className="small">{r.comment ?? ""}</span>}</td>
-                      <td className="nowrap"><StatusBadge s={r.status} t={t} />{eLock.get(k) ? <> <span className="st st-locked" title={t("lock.entry_row_hint")}>🔒 {t("lock.locked")}</span></> : null}</td>
+                      {matrixLocs.map((l) => {
+                        const r = g.rows.find((x) => x.locationId === l.id);
+                        if (!r) return <td key={l.id} className="na" title={t("entry.not_applicable")}>—</td>;
+                        return <MatrixCell key={l.id} r={r} t={t} tol={tol} ed={!!edit.get(cid(r))} locked={!!eLock.get(cid(r))} />;
+                      })}
                     </tr>
-                  </Fragment>
-                );
-              })}
-            </tbody>
+                  ))}
+                </tbody>
+              </>
+            ) : (
+              <>
+                <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.unit")}</th><Th t={t} k="col.annual_plan" /><Th t={t} k="col.plan_td" />
+                  <Th t={t} k="col.actual" />{anySplit ? <><th>{t("col.male")}</th><th>{t("col.female")}</th></> : null}<Th t={t} k="col.pct_td" />
+                  <th>{t("col.flags")}</th><th>{t("col.comment")}</th><th>{t("col.status")}</th></tr></thead>
+                <tbody>
+                  {rows.map((r) => {
+                    const ed = edit.get(cid(r)), id = cid(r);
+                    return (
+                      <tr key={id} id={`k${r.kpiId}`} className={`ecell ${ed ? "" : "ro"} ${eLock.get(id) ? "locked" : ""}`} {...cellData(r, tol)}>
+                        <td><a href={`/kpi/${r.kpiId}`} target="_blank">{r.code}</a></td>
+                        <td>{r.kpiName}{r.returnReason && r.status === "returned" ? <div className="ret">↩ {r.returnReason}</div> : null}</td>
+                        <td className="small">{r.unit ?? ""}</td>
+                        <td className="n">{fmtNum(r.annualPlan)}</td>
+                        <td className="n">{fmtNum(r.planTd)}</td>
+                        {ed ? (
+                          <>
+                            <td><input className="num act" name={`a_${id}`} defaultValue={fmtRaw(r.actual)} inputMode="decimal" autoComplete="off" /></td>
+                            {anySplit ? <>
+                              <td>{r.genderSplit ? <input className="num m" name={`m_${id}`} defaultValue={fmtRaw(r.male)} inputMode="decimal" autoComplete="off" /> : <span className="muted">—</span>}</td>
+                              <td>{r.genderSplit ? <input className="num f" name={`f_${id}`} defaultValue={fmtRaw(r.female)} inputMode="decimal" autoComplete="off" /> : <span className="muted">—</span>}</td>
+                            </> : null}
+                          </>
+                        ) : (
+                          <>
+                            <td className="n"><b>{fmtNum(r.actual)}</b></td>
+                            {anySplit ? <><td className="n">{r.genderSplit ? fmtNum(r.male) : "—"}</td><td className="n">{r.genderSplit ? fmtNum(r.female) : "—"}</td></> : null}
+                          </>
+                        )}
+                        <td className="n pct">{fmtPct(r.pctTd)}</td>
+                        <td className="flg">{ed ? null : <Flags codes={r.flags} />}</td>
+                        <td>{ed ? <input className="cmt" name={`c_${id}`} defaultValue={r.comment ?? ""} autoComplete="off" /> : <span className="small">{r.comment ?? ""}</span>}</td>
+                        <td className="nowrap"><StatusBadge s={r.status} t={t} />{eLock.get(id) ? <> <span className="st st-locked" title={t("lock.entry_row_hint")}>🔒 {t("lock.locked")}</span></> : null}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </>
+            )}
           </table></div>
-          {anyEdit ? <div className="bar-actions">
-            <button className="btn" name="action" value="save">{t("btn.save_draft")}</button>
-            <button className="btn primary" name="action" value="submit" data-confirm={t("entry.confirm_submit")}>{t("btn.save_submit")}</button>
-          </div> : null}
+          <div className="save-bar">
+            <div className="save-sum">
+              <div className="fillbar" aria-hidden><i /></div>
+              <span>{t("entry.sum_filled")}: <b data-sum="filled">0</b> / <b data-sum="total">0</b></span>
+              <span data-sum-show hidden> · <a href="#" data-goto-empty className="warn-link">{t("entry.sum_empty")}: <b data-sum="empty">0</b></a></span>
+              <span data-sum-show hidden> · {t("entry.sum_flagged")}: <b data-sum="flagged">0</b></span>
+              <span data-sum-show hidden> · <span className="bad-text">{t("entry.sum_bad")}: <b data-sum="bad">0</b></span></span>
+            </div>
+            {anyEdit ? <div className="bar-actions">
+              <button className="btn primary" name="action" value="save" data-confirm-tpl={t("entry.confirm_save_all", { sector: sectorName, location: locName })}>{t("entry.save_all")}</button>
+              <button className="btn" name="action" value="submit" data-confirm-tpl={t("entry.confirm_save_submit", { sector: sectorName, location: locName })}>{t("btn.save_submit")}</button>
+            </div> : null}
+          </div>
+          <EntryGrid formId="entryform" />
         </form>
       ) : <div className="card">{t("entry.no_kpis")}</div>}
     </>
+  );
+}
+
+/** Seelii matrix: Raawwii (fi Dhiira/Dubartii KPI saalaan qoodamuuf), karoora hanga fi % xiqqaa */
+function MatrixCell({ r, t, tol, ed, locked }: { r: Row; t: TFn; tol: number; ed: boolean; locked: boolean }) {
+  const id = cid(r);
+  const tip = `${t("col.annual_plan")}: ${fmtNum(r.annualPlan)} · ${t("col.plan_td")}: ${fmtNum(r.planTd)}`;
+  return (
+    <td className={`ecell mcell ${ed ? "" : "ro"} ${locked ? "locked" : ""} ${r.status === "returned" ? "ret-cell" : ""}`} {...cellData(r, tol)}>
+      {ed ? (
+        <>
+          <input className="num act" name={`a_${id}`} defaultValue={fmtRaw(r.actual)} inputMode="decimal" autoComplete="off" aria-label={`${r.code} ${r.locationName}`} />
+          {r.genderSplit ? (
+            <div className="mf">
+              <input className="num m" name={`m_${id}`} defaultValue={fmtRaw(r.male)} placeholder={t("entry.male_short")} title={t("col.male")} inputMode="decimal" autoComplete="off" />
+              <input className="num f" name={`f_${id}`} defaultValue={fmtRaw(r.female)} placeholder={t("entry.female_short")} title={t("col.female")} inputMode="decimal" autoComplete="off" />
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <div className="n"><b>{fmtNum(r.actual)}</b>{r.genderSplit ? <div className="small muted">{fmtNum(r.male)} / {fmtNum(r.female)}</div> : null}{locked ? " 🔒" : ""}</div>
+      )}
+      <div className="msub" title={tip}>{r.planTd !== null ? <span className="muted">{t("entry.plan_short")} {fmtNum(r.planTd)}</span> : null} <span className="pct">{fmtPct(r.pctTd)}</span></div>
+      <div className="flg">{ed ? null : <Flags codes={r.flags} />}</div>
+    </td>
   );
 }

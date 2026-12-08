@@ -6,7 +6,7 @@ import { getT } from "@/lib/i18n";
 import { withFlash, type Flash } from "@/lib/flash";
 import { parseNum } from "@/lib/format";
 import { allRows } from "@/lib/calc";
-import { entrySelection } from "@/lib/entrysel";
+import { entrySelection, ALL_LOC } from "@/lib/entrysel";
 import { selection } from "@/lib/period";
 import { sectorsFor, locationsFor, qs } from "@/lib/view";
 import { audit } from "@/lib/audit";
@@ -15,47 +15,44 @@ import { editable, planEditable, submitRows, upsertEntry, upsertPlan, type Entry
 
 const sp = (fd: FormData, keys: string[]) => Object.fromEntries(keys.map((k) => [k, String(fd.get(k) ?? "")]));
 
+/**
+ * Galtee Daataa: Damee tokkoof KPI hunda (Aanaa tokko yookaan Aanaalee hunda) al tokkoon olkaa'a.
+ * Maqaan seelii `{a|m|f|c}_{kpiId}_{locationId}`. Seeliin foormii keessa hin jirre gatii duraanii eega
+ * (fkn. Karoora Hanga jijjiirame, yaada matrix keessatti hin mul'anne).
+ */
 export async function saveEntryAction(fd: FormData) {
   const u = await requireUser("canEnter");
   const t = await getT();
-  const { sel, locId, sectorId, load } = await entrySelection(sp(fd, ["fy", "pt", "pno", "location", "sector"]), u);
+  const { sel, locId, allLoc, sectorId, load } = await entrySelection(sp(fd, ["fy", "pt", "pno", "location", "sector"]), u);
   const { fy, pt, pno } = sel;
-  const back = "/galtee" + qs({ fy: fy?.id, pt: pt?.id, pno, location: locId, sector: sectorId });
-  if (!fy || !pt || !locId) redirect(back);
+  const back = "/galtee" + qs({ fy: fy?.id, pt: pt?.id, pno, location: allLoc ? ALL_LOC : locId, sector: sectorId });
+  if (!fy || !pt || !(locId || allLoc)) redirect(back);
   const msgs: Flash[] = [];
-  let changed = 0;
-  const pok = planEditable(u, fy);
+  let changed = 0, locked = 0;
   // Cufaa: bulchaan ni darba; fayyadamaa kan biraaf sararri cufame ni dhiifama (server irratti)
   const locks = u.role.canAdmin ? { plan: [], entry: [] } : await loadLocks(fy.id);
-  let locked = 0;
   for (const r of allRows(await load())) {
-    const k = r.kpiId;
-    const pLocked = !!planLock(locks, { id: k, sectorId: r.sectorId });
-    const eLocked = !!entryLock(locks, pt.id, pno, r.sectorId, r.locationId);
-    if (fd.has(`p_${k}`) && pok && !pLocked) {
-      try {
-        if (await upsertPlan(u, fy.id, locId, k, parseNum(fd.get(`p_${k}`)))) changed++;
-      } catch { msgs.push(["danger", t("entry.bad_number", { code: r.code, value: fd.get(`p_${k}`) })]); }
-    }
-    if (!fd.has(`a_${k}`)) continue;
-    if (eLocked) { locked++; continue; }
-    const vals: EntryVals = { planOverride: null, actual: null, male: null, female: null, comment: null };
-    for (const [key, f] of [["planOverride", "o"], ["actual", "a"], ["male", "m"], ["female", "f"]] as const) {
-      const raw = fd.get(`${f}_${k}`);
-      try { vals[key] = parseNum(raw); } catch { msgs.push(["danger", t("entry.bad_number", { code: r.code, value: raw })]); vals[key] = r[key]; }
+    const id = `${r.kpiId}_${r.locationId}`;
+    if (!["a", "m", "f", "c"].some((f) => fd.has(`${f}_${id}`))) continue;
+    if (entryLock(locks, pt.id, pno, r.sectorId, r.locationId)) { locked++; continue; }
+    if (!(await editable(u, r.entryId ? r.status : null, fy))) continue;
+    const vals: EntryVals = { planOverride: r.planOverride, actual: r.actual, male: r.male, female: r.female, comment: r.comment };
+    for (const [key, f] of [["actual", "a"], ["male", "m"], ["female", "f"]] as const) {
+      if (!fd.has(`${f}_${id}`)) continue;
+      const raw = fd.get(`${f}_${id}`);
+      try { vals[key] = parseNum(raw); } catch { msgs.push(["danger", t("entry.bad_number", { code: `${r.code} (${r.locationName})`, value: raw })]); }
     }
     if (!r.genderSplit) vals.male = vals.female = null;
-    vals.comment = String(fd.get(`c_${k}`) ?? "").trim() || null;
-    if (!(await editable(u, r.entryId ? r.status : null, fy))) continue;
+    if (fd.has(`c_${id}`)) vals.comment = String(fd.get(`c_${id}`) ?? "").trim() || null;
     const existing = r.entryId ? await prisma.entry.findUnique({ where: { id: r.entryId } }) : null;
-    if (await upsertEntry(u, fy, pt, pno, locId, k, vals, existing)) changed++;
+    if (await upsertEntry(u, fy, pt, pno, r.locationId, r.kpiId, vals, existing)) changed++;
   }
   msgs.push(["success", t("entry.saved", { n: changed })]);
   if (locked) msgs.push(["warning", t("lock.entry_skipped", { n: locked })]);
   if (fd.get("action") === "submit") {
     const [done, skipped] = await submitRows(u, allRows(await load()), fy, pt, pno);
     msgs.push([done ? "success" : "warning", t("entry.submitted", { n: done })]);
-    for (const r of skipped) msgs.push(["warning", t("entry.need_comment", { code: r.code, flags: r.flags.join(", ") })]);
+    for (const r of skipped) msgs.push(["warning", t("entry.need_comment", { code: `${r.code} (${r.locationName})`, flags: r.flags.join(", ") })]);
   }
   redirect(withFlash(back, msgs));
 }

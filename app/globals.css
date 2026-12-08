@@ -447,3 +447,36 @@ body.ai-open .ai-fab{display:none}
 .lock-tag{margin-left:6px;font-size:12px;cursor:help}
 tr.locked>td{background:#fdf8ee}
 .st-locked{color:#7a5212;border-color:#f1d9a8;background:var(--amber-bg)}
+
+/* ---------- Galtee Daataa: Damee tokko, KPI hunda gabatee tokko (yookaan KPI × Aanaa matrix) */
+.damee-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.dtab{position:relative;display:inline-flex;flex-direction:column;gap:1px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);text-decoration:none;font-size:13px;line-height:1.25}
+.dtab small{color:var(--muted);font-variant-numeric:tabular-nums}
+.dtab:hover{border-color:#c9ced5}
+.dtab.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:600}
+.dtab.full small{color:var(--green)}
+.dtab .dot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red)}
+.entry-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin:10px 2px 8px}
+.tbl.entry input.act.empty{background:#fff6f6;border-color:#f0b4b4}
+.tbl.entry input.bad{border-color:#c62828!important;background:#fff0f0!important}
+.tbl.entry input.warn{border-color:#d48a1a}
+.tbl.entry td.flg{min-width:70px}
+.tbl.entry:not(.matrix) input.act{width:110px}.tbl.entry input.m,.tbl.entry input.f{width:84px}.tbl.entry input.cmt{width:160px}
+.tbl.entry:not(.matrix) td{padding:8px 9px}
+.tbl.matrix td{vertical-align:top}
+.tbl.matrix th.mloc{text-align:right;min-width:150px}
+.tbl.matrix td.mcell{text-align:right;min-width:150px}
+.tbl.matrix td.mcell input.act{width:120px}
+.tbl.matrix .mf{display:flex;gap:4px;justify-content:flex-end;margin-top:4px}
+.tbl.matrix .mf input{width:58px;font-size:12px;padding:4px 6px}
+.tbl.matrix .msub{font-size:11.5px;margin-top:3px;white-space:nowrap}
+.tbl.matrix .msub .pct{font-weight:600}
+.tbl.matrix td.na{color:#c3c8ce;text-align:center;background:#fafbfc}
+.tbl.matrix td.ret-cell{box-shadow:inset 3px 0 0 var(--red)}
+.save-bar{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 -4px 14px rgba(0,0,0,.05)}
+.save-bar .bar-actions{margin:0}
+.save-sum{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:13.5px}
+.fillbar{width:110px;height:7px;background:#e9ecef;border-radius:6px;overflow:hidden;margin-right:8px}
+.fillbar>i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+.warn-link{color:var(--red)}.bad-text{color:var(--red)}
+@media print{.save-bar{display:none}}

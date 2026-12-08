@@ -126,7 +126,7 @@ export async function compute(fy: FY, pt: PT, pno: number, o: ComputeOpts = {}):
         entryId: e?.id ?? null, status: e?.status ?? null, returnReason: e?.returnReason ?? null, version: e?.version ?? 0,
         planOverride: reported ? e!.planOverride : null, actual: reported ? e!.actual : null,
         male: reported ? e!.male : null, female: reported ? e!.female : null, comment: reported ? e!.comment : null,
-        prevActual: reported ? pMap.get(k(kp.id, l.id)) ?? null : null,
+        prevActual: pMap.get(k(kp.id, l.id)) ?? null,
         annualPlan: plMap.get(k(kp.id, l.id)) ?? null, reported,
         planTd: null, pctTd: null, pctAnnual: null, band: null, flags: [], rank: null,
       };
