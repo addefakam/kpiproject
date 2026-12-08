@@ -9,6 +9,8 @@ import { PageHead, PeriodFilter, SelectF } from "@/components/ui";
 import { savePlansAction } from "@/app/actions/entry";
 import { createSectorAction, createKpiAction, createUnitAction } from "@/app/actions/admin";
 import { planRowAction, planYearAction } from "@/app/actions/plans";
+import { planLockAction } from "@/app/actions/locks";
+import { loadLocks, planLock } from "@/lib/locks";
 import { LocationPicker } from "@/components/locpicker";
 import { nextKpiCode } from "@/lib/codes";
 import wbMap from "@/seed/workbook_map.json";
@@ -31,6 +33,14 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   const values = new Map<string, number | null>();
   if (fy) for (const p of await prisma.plan.findMany({ where: { fyId: fy.id, kpi: { sectorId: sectorId ?? -1 } } })) values.set(`${p.kpiId}:${p.locationId}`, p.annualPlan);
   const ok = planEditable(u, fy);
+  // Cufaa bulchaa: Damee guutuu yookaan KPI tokko. Bulchaan ni gulaala (akeekkachiisa waliin); kan biraaf dubbisuu qofa.
+  const locks = await loadLocks(fy?.id);
+  const sectorLock = sectorId ? locks.plan.find((l) => l.kpiId === null && l.sectorId === sectorId) ?? null : null;
+  const lockOf = (k: { id: number; sectorId: number }) => planLock(locks, k);
+  const kpiLocks = kpis.filter((k) => locks.plan.some((l) => l.kpiId === k.id)).length;
+  const lockUsers = new Map((locks.plan.length ? await prisma.user.findMany({ where: { id: { in: locks.plan.map((l) => l.createdBy ?? 0) } }, select: { id: true, username: true } }) : []).map((x) => [x.id, x.username]));
+  const cellOk = (k: { id: number; sectorId: number }) => ok && (admin || !lockOf(k));
+  const anyEditable = kpis.some(cellOk);
   // Sidebar irraa: ?add=sector | ?add=kpi unka walfakkaatu bana. Damee tokkollee yoo hin jiraanne, unka damee bana.
   const add = String(sp.add ?? "");
   // Unkaaleen tuqaa "Damee/KPI Haaraa Dabali" (cinaa Damee) qofaan banamu; damee yookaan KPI tokkollee yoo hin jiraanne ofumaan
@@ -128,6 +138,22 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
         </section>
       ) : null}
       {fy?.plansLocked ? <div className="flash warning">{t("plan.locked")}</div> : null}
+      {fy && sectorId && (admin || sectorLock || kpiLocks) ? (
+        <div className={`lock-bar noprint ${sectorLock ? "on" : ""}`}>
+          <span className="lock-ico" aria-hidden>{sectorLock ? "🔒" : "🔓"}</span>
+          <span>
+            {sectorLock
+              ? <><b>{t("lock.sector_is_locked")}</b> <span className="small muted">{t("lock.by", { user: lockUsers.get(sectorLock.createdBy ?? 0) ?? "", ts: sectorLock.createdAt.toISOString().slice(0, 16).replace("T", " ") })}</span>{admin ? <span className="small"> {t("lock.admin_can_edit")}</span> : <span className="small"> {t("lock.ask_admin")}</span>}</>
+              : <>{t("lock.sector_is_open")}{kpiLocks ? <span className="small"> · {t("lock.kpis_locked_n", { n: kpiLocks })}</span> : null}</>}
+          </span>
+          {admin ? (
+            <button className={`btn ${sectorLock ? "" : "warn"}`} form="plan-lock" name="op" value={sectorLock ? "unlock_sector" : "lock_sector"}
+              data-confirm={t(sectorLock ? "lock.unlock_sector_confirm" : "lock.lock_sector_confirm", { fy: fy.label })}>
+              {sectorLock ? "🔓 " + t("lock.unlock_sector") : "🔒 " + t("lock.lock_sector")}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {admin && sectorId && !kpis.length ? <div className="flash info">{t("plan.empty_kpis")}</div> : null}
       {admin && fy ? (
         <details className="card noprint plan-manage" style={{ marginTop: 12 }}>
@@ -144,6 +170,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
         </details>
       ) : null}
       {kpis.length ? <p className="muted small">{t("plan.cells_help")}</p> : null}
+      {admin ? <form id="plan-lock" action={planLockAction} hidden><input type="hidden" name="fy" value={fy?.id ?? ""} /><input type="hidden" name="sector" value={sectorId ?? ""} /></form> : null}
       {admin ? <form id="plan-row" action={planRowAction} hidden><input type="hidden" name="fy" value={fy?.id ?? ""} /><input type="hidden" name="sector" value={sectorId ?? ""} /></form> : null}
       <form action={savePlansAction} data-dirty="" key={`p-${fy?.id}-${sectorId}-${String(sp.f ?? "")}`}>
         <input type="hidden" name="fy" value={fy?.id ?? ""} /><input type="hidden" name="sector" value={sectorId ?? ""} />
@@ -152,19 +179,21 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
           <tbody>
             {kpis.map((k) => {
               let tot = 0, any = false;
+              const lk = lockOf(k), edit = cellOk(k);
               return (
-                <tr key={k.id}><td>{admin ? <a href={`/bulchiinsa/kpi/${k.id}`}>{k.code}</a> : k.code}</td><td>{k.name}</td><td className="small">{k.unit?.name ?? ""}</td>
+                <tr key={k.id} className={lk ? "locked" : undefined}><td className="nowrap">{admin ? <a href={`/bulchiinsa/kpi/${k.id}`}>{k.code}</a> : k.code}{lk ? <span className="lock-tag" title={t(lk.kpiId ? "lock.kpi_is_locked" : "lock.sector_is_locked")}>🔒</span> : null}</td><td>{k.name}</td><td className="small">{k.unit?.name ?? ""}</td>
                   {cols.map((l) => {
                     const key = `${k.id}:${l.id}`;
                     const v = values.get(key) ?? null;
                     const cell = applic.has(key);
                     if (v !== null && cell) { tot += v; any = true; }
-                    return <td key={l.id}>{cell ? (ok ? <input className="num" name={`p_${k.id}_${l.id}`} defaultValue={fmtRaw(v)} /> : fmtNum(v)) : <span className="muted" title={t("plan.not_applicable")}>–</span>}</td>;
+                    return <td key={l.id}>{cell ? (edit ? <input className="num" name={`p_${k.id}_${l.id}`} defaultValue={fmtRaw(v)} /> : fmtNum(v)) : <span className="muted" title={t("plan.not_applicable")}>–</span>}</td>;
                   })}
                   <td className="n"><b>{any ? fmtNum(tot) : ""}</b></td>
                   {admin ? (
                     <td className="noprint nowrap">
                       <a href={`/bulchiinsa/kpi/${k.id}`} title={t("plan.row_edit_hint")}>{t("btn.edit")}</a>{" · "}
+                      {fy && !(lk && !lk.kpiId) ? <><button className="linkbtn" form="plan-lock" name="op" value={`${lk ? "unlock_kpi" : "lock_kpi"}:${k.id}`} title={t(lk ? "lock.unlock_kpi_hint" : "lock.lock_kpi_hint")}>{lk ? t("lock.unlock") : t("lock.lock")}</button>{" · "}</> : null}
                       <button className="linkbtn" form="plan-row" name="op" value={`clear:${k.id}`} data-confirm={t("plan.row_clear_confirm", { code: k.code })} title={t("plan.row_clear_hint")}>{t("plan.row_clear")}</button>{" · "}
                       <button className="linkbtn danger" form="plan-row" name="op" value={`remove:${k.id}`} data-confirm={t("plan.row_remove_confirm", { code: k.code })} title={t("plan.row_remove_hint")}>{t("btn.delete")}</button>
                     </td>
@@ -174,7 +203,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
             })}
           </tbody>
         </table></div>
-        {ok && kpis.length ? <div className="bar-actions"><button className="btn primary">{t("btn.save")}</button></div> : null}
+        {anyEditable ? <div className="bar-actions"><button className="btn primary">{t("btn.save")}</button></div> : null}
       </form>
     </>
   );

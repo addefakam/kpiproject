@@ -5,6 +5,7 @@ import { can, kpiInScope, type CurrentUser } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { editable, planEditable, upsertEntry, upsertPlan } from "@/lib/workflow";
 import { locationsFor } from "@/lib/view";
+import { entryLockedFor, planLockedFor } from "@/lib/locks";
 import type { PT } from "@/lib/period";
 import type { Proposal } from "./tools";
 
@@ -59,6 +60,7 @@ async function runRaawwii(u: CurrentUser, p: RaawwiiPayload) {
     if (!k || !k.active || !k.locations.length || !locs.has(it.locationId) || !kpiInScope(u, k, it.locationId)) { skipped++; continue; }
     const ex = await prisma.entry.findUnique({ where: { fyId_periodTypeId_periodNo_locationId_kpiId: { fyId: fy.id, periodTypeId: pt.id, periodNo: p.pno, locationId: it.locationId, kpiId: k.id } } });
     if (!(await editable(u, ex?.status ?? null, fy))) { skipped++; continue; }
+    if (await entryLockedFor(u, fy.id, pt.id, p.pno, it.locationId, k.id)) { skipped++; continue; }
     const vals = { planOverride: ex?.planOverride ?? null, actual: it.actual, male: k.genderSplit ? it.male : null, female: k.genderSplit ? it.female : null, comment: it.comment };
     if (await upsertEntry(u, fy, pt, p.pno, it.locationId, k.id, vals, ex)) saved++;
   }
@@ -73,6 +75,7 @@ async function runKaroora(u: CurrentUser, p: KarooraPayload) {
   for (const it of p.items) {
     const k = await prisma.kpi.findUnique({ where: { id: it.kpiId }, include: { sector: true, locations: { where: { locationId: it.locationId } } } });
     if (!k || !k.active || !k.locations.length || !locs.has(it.locationId) || !kpiInScope(u, k, it.locationId)) { skipped++; continue; }
+    if (await planLockedFor(u, fy.id, k.id)) { skipped++; continue; }
     if (await upsertPlan(u, fy.id, it.locationId, k.id, it.value)) saved++;
   }
   return { saved, skipped };

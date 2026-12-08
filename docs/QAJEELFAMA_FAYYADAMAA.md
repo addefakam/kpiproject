@@ -124,6 +124,13 @@ Bara baajataa haaraa jalqabuuf: *Bara baajataa > Haaraa dabali*, "Bara ammaa" fi
 
 Waan haquu: daataa qabu (fkn. KPI gabaafame) haquun hin danda'amu; "Hojii irra jira" haquun dhoksi.
 
+### Cufaa Daataa (Bulchaa Sirnaa qofa)
+
+- **Karoora Waggaa**: *Karoora Waggaa* irratti Damee filadhu, *🔒 Karoora Damee cufi* tuqi (KPI damee sanaa hunda cufa), yookaan sarara KPI tokkoo irratti *Cufi* tuqi (KPI sana qofa). *Bani* deebisee bana.
+- **Galtee Daataa**: *Galtee Daataa* irratti *🔒 Yeroo kana cufi* (Bara + Yeroo filatame, Damee fi Aanaa hundaaf), yookaan *Bulchiinsa > Cufaa Daataa* irratti Bara, Yeroo (yookaan "Yeroo hunda"), Damee fi Aanaa (filannoo) fi Yaada galchii *Cufi* tuqi.
+- Yeroo cufamee jiru fayyadamaan bulchaa hin taane galchuu, jijjiiruu fi erguu hin danda'u: fuula, Galchii hedduu (Excel/CSV) fi Gaaffii AI dabalatee (server irratti mirkanaa'a). Sararri cufame 🔒 agarsiisa. Bulchaan ni gulaala.
+- Cufuu fi banuun hundi (eenyu, yoom) *Bulchiinsa > Cufaa Daataa > Seenaa cufuu fi banuu* fi *Seenaa jijjiiramaa* keessatti galmaa'a.
+
 ## 10. Kuusaa (backup)
 
 - **Bulchiinsa > Kuusaa (backup) buusi**: gabatee hunda Excel tokko keessatti (sheet tokko tokkoon) buusa. Torban tokkotti yoo xiqqaate al tokko buusii bakka biraatti (USB / Drive) olkaa'i.

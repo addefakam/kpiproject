@@ -7,6 +7,7 @@ import { settingNum } from "./settings";
 import { numOrError, type ImportRec } from "./excel";
 import { editable, planEditable, requiredCommentCodes, submitRows, upsertEntry, upsertPlan } from "./workflow";
 import { audit } from "./audit";
+import { lockCache, entryLock, planLock } from "./locks";
 import type { Flash } from "./flash";
 import type { PT } from "./period";
 
@@ -41,6 +42,7 @@ export async function validateImport(u: CurrentUser, recs: ImportRec[], t: TFn):
   const [sc, sl] = scope(u);
   const ok: OkRec[] = [], errs: ErrRec[] = [];
   const seen = new Map<string, string>();
+  const locksOf = lockCache();
   const str = (v: unknown) => (v === null || v === undefined ? "" : String(v).trim());
   for (const rec of recs) {
     const line = `${rec.sheet} #${rec.line}`;
@@ -67,6 +69,12 @@ export async function validateImport(u: CurrentUser, recs: ImportRec[], t: TFn):
       nums[key] = v;
     }
     if (fy?.locked) problems.push(t("imp.err_locked", { v: fy.label }));
+    // Cufaa bulchaa (Bara + Yeroo, Damee/Aanaa; Karoora Damee/KPI): fayyadamaa bulchaa hin taaneef sararri hin galu
+    if (fy && pt && pno !== null && kpi && loc && !u.role.canAdmin) {
+      const lk = await locksOf(fy.id);
+      if (entryLock(lk, pt.id, pno, kpi.sectorId, loc.id)) problems.push(t("lock.imp_entry", { code: kpi.code, loc: loc.name }));
+      if (nums.annualPlan !== null && planLock(lk, kpi)) problems.push(t("lock.imp_plan", { code: kpi.code }));
+    }
     let existing: Awaited<ReturnType<typeof prisma.entry.findUnique>> = null;
     if (!problems.length) {
       const key = [fy!.id, pt!.id, pno, loc!.id, kpi!.id].join(":");
@@ -150,7 +158,7 @@ export async function applyImport(u: CurrentUser, data: { recs: ImportRec[]; sub
       const [fyId, ptId, pno, locId] = k.split(":").map(Number);
       const fy = fys.get(fyId)!;
       const rows = allRows(await compute(fy, pts.get(ptId)!, pno, { locationId: locId, scopeSector: sc, scopeKpi: kw })).filter((x) => kpiIds.has(x.kpiId));
-      const [done, skipped] = await submitRows(u, rows, fy);
+      const [done, skipped] = await submitRows(u, rows, fy, pts.get(ptId)!, pno);
       total += done;
       for (const x of skipped) msgs.push(["warning", t("entry.need_comment", { code: x.code, flags: x.flags.join(", ") })]);
     }

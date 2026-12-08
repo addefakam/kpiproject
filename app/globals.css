@@ -438,3 +438,12 @@ body.ai-open .ai-fab{display:none}
   body.ai-open{overflow:hidden}
 }
 @media print{.ai-fab,.ai-panel{display:none!important}}
+/* Cufaa daataa (Karoora / Galtee) */
+.btn.warn{background:var(--amber-bg);border-color:#f1d9a8;color:#7a5212}.btn.warn:hover{background:#fbeccc}
+.lock-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;margin:12px 0 6px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.lock-bar>span:nth-child(2){flex:1;min-width:220px}
+.lock-bar.on{background:var(--amber-bg);border-color:#f1d9a8;color:#7a5212}
+.lock-ico{font-size:18px;line-height:1}
+.lock-tag{margin-left:6px;font-size:12px;cursor:help}
+tr.locked>td{background:#fdf8ee}
+.st-locked{color:#7a5212;border-color:#f1d9a8;background:var(--amber-bg)}

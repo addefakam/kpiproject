@@ -18,6 +18,7 @@ export default async function AdminIndex() {
         <div className="card"><h3>{t("adm.grp_main")}</h3><ul className="links">
           <li><a href="/kpi">{t("tbl.kpi")}</a> <span className="muted">({kpi})</span></li>
           <li><a href="/bulchiinsa/itti-gaafatamtoota">{t("own.title")}</a></li>
+          <li><a href="/bulchiinsa/cufaa">🔒 {t("lock.title")}</a></li>
           <li><a href="/bulchiinsa/fayyadamtoota">{t("tbl.user")}</a> <span className="muted">({user})</span></li>
           <li><a href="/bulchiinsa/qindaaina">{t("tbl.setting")}</a> <span className="muted">({setting})</span></li>
           <li><a href="/bulchiinsa/jechoota">{t("tbl.label")}</a> <span className="muted">({label})</span></li>

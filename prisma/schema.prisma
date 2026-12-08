@@ -49,6 +49,7 @@ model Location {
   users    User[]
   plans    Plan[]
   entries  Entry[]
+  locks    DataLock[]
 
   @@map("location")
 }
@@ -63,6 +64,7 @@ model Sector {
   active  Boolean @default(true)
   kpis    Kpi[]
   users   User[]
+  locks   DataLock[]
 
   @@map("sector")
 }
@@ -119,6 +121,7 @@ model PeriodType {
   active         Boolean      @default(true)
   names          PeriodName[]
   entries        Entry[]
+  locks          DataLock[]
 
   @@map("period_type")
 }
@@ -144,6 +147,7 @@ model FiscalYear {
   locked      Boolean @default(false)
   plans       Plan[]
   entries     Entry[]
+  locks       DataLock[]
 
   @@map("fiscal_year")
 }
@@ -197,6 +201,7 @@ model Kpi {
   locations     KpiLocation[]
   plans         Plan[]
   entries       Entry[]
+  locks         DataLock[]
 
   @@map("kpi")
 }
@@ -294,6 +299,31 @@ model Entry {
   @@unique([fyId, periodTypeId, periodNo, locationId, kpiId])
   @@index([fyId, periodTypeId, periodNo])
   @@map("entry")
+}
+
+/// Cufaa daataa (bulchaa qofatu cufa/bana). Fayyadamaan bulchaa hin taane waan cufame hin uumu, hin jijjiiru, hin galchu.
+/// kind = "plan" (Karoora Waggaa): fyId + sectorId (Damee guutuu) yookaan kpiId (KPI tokko).
+/// kind = "entry" (Galtee Daataa): fyId + periodTypeId/periodNo (null = hunda) + sectorId/locationId (null = hunda).
+model DataLock {
+  id           Int         @id @default(autoincrement())
+  kind         String
+  fyId         Int
+  fy           FiscalYear  @relation(fields: [fyId], references: [id], onDelete: Cascade)
+  sectorId     Int?
+  sector       Sector?     @relation(fields: [sectorId], references: [id], onDelete: Cascade)
+  kpiId        Int?
+  kpi          Kpi?        @relation(fields: [kpiId], references: [id], onDelete: Cascade)
+  periodTypeId Int?
+  periodType   PeriodType? @relation(fields: [periodTypeId], references: [id], onDelete: Cascade)
+  periodNo     Int?
+  locationId   Int?
+  location     Location?   @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  note         String?
+  createdBy    Int?
+  createdAt    DateTime    @default(now())
+
+  @@index([kind, fyId])
+  @@map("data_lock")
 }
 
 model Audit {
