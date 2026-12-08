@@ -41,7 +41,8 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     ink: hex(s.ppt_color_ink, "1D2329"), muted: hex(s.ppt_color_muted, "6B7480"), line: hex(s.ppt_color_line, "E5E8EC"),
     soft: hex(s.ppt_color_soft, "F4F6F8"), accent: hex(s.ppt_color_accent, "1D2329"), link: hex(s.ppt_color_link, "1F4E79"),
     // Mata-duree fuulaa, mataa gabatee fi maqaa axis X: halluu ifa ta'e (gurraacha miti)
-    title: hex(s.ppt_color_title, "0B5C6B"), th: hex(s.ppt_color_table_head, "164E63"), axis: hex(s.ppt_color_axis, "334155"),
+    title: hex(s.ppt_color_title, "0B5C6B"), th: hex(s.ppt_color_table_head, "164E63"),
+    box: hex(s.ppt_color_insight_box, "0B5C6B"), boxAccent: hex(s.ppt_color_insight_accent, "FBBF24"), axis: hex(s.ppt_color_axis, "334155"),
     red: hex(s.ppt_flag_top, "D52B1E"), black: hex(s.ppt_flag_bottom, "111111"), green: hex(s.ppt_flag_tree, "1E7B34"), none: "C4CAD1",
   };
   const F = { head: s.ppt_font_head || "Georgia", body: s.ppt_font_body || "Calibri" };
@@ -143,7 +144,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
   const bars = (sl: Slide, items: Bar[], x: number, y: number, w: number, h: number, labelW: number) => {
     const cnt = Math.max(items.length, 1);
     const rowH = Math.min(h / cnt, 0.55);
-    const valW = 1.0, rightW = items.some((i) => i.right) ? 0.8 : 0;
+    const valW = 1.1, rightW = items.some((i) => i.right) ? 0.8 : 0;
     // % karoora waggaa: kolomii dabalataa (yoo jiraate)
     const annW = items.some((i) => i.annual !== undefined) ? 0.95 : 0;
     const tx = x + labelW + 0.15, tw = w - labelW - 0.15 - valW - annW - rightW;
@@ -152,8 +153,8 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     items.forEach((it, i) => {
       const ry = y + i * rowH;
       if (i % 2 === 1) sl.addShape(p.ShapeType.rect, { x, y: ry, w, h: rowH, fill: { color: "FAFBFC" }, line: noLine("FAFBFC") });
-      const fs = rowH < 0.4 ? 12 : 14;
-      const lfs = rowH < 0.3 ? 12 : rowH < 0.4 ? 14 : 16; // maqaa axis: guddaa fi ifa
+      const fs = rowH < 0.4 ? 14 : 16;
+      const lfs = rowH < 0.3 ? 14 : rowH < 0.4 ? 16 : 18; // maqaa axis: guddaa fi ifa
       const lcol = C.axis;
       sl.addText(
         it.sub ? [{ text: it.label, options: { fontSize: lfs, bold: true, color: lcol, breakLine: true } }, { text: it.sub, options: { fontSize: fs - 1, color: C.muted } }] : [{ text: it.label, options: { bold: true, color: lcol } }],
@@ -178,17 +179,17 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
 
   /** Column (gara olii) aanaaleef: fuula bal'ina KPI irratti. */
   const columns = (sl: Slide, items: Bar[], x: number, y: number, w: number, h: number) => {
-    const axisW = 0.6, labH = 0.8, valH = 0.32;
+    const axisW = 0.45, labH = 0.95, valH = 0.34;
     const px = x + axisW, pw = w - axisW, ph = h - labH - valH, py = y + valH;
     const cnt = Math.max(items.length, 1), cw = pw / cnt, bw = Math.min(cw * 0.6, 0.7);
     // Maqaa axis X: hanga danda'ametti guddaa (≤ 20 pt), jecha dheeraa citu malee bal'ina kolomii keessa akka galu
     const longest = Math.max(4, ...items.map((it) => Math.max(...clip(it.label, 22).split(/\s+/).map((w) => w.length))));
-    const xfs = Math.round(Math.max(12, Math.min(20, (cw * 0.95 * 72) / (0.55 * longest))));
+    const xfs = Math.round(Math.max(16, Math.min(24, (cw * 0.97 * 72) / (0.56 * longest))));
     const yOf = (v: number) => py + ph - (Math.max(0, Math.min(v, cmax)) / cmax) * ph;
     const step = cmax > 2 ? 0.5 : 0.25;
     for (let v = 0; v <= cmax + 1e-9; v += step) {
       sl.addShape(p.ShapeType.line, { x: px, y: yOf(v), w: pw, h: 0, line: { color: v === 0 ? C.line : "EEF0F3", width: 0.5 } });
-      sl.addText(`${Math.round(v * 100)}%`, { x, y: yOf(v) - 0.1, w: axisW - 0.06, h: 0.2, fontFace: F.body, fontSize: 11, color: C.axis, align: "right", margin: 0 });
+      sl.addText(`${Math.round(v * 100)}%`, { x, y: yOf(v) - 0.1, w: axisW - 0.06, h: 0.2, fontFace: F.body, fontSize: 12, bold: true, color: C.axis, align: "right", margin: 0 });
     }
     sl.addShape(p.ShapeType.line, { x: px, y: yOf(target), w: pw, h: 0, line: { color: C.ink, width: 1.25, dashType: "dash" } });
     items.forEach((it, i) => {
@@ -196,7 +197,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
       if (it.value !== null) {
         const top = yOf(it.value), col = it.color ?? hex(it.band?.color, C.none);
         sl.addShape(p.ShapeType.rect, { x: cx, y: top, w: bw, h: Math.max(py + ph - top, 0.02), fill: { color: col }, line: noLine(col) });
-        sl.addText(fmtPct(it.value), { x: px + i * cw, y: top - valH, w: cw, h: valH, fontFace: F.body, fontSize: 13, bold: true, color: C.ink, align: "center", valign: "bottom", margin: 0 });
+        sl.addText(fmtPct(it.value), { x: px + i * cw, y: top - valH, w: cw, h: valH, fontFace: F.body, fontSize: 15, bold: true, color: C.ink, align: "center", valign: "bottom", margin: 0 });
       } else {
         sl.addText("–", { x: px + i * cw, y: py + ph - valH, w: cw, h: valH, fontFace: F.body, fontSize: 9, color: C.muted, align: "center", margin: 0 });
       }
@@ -210,29 +211,32 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     if (color) sl.addShape(p.ShapeType.rect, { x: x + 0.22, y: y + 0.2, w: 0.5, h: 0.05, fill: { color }, line: noLine(color) });
     // Fagoo irraa akka dubbifamuuf: qubee guddaa fi halluu dukkanaa'aa
     const big = h > 1.2 && w > 2.2, tall = !big && h >= 1.45; // tall: tile dheeraa fi dhiphaa (barreeffamni sarara 2)
-    const labH = big ? 0.3 : tall ? 0.4 : 0.26, valY = y + 0.25 + labH + 0.03, noteH = tall ? 0.38 : big ? 0.28 : 0.22;
-    sl.addText(label, { x: x + 0.18, y: y + 0.25, w: w - 0.3, h: labH, fontFace: F.body, fontSize: big ? 13 : 11.5, bold: true, color: C.axis, valign: "top", margin: 0, fit: "shrink" });
-    sl.addText(value, { x: x + 0.18, y: valY, w: w - 0.3, h: big ? 0.52 : 0.36, fontFace: F.head, fontSize: big ? 30 : 22, bold: true, color: C.ink, valign: "top", margin: 0, fit: "shrink" });
-    if (note) sl.addText(note, { x: x + 0.18, y: y + h - noteH - 0.06, w: w - 0.3, h: noteH, fontFace: F.body, fontSize: big ? 12 : 10.5, color: C.axis, valign: "bottom", margin: 0, fit: "shrink" });
+    const labH = big ? 0.32 : 0.44, valY = y + 0.25 + labH + 0.02, noteH = tall ? 0.42 : big ? 0.3 : 0.22;
+    sl.addText(label, { x: x + 0.16, y: y + 0.25, w: w - 0.26, h: labH, fontFace: F.body, fontSize: big ? 15 : 13, bold: true, color: C.ink, valign: "top", margin: 0, fit: "shrink" });
+    sl.addText(value, { x: x + 0.16, y: valY, w: w - 0.26, h: big ? 0.55 : 0.4, fontFace: F.head, fontSize: big ? 32 : 24, bold: true, color: C.ink, valign: "top", margin: 0, fit: "shrink" });
+    if (note) sl.addText(note, { x: x + 0.16, y: y + h - noteH - 0.05, w: w - 0.26, h: noteH, fontFace: F.body, fontSize: big ? 14 : 12, bold: true, color: C.axis, valign: "bottom", margin: 0, fit: "shrink" });
   };
 
   /** Hubannoo (insight) tarreeffama. */
   const insights = (sl: Slide, x: number, y: number, w: number, h: number, head: string, pts: string[]) => {
-    sl.addShape(p.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.12, fill: { color: C.soft }, line: noLine(C.soft) });
-    sl.addText(head, { x: x + 0.25, y: y + 0.15, w: w - 0.5, h: 0.4, fontFace: F.head, fontSize: 18, bold: true, color: C.title, margin: 0 });
-    // Fagoo irraa akka dubbifamuuf: 16 pt (yoo bakki hin ga'u 14 pt); qabxiiwwan bakka hin qabne ni hafu
-    const bw = w - 0.5, bh = h - 0.75;
+    // Sanduuqa cimaa: bakka duubaa teal dukkanaa'aa, barreeffama adii, akka fagoo irraa mul'atuuf
+    sl.addShape(p.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.12, fill: { color: C.box }, line: noLine(C.box) });
+    sl.addShape(p.ShapeType.rect, { x: x + 0.25, y: y + 0.6, w: 0.9, h: 0.06, fill: { color: C.boxAccent }, line: noLine(C.boxAccent) });
+    sl.addText(head, { x: x + 0.25, y: y + 0.13, w: w - 0.5, h: 0.45, fontFace: F.head, fontSize: 22, bold: true, color: "FFFFFF", margin: 0, fit: "shrink" });
+    // Fagoo irraa akka dubbifamuuf: 20 pt (yoo bakki hin ga'u 18 pt); qabxiiwwan bakka hin qabne ni hafu
+    const bw = w - 0.5, bh = h - 0.9;
     const fitPts = (fs: number) => {
       const cpl = Math.max(8, Math.floor((bw - 0.2) * 72 / (fs * 0.5))), lh = (fs * 1.2) / 72, gap = 8 / 72;
       const out: string[] = []; let used = 0;
       for (const q of pts) { const need = Math.ceil(q.length / cpl) * lh + gap; if (used + need > bh) break; out.push(q); used += need; }
       return out;
     };
-    let fs = 16, shown = fitPts(16);
-    if (shown.length < Math.min(pts.length, 2)) { fs = 14; shown = fitPts(14); }
+    let fs = 20, shown = fitPts(20);
+    if (shown.length < Math.min(pts.length, 2)) { fs = 18; shown = fitPts(18); }
+    if (!shown.length) { fs = 16; shown = fitPts(16); }
     if (!shown.length && pts.length) shown = [pts[0]];
     sl.addText(shown.length ? shown.map((x2) => ({ text: x2, options: { bullet: { indent: 14 }, breakLine: true, paraSpaceAfter: 8 } })) : t("ppt.none"),
-      { x: x + 0.25, y: y + 0.62, w: bw, h: bh, fontFace: F.body, fontSize: fs, color: "0F172A", valign: "top", margin: 0, fit: "shrink" });
+      { x: x + 0.25, y: y + 0.78, w: bw, h: bh, fontFace: F.body, fontSize: fs, bold: true, color: "FFFFFF", valign: "top", margin: 0, fit: "shrink" });
   };
 
   const sumBar = (x: Summary, link?: number): Bar => ({ label: x.name, value: x.avgTd, band: x.band, annual: x.avgAnnual, right: `${x.reported}/${x.expected}`, link });
@@ -385,8 +389,8 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
       const sl = content(t("ppt.over_sector"), sec.name + (i ? ` (${i + 1})` : ""), `${t("rep.chart_kpi")} · ${t("col.pct_td")} · ${t("col.pct_annual")} · ${t("ppt.right_reported")}`, { slide: P.secCmp, label: "← " + t("ppt.back_sectors") });
       legend(sl, 0.55, 1.8);
       bars(sl, part.map((g) => ({ label: clip(`${g.code} · ${g.kpiName}`, 58), sub: g.unit ?? undefined, value: kt(g)?.pctTd ?? null, band: kt(g)?.band ?? null, annual: kt(g)?.pctAnnual ?? null, right: kt(g) ? `${kt(g)!.reported}/${kt(g)!.expected}` : "", link: P.kpi.get(g.kpiId) })),
-        0.55, 2.25, 8.4, 4.6, 3.6);
-      const px = 9.25, pw = W - 0.55 - px;
+        0.55, 2.25, 7.75, 4.6, 3.3);
+      const px = 8.5, pw = W - 0.55 - px;
       const hw = (pw - 0.15) / 2;
       tile(sl, px, 2.0, hw, t("dash.col.avg_td"), fmtPct(sec.avgTd) || "–", `${sec.band?.name ?? ""} · ${t("rep.tip_reported")} ${sec.reported}/${sec.expected}`, hex(sec.band?.color, C.none), 1.55);
       tile(sl, px + hw + 0.15, 2.0, hw, t("dash.col.avg_annual"), fmtPct(sec.avgAnnual) || "–", `${t("dash.col.flagged")} ${sec.flagged}`, "1F8A4C", 1.55);
@@ -444,13 +448,13 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
           [t("col.pct_annual"), fmtPct(tt?.pctAnnual ?? null) || "–", ""],
           [t("rep.tip_reported"), tt ? `${tt.reported}/${tt.expected}` : "–", ""],
         ];
-        tl.forEach(([l, v, nt, col], i) => tile(sl, 0.55 + i * (tw + 0.2), 1.85, tw, l, v, nt, col, 1.1));
+        tl.forEach(([l, v, nt, col], i) => tile(sl, 0.55 + i * (tw + 0.2), 1.8, tw, l, v, nt, col, 1.3));
         const rs = [...g.rows].sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
         // Raawwii Aanaa / Waajjira tokkoon tokkoon (halluu adda addaa) + gabatee isaa
-        sl.addText(t("ppt.by_location"), { x: 0.55, y: 3.08, w: 6, h: 0.3, fontFace: F.head, fontSize: 13, bold: true, color: C.ink, margin: 0 });
-        const TX = 6.75; // gabatee: bal'ina ga'aa mataa 14 pt'f
+        sl.addText(t("ppt.by_location"), { x: 0.55, y: 3.22, w: 6, h: 0.3, fontFace: F.head, fontSize: 13, bold: true, color: C.ink, margin: 0 });
+        const TX = 6.95; // gabatee: bal'ina ga'aa mataa 14 pt'f; chart bal'aa maqaa axis X guddaaf
         const byLoc = [...g.rows].sort((a, b) => a.lsort - b.lsort);
-        columns(sl, byLoc.map((r) => ({ label: r.locationName, value: r.pctAnnual, band: r.band, color: locColor(r.locationId), link: P.loc.get(r.locationId) })), 0.55, 3.45, TX - 0.85, 3.4);
+        columns(sl, byLoc.map((r) => ({ label: r.locationName, value: r.pctAnnual, band: r.band, color: locColor(r.locationId), link: P.loc.get(r.locationId) })), 0.5, 3.55, TX - 0.7, 3.35);
         {
           const th = (x: string, align: "left" | "right" = "right") => ({ text: x, options: { bold: true, fontSize: 14, color: "FFFFFF", fill: { color: C.th }, align, valign: "middle" as const, margin: [2, 4, 2, 4] } });
           const num = (x: string, extra: Record<string, unknown> = {}) => ({ text: x, options: { align: "right" as const, ...extra } });
@@ -461,9 +465,9 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
             num(big(r.annualPlan)), num(big(r.planTd)), num(big(r.actual), { bold: true }),
             num(fmtPct(r.pctTd) || "–", { color: hex(r.band?.color, C.ink) }), num(fmtPct(r.pctAnnual) || "–"),
           ]);
-          const rh = Math.min(0.28, 2.45 / Math.max(1, trows.length));
+          const rh = Math.min(0.26, 2.0 / Math.max(1, trows.length));
           sl.addTable([[th(t("col.location"), "left"), th(t("col.annual_plan")), th(t("col.plan_td")), th(t("col.actual")), th(t("col.pct_td")), th(t("col.pct_annual"))], ...trows] as unknown as PptxGenJS.TableRow[],
-            { x: TX, y: 3.1, w: W - 0.55 - TX, colW: [1.1, 0.95, 0.98, 0.98, 1.01, 1.01], fontFace: F.body, fontSize: 8.5, color: C.ink, border: { type: "solid", color: C.line, pt: 0.5 }, rowH: [0.85, ...trows.map(() => rh)], autoPage: false });
+            { x: TX, y: 3.22, w: W - 0.55 - TX, colW: [1.1, 0.93, 0.95, 0.95, 0.95, 0.95], fontFace: F.body, fontSize: 8.5, color: C.ink, border: { type: "solid", color: C.line, pt: 0.5 }, rowH: [0.85, ...trows.map(() => rh)], autoPage: false });
         }
         const pts: string[] = [];
         const ok = rs.filter((r) => r.pctTd !== null);
@@ -480,7 +484,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
         if (flagged.length) pts.push(t("ppt.kd_flags", { list: flagged.slice(0, 4).join("; ") }));
         for (const r of rs.filter((x) => x.comment).slice(0, 2)) pts.push(`${r.locationName}: “${clip(r.comment!, 90)}”`);
         {
-          const ty = 3.1 + 0.85 + Math.min(0.28, 2.45 / Math.max(1, g.rows.length)) * g.rows.length + 0.15;
+          const ty = 3.22 + 0.85 + Math.min(0.26, 2.0 / Math.max(1, g.rows.length)) * g.rows.length + 0.12;
           const ih = (base ? 6.4 : 6.85) - ty;
           if (ih > 0.9) insights(sl, TX, ty, W - 0.55 - TX, ih, t("ppt.insights"), pts);
         }
