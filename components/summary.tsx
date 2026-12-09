@@ -63,7 +63,7 @@ export function SummaryTable({ t, caption, data, bands, link, base, reorder = fa
                 <td className="n">{s.kpiCount}</td>
                 <td className="n">{s.reported} / {s.expected}</td>
                 <td><Bar v={s.avgTd} bands={bands} /> {fmtPct(s.avgTd)}</td>
-                <td className="n">{fmtPct(s.avgAnnual)}</td>
+                <td><Bar v={s.avgAnnual} bands={bands} color="#1f8a4c" /> {fmtPct(s.avgAnnual)}</td>
                 {bands.map((b) => <td key={b.id} className="n">{s.bands[b.id] ?? ""}</td>)}
                 <td className="n">{s.missing ? <a href={"/qulqullina" + qs(f) + "#missing"}>{s.missing}</a> : null}</td>
                 <td className="n">{s.flagged ? <a href={"/qulqullina" + qs(f)}>{s.flagged}</a> : null}</td>

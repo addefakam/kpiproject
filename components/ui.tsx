@@ -60,10 +60,11 @@ export const StatusBadge = ({ s, t }: { s: string | null | undefined; t: TFn }) 
 
 export const Flags = ({ codes }: { codes: string[] }) => <>{codes.map((c) => <span key={c} className="flag" title={c}>{c}</span>)}</>;
 
-export function Bar({ v, bands }: { v: number | null | undefined; bands: Band[] }) {
+/** Sarara raawwii. `color` yoo kenname halluu dhaabbataa (fkn. % Karoora Waggaa), yoo hin kennamne halluu sadarkaa (band). */
+export function Bar({ v, bands, color }: { v: number | null | undefined; bands: Band[]; color?: string }) {
   if (v === null || v === undefined) return null;
   const b = bands.find((x) => v >= x.minPct) ?? bands[bands.length - 1];
-  return <span className="bar"><span style={{ width: `${Math.min(v * 100, 100)}%`, background: b ? b.color : "#999" }} /></span>;
+  return <span className="bar"><span style={{ width: `${Math.min(v * 100, 100)}%`, background: color ?? (b ? b.color : "#999") }} /></span>;
 }
 
 export function PageHead({ title, sub, over, children }: { title: React.ReactNode; sub?: React.ReactNode; over?: string; children?: React.ReactNode }) {
