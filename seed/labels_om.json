@@ -726,12 +726,12 @@
  "act.week_hide": "Torban dhokse",
  "act.week_show": "Torban agarsiise",
  "act.week_update": "Torban jijjiire",
- "week.close_confirm": "{period} cufuu? Raawwiin ji'aa daataa torbanoota hanga ammaa galfamanii ta'ee hafa; fayyadamaan biraa hin jijjiiru. Galtee Daataan ji'a itti aanutti darba.",
+ "week.close_confirm": "{period} cufuu? Raawwiin ji'aa daataa torbanoota hanga ammaa galfamanii ta'a (gatiin ji'aa duraanii torbanoota qabu bakka bu'a); fayyadamaan biraa hin jijjiiru. Galtee Daataan ji'a itti aanutti darba.",
  "week.close_month": "Ji'a kana cufi",
  "week.help": "Galtee torbanaan: torban tokko tokkoof raawwii torban sanaa qofa galchi. KPI baay'inaa: Raawwii Hanga Ammaa = Hanga ji'a darbee + ida'ama torbanootaa. KPI % fi KPI Gadi: gatii torban dhumaa.",
  "week.hidden": "{week} dhokfameera.",
  "week.hidden_tag": "dhokfame",
- "week.legacy": "Gatii ji'aa kallattiin galfame (torban malee): {v}",
+ "week.legacy": "Gatii ji'aa duraanii (Gabaasa irratti hanga cufaatti): {v}",
  "week.mode_last": "Torban dhumaa",
  "week.mode_sum": "Ida'ama torbanootaa",
  "week.month_closed": "{period} cufameera. Gabaasni daataa torbanoota hanga cufaatti galfaman fayyadama.",
@@ -745,5 +745,6 @@
  "week.saved": "Torbanoota {n} olkaa'aman; Raawwii ji'aa {m} haaromfame.",
  "week.shown": "{week} ni mul'ata.",
  "week.to_date": "Raawwii Hanga Ammaa",
- "week.visibility": "Torbanoota (bulchaa: tuqii agarsiisi/dhoksi):"
+ "week.visibility": "Torbanoota (bulchaa: tuqii agarsiisi/dhoksi):",
+ "week.legacy_hint": "Gatiin ji'aa duraanii hin jijjiiramu. Torbanoonni cinaatti kuufamu; bulchaan ji'a yoo cufe Raawwiin ji'aa torbanoota irraa herregamee bakka bu'a."
 }

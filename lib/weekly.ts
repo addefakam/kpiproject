@@ -87,13 +87,40 @@ export async function rollForward(userId: number | null, fy: Pick<FY, "id">, pt:
     const v = monthFromWeeks("sum", weeks, prev, info.split);
     if (!v) return;
     const e = await prisma.entry.findUnique({ where: { fyId_periodTypeId_periodNo_locationId_kpiId: { fyId: fy.id, periodTypeId: pt.id, periodNo: pno, locationId, kpiId } } });
+    // gatii ji'aa duraanii (cufaa dura): hin jijjiiramu; ji'oonni booda isa irraa ka'u
+    if (e && !e.weekly && e.actual !== null) return;
     if (e && e.actual === v.actual && e.male === v.male && e.female === v.female) continue;
     if (e) {
-      await prisma.entry.update({ where: { id: e.id }, data: { ...v, updatedBy: userId, updatedAt: new Date(), version: { increment: 1 } } });
+      await prisma.entry.update({ where: { id: e.id }, data: { ...v, weekly: true, updatedBy: userId, updatedAt: new Date(), version: { increment: 1 } } });
       await audit("entry_update", userId, "entry", e.id, { old: { actual: e.actual, male: e.male, female: e.female }, new: v, weekly_roll: true });
     } else {
-      const n = await prisma.entry.create({ data: { fyId: fy.id, periodTypeId: pt.id, periodNo: pno, locationId, kpiId, ...v, status: "draft", createdBy: userId, updatedBy: userId, updatedAt: new Date() } });
+      const n = await prisma.entry.create({ data: { fyId: fy.id, periodTypeId: pt.id, periodNo: pno, locationId, kpiId, ...v, weekly: true, status: "draft", createdBy: userId, updatedBy: userId, updatedAt: new Date() } });
       await audit("entry_create", userId, "entry", n.id, { ...v, weekly_roll: true });
     }
   }
+}
+
+/**
+ * Cufaa ji'aa: gatii ji'aa duraanii (kallattiin galfame) qabu kan torbanoota qabu hundaaf Raawwii ji'aa torbanoota irraa
+ * herregi (ida'ama / torban dhumaa), achiis ji'oota itti aanan haaromsi. Gatiin duraanii audit keessatti hafa.
+ */
+export async function finalizeMonth(userId: number, fy: Pick<FY, "id">, pt: Pick<PT, "id" | "periodsPerYear">, pno: number) {
+  if (pt.periodsPerYear !== 12) return 0;
+  const weeks = await loadWeeks(fy.id, pt.id, pno);
+  const prev = await prevToDate(fy.id, pt.id, pno);
+  let n = 0;
+  for (const [k, ws] of weeks) {
+    const [kpiId, locationId] = k.split(":").map(Number);
+    const e = await prisma.entry.findUnique({ where: { fyId_periodTypeId_periodNo_locationId_kpiId: { fyId: fy.id, periodTypeId: pt.id, periodNo: pno, locationId, kpiId } } });
+    if (!e || e.weekly) continue;
+    const info = await kpiWeekInfo(kpiId);
+    if (!info) continue;
+    const v = monthFromWeeks(info.mode, ws, prev.get(k) ?? null, info.split);
+    if (!v) continue;
+    await prisma.entry.update({ where: { id: e.id }, data: { ...v, weekly: true, updatedBy: userId, updatedAt: new Date(), version: { increment: 1 } } });
+    await audit("entry_update", userId, "entry", e.id, { old: { actual: e.actual, male: e.male, female: e.female }, new: v, month_close: true });
+    await rollForward(userId, fy, pt, pno + 1, kpiId, locationId);
+    n++;
+  }
+  return n;
 }

@@ -75,6 +75,14 @@ export async function saveEntryAction(fd: FormData) {
       if (bad && !rowChanged) continue;
       if (rowChanged) wChanged++;
       const vals: EntryVals = { planOverride: r.planOverride, actual: r.actual, male: r.male, female: r.female, comment: r.comment };
+      const existing = r.entryId ? await prisma.entry.findUnique({ where: { id: r.entryId } }) : null;
+      // Gatii ji'aa duraanii (kallattiin galfame): hanga bulchaan ji'a cufutti hin jijjiiramu; torbanoonni cinaatti kuufamu
+      const legacy = !!existing && !existing.weekly && existing.actual !== null;
+      if (legacy) {
+        if (fd.has(`c_${id}`)) vals.comment = String(fd.get(`c_${id}`) ?? "").trim() || null;
+        if (await upsertEntry(u, fy, pt, pno, r.locationId, r.kpiId, vals, existing, false)) changed++;
+        continue;
+      }
       const wk = [...now.values()];
       const mode = weekMode({ unit: r.unit, higherIsBetter: r.higherIsBetter, aggKind: r.aggKind });
       const m = monthFromWeeks(mode, wk, prevMap.get(k) ?? null, r.genderSplit);
@@ -82,8 +90,7 @@ export async function saveEntryAction(fd: FormData) {
       // torbanoota hunda haqe: Raawwiin ji'aa duwwaa ta'a; torbanni duraan hin jirre (daataa ji'aa duraanii) hin tuqamu
       else if (before.length) vals.actual = vals.male = vals.female = null;
       if (fd.has(`c_${id}`)) vals.comment = String(fd.get(`c_${id}`) ?? "").trim() || null;
-      const existing = r.entryId ? await prisma.entry.findUnique({ where: { id: r.entryId } }) : null;
-      if (await upsertEntry(u, fy, pt, pno, r.locationId, r.kpiId, vals, existing)) changed++;
+      if (await upsertEntry(u, fy, pt, pno, r.locationId, r.kpiId, vals, existing, true)) changed++;
     }
     msgs.push(["success", t("week.saved", { n: wChanged, m: changed })]);
   } else for (const r of allRows(await load())) {

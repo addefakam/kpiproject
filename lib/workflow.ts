@@ -49,15 +49,16 @@ const FIELDS = ["planOverride", "actual", "male", "female", "comment"] as const;
 type ExistingEntry = Awaited<ReturnType<typeof prisma.entry.findUnique>>;
 
 /** Galtee haaraa uumi yookaan jijjiiri. true = jijjiirameera. */
-export async function upsertEntry(u: CurrentUser, fy: FY, pt: PT, pno: number, locationId: number, kpiId: number, vals: EntryVals, existing: ExistingEntry) {
+/** weekly: true = gatiin torbanoota irraa herregame (Galtee torbanaa); false = gatii ji'aa kallattiin (galchii Excel, AI, galtee ji'aa) */
+export async function upsertEntry(u: CurrentUser, fy: FY, pt: PT, pno: number, locationId: number, kpiId: number, vals: EntryVals, existing: ExistingEntry, weekly = false) {
   // Cufaa Galtee (Bara + Yeroo, Damee/Aanaa): fayyadamaa bulchaa hin taaneef hin jijjiiramu
   if (await entryLockedFor(u, fy.id, pt.id, pno, locationId, kpiId)) return false;
   if (existing) {
-    if (FIELDS.every((f) => (existing[f] ?? null) === (vals[f] ?? null))) return false;
+    if (FIELDS.every((f) => (existing[f] ?? null) === (vals[f] ?? null)) && existing.weekly === weekly) return false;
     let status = existing.status;
     if (status === "approved" && !u.role.canAdmin) status = "draft";
     if (status === "returned") status = "draft";
-    await prisma.entry.update({ where: { id: existing.id }, data: { ...vals, status, updatedBy: u.id, updatedAt: new Date(), version: { increment: 1 } } });
+    await prisma.entry.update({ where: { id: existing.id }, data: { ...vals, weekly, status, updatedBy: u.id, updatedAt: new Date(), version: { increment: 1 } } });
     await audit("entry_update", u.id, "entry", existing.id, { old: Object.fromEntries(FIELDS.map((f) => [f, existing[f]])), new: vals });
     // Galtee torbanaa: ji'oota itti aanan Raawwii Hanga Ammaa isaanii haaromsu
     if (existing.actual !== vals.actual || existing.male !== vals.male || existing.female !== vals.female) await rollForward(u.id, fy, pt, pno + 1, kpiId, locationId);
@@ -65,7 +66,7 @@ export async function upsertEntry(u: CurrentUser, fy: FY, pt: PT, pno: number, l
   }
   if (FIELDS.every((f) => vals[f] === null || vals[f] === "")) return false;
   const e = await prisma.entry.create({
-    data: { fyId: fy.id, periodTypeId: pt.id, periodNo: pno, locationId, kpiId, ...vals, status: "draft", createdBy: u.id, updatedBy: u.id, updatedAt: new Date() },
+    data: { fyId: fy.id, periodTypeId: pt.id, periodNo: pno, locationId, kpiId, ...vals, weekly, status: "draft", createdBy: u.id, updatedBy: u.id, updatedAt: new Date() },
   });
   await audit("entry_create", u.id, "entry", e.id, vals);
   await rollForward(u.id, fy, pt, pno + 1, kpiId, locationId);
