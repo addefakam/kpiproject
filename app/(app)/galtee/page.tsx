@@ -11,8 +11,11 @@ import { editable, requiredCommentCodes } from "@/lib/workflow";
 import { Flags, PageHead, PeriodFilter, StatusBadge, Th, ColumnLegend } from "@/components/ui";
 import EntryGrid from "@/components/entrygrid";
 import { saveEntryAction } from "@/app/actions/entry";
-import { entryLockAction, unlockAction } from "@/app/actions/locks";
+import { entryLockAction, unlockAction, weekVisibleAction } from "@/app/actions/locks";
 import { loadLocks, entryLock, periodLock } from "@/lib/locks";
+import { int } from "@/lib/period";
+import { weeksFor, loadWeeks, prevToDate, defaultWeek } from "@/lib/weekly";
+import { weekMode, monthOnly, type WeekVal, type WV } from "@/lib/weekcalc";
 
 const dmy = (d: Date) => `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
 const cid = (r: Row) => `${r.kpiId}_${r.locationId}`;
@@ -27,11 +30,59 @@ function cellData(r: Row, tol: number) {
   };
 }
 
+type WMap = Map<string, WeekVal[]>;
+const wkey = (r: Row) => `${r.kpiId}:${r.locationId}`;
+const modeOf = (r: Row) => weekMode({ unit: r.unit, higherIsBetter: r.higherIsBetter, aggKind: r.aggKind });
+const jv = (v: WV | null | undefined) => (v ? { a: v.actual, m: v.male, f: v.female } : null);
+
+/** Galtee torbanaa: data-* herrega browser'f (torbanoota hunda, hanga ji'a darbee, gatii ji'aa duraanii) */
+function weekData(r: Row, wMap: WMap, prev: Map<string, WV>) {
+  const ws = wMap.get(wkey(r)) ?? [];
+  return {
+    "data-wmode": modeOf(r), "data-had": ws.length ? 1 : 0,
+    "data-weeks": JSON.stringify(Object.fromEntries(ws.map((w) => [w.week, jv(w)]))),
+    "data-wprev": JSON.stringify(jv(prev.get(wkey(r)))), "data-cur": JSON.stringify(jv(r)),
+  };
+}
+
+/** Seelii torban tokkoo: Raawwii (fi Dhiira/Dubartii) */
+function WeekInputs({ r, w, ed, t, wMap }: { r: Row; w: number; ed: boolean; t: TFn; wMap: WMap }) {
+  const id = cid(r), v = (wMap.get(wkey(r)) ?? []).find((x) => x.week === w);
+  if (!ed) return <div className="n">{fmtNum(v?.actual ?? null)}{r.genderSplit && v ? <div className="small muted">{fmtNum(v.male)} / {fmtNum(v.female)}</div> : null}</div>;
+  return (
+    <>
+      <input className="num wk wa" data-w={w} name={`w${w}a_${id}`} defaultValue={fmtRaw(v?.actual ?? null)} inputMode="decimal" autoComplete="off" aria-label={`${r.code} ${r.locationName} ${t("week.n", { n: w })}`} />
+      {r.genderSplit ? (
+        <div className="mf">
+          <input className="num wk wm" data-w={w} name={`w${w}m_${id}`} defaultValue={fmtRaw(v?.male ?? null)} placeholder={t("entry.male_short")} title={t("col.male")} inputMode="decimal" autoComplete="off" />
+          <input className="num wk wf" data-w={w} name={`w${w}f_${id}`} defaultValue={fmtRaw(v?.female ?? null)} placeholder={t("entry.female_short")} title={t("col.female")} inputMode="decimal" autoComplete="off" />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** Raawwii Hanga Ammaa torbanoota irraa (dubbisuuf qofa; browser keessatti yeroo barreeffamu haaromfama) */
+function ToDate({ r, ed, t, wMap }: { r: Row; ed: boolean; t: TFn; wMap: WMap }) {
+  const ws = wMap.get(wkey(r)) ?? [];
+  const mo = monthOnly(modeOf(r), ws);
+  const legacy = !ws.length && r.actual !== null;
+  return (
+    <>
+      {ed ? <input className="num act calc" readOnly tabIndex={-1} defaultValue={fmtRaw(r.actual)} aria-label={t("week.to_date")} /> : <b>{fmtNum(r.actual)}</b>}
+      {r.genderSplit ? (ed
+        ? <div className="mf"><input className="num m calc" readOnly tabIndex={-1} defaultValue={fmtRaw(r.male)} title={t("col.male")} /><input className="num f calc" readOnly tabIndex={-1} defaultValue={fmtRaw(r.female)} title={t("col.female")} /></div>
+        : <div className="small muted">{fmtNum(r.male)} / {fmtNum(r.female)}</div>) : null}
+      <div className="small muted wsum">{legacy ? t("week.legacy", { v: fmtNum(r.actual) }) : <>{t("week.month_only")}: <span className="wmo">{fmtNum(mo)}</span></>}</div>
+    </>
+  );
+}
+
 export default async function EntryPage({ searchParams }: { searchParams: Promise<SP> }) {
   const u = await requireUser("canEnter");
   const t = await getT();
   const sp = await searchParams;
-  const { sel, locations, sectors, locId, allLoc, sectorId, load, loadAllSectors } = await entrySelection(sp, u);
+  const { sel, locations, sectors, locId, allLoc, sectorId, load, loadAllSectors, cfg, weekly } = await entrySelection(sp, u);
   const { fy, pt, pno } = sel;
   const locParam = allLoc ? ALL_LOC : locId;
   const key = JSON.stringify([fy?.id, pt?.id, pno, locParam, sectorId]);
@@ -59,6 +110,15 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
   ]);
   const admin = !!u.role.canAdmin;
   const rows = allRows(groups);
+  // Galtee torbanaa (Ji'a): torbanoota fayyadamaan arguu danda'u; matrix keessatti torban tokko (wk)
+  const userWeeks = weekly ? weeksFor(cfg, admin) : [];
+  const [wMap, prevMap]: [WMap, Map<string, WV>] = weekly
+    ? await Promise.all([loadWeeks(fy.id, pt.id, pno, allLoc ? null : locId), prevToDate(fy.id, pt.id, pno, allLoc ? null : locId)])
+    : [new Map(), new Map()];
+  const wkReq = int(sp, "wk");
+  const wk = weekly ? (wkReq && userWeeks.includes(wkReq) ? wkReq : defaultWeek(fy, pno, userWeeks, cfg.count)) : null;
+  const showWeeks = allLoc ? (wk ? [wk] : []) : userWeeks;
+  const wd = (r: Row) => (weekly ? weekData(r, wMap, prevMap) : {});
   // Cufaa bulchaa (Bara + Yeroo, Damee/Aanaa): fayyadamaa bulchaa hin taaneef sararri cufame dubbisuuf qofa
   const eLock = new Map<string, boolean>(), edit = new Map<string, boolean>();
   for (const r of rows) {
@@ -69,7 +129,9 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
   const nLocked = [...eLock.values()].filter(Boolean).length;
   const anyEdit = [...edit.values()].some(Boolean);
   const pLockNow = periodLock(locks, pt.id, pno);
-  const here = "/galtee" + qs({ fy: fy.id, pt: pt.id, pno, location: locParam, sector: sectorId });
+  const here = "/galtee" + qs({ fy: fy.id, pt: pt.id, pno, location: locParam, sector: sectorId, wk: allLoc ? wk : null });
+  // Ji'a cufuu: booda ji'a banaa itti aanutti darbi (pno malee)
+  const afterClose = "/galtee" + qs({ fy: fy.id, pt: pt.id, location: locParam, sector: sectorId });
   const pname = sel.periodOpts.find(([n]) => n === pno)?.[1] ?? String(pno);
   const due = periodDue(fy, pt, pno);
   const sectorName = sectors.find((s) => s.id === sectorId)?.name ?? "";
@@ -82,7 +144,7 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
     p.total++; if (r.actual !== null) p.done++; if (r.status === "returned") p.returned++;
     prog.set(r.sectorId, p);
   }
-  const tab = (id: number) => "/galtee" + qs({ fy: fy.id, pt: pt.id, pno, location: locParam, sector: id });
+  const tab = (id: number) => "/galtee" + qs({ fy: fy.id, pt: pt.id, pno, location: locParam, sector: id, wk: allLoc ? wk : null });
   const matrixLocs = allLoc ? locations.filter((l) => rows.some((r) => r.locationId === l.id)) : [];
   const anySplit = groups.some((g) => g.genderSplit);
 
@@ -115,18 +177,44 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
         <div className={`lock-bar noprint ${nLocked ? "on" : ""}`}>
           <span className="lock-ico" aria-hidden>{nLocked ? "🔒" : "🔓"}</span>
           <span>
-            {nLocked
+            {weekly && pLockNow ? <><b>{t("week.month_closed", { period: `${pname} ${fy.label}` })}</b> {admin ? <span className="small">{t("lock.admin_can_edit")}</span> : null}</>
+              : nLocked
               ? <><b>{t(nLocked === rows.length ? "lock.entry_all_locked" : "lock.entry_some_locked", { n: nLocked, period: `${pname} ${fy.label}` })}</b> {admin ? <span className="small">{t("lock.admin_can_edit")}</span> : <span className="small">{t("lock.ask_admin")}</span>}</>
-              : t("lock.entry_open", { period: `${pname} ${fy.label}` })}
+              : t(weekly ? "week.month_open" : "lock.entry_open", { period: `${pname} ${fy.label}` })}
           </span>
           {admin ? (pLockNow ? (
             <form action={unlockAction}><input type="hidden" name="id" value={pLockNow.id} /><input type="hidden" name="back" value={here} />
-              <button className="btn" data-confirm={t("lock.unlock_period_confirm", { period: `${pname} ${fy.label}` })}>🔓 {t("lock.unlock_period")}</button></form>
+              <button className="btn" data-confirm={t(weekly ? "week.reopen_confirm" : "lock.unlock_period_confirm", { period: `${pname} ${fy.label}` })}>🔓 {t(weekly ? "week.reopen_month" : "lock.unlock_period")}</button></form>
           ) : (
-            <form action={entryLockAction}><input type="hidden" name="fy" value={fy.id} /><input type="hidden" name="pt" value={pt.id} /><input type="hidden" name="pno" value={pno} /><input type="hidden" name="back" value={here} />
-              <button className="btn warn" data-confirm={t("lock.lock_period_confirm", { period: `${pname} ${fy.label}` })}>🔒 {t("lock.lock_period")}</button></form>
+            <form action={entryLockAction}><input type="hidden" name="fy" value={fy.id} /><input type="hidden" name="pt" value={pt.id} /><input type="hidden" name="pno" value={pno} /><input type="hidden" name="back" value={weekly ? afterClose : here} />
+              <button className="btn warn" data-confirm={t(weekly ? "week.close_confirm" : "lock.lock_period_confirm", { period: `${pname} ${fy.label}` })}>🔒 {t(weekly ? "week.close_month" : "lock.lock_period")}</button></form>
           )) : null}
           {admin ? <a className="small" href={"/bulchiinsa/cufaa" + qs({ fy: fy.id })}>{t("lock.manage_link")}</a> : null}
+        </div>
+      ) : null}
+      {weekly ? (
+        <div className="week-bar noprint">
+          <span className="small muted">{t("week.help")}</span>
+          {admin ? (
+            <div className="week-vis">
+              <span className="small">{t("week.visibility")}</span>
+              {Array.from({ length: cfg.count }, (_, i) => i + 1).map((w) => (
+                <form key={w} action={weekVisibleAction}><input type="hidden" name="week" value={w} /><input type="hidden" name="back" value={here} />
+                  <button className={`chip ${cfg.visible.includes(w) ? "on" : "off"}`} title={cfg.visible.includes(w) ? t("week.shown", { week: t("week.n", { n: w }) }) : t("week.hidden", { week: t("week.n", { n: w }) })}>
+                    {cfg.visible.includes(w) ? "👁" : "🚫"} {t("week.n", { n: w })}</button></form>
+              ))}
+            </div>
+          ) : null}
+          {!userWeeks.length ? <div className="flash warning">{t("week.none_visible")}</div> : null}
+          {allLoc && userWeeks.length ? (
+            <nav className="damee-tabs week-tabs" aria-label={t("week.n", { n: "" })}>
+              {userWeeks.map((w) => (
+                <a key={w} href={"/galtee" + qs({ fy: fy.id, pt: pt.id, pno, location: locParam, sector: sectorId, wk: w })} className={`dtab ${w === wk ? "on" : ""}`} aria-current={w === wk ? "page" : undefined}>
+                  <span>{t("week.n", { n: w })}</span>{!cfg.visible.includes(w) ? <small>{t("week.hidden_tag")}</small> : null}
+                </a>
+              ))}
+            </nav>
+          ) : null}
         </div>
       ) : null}
       {need.length ? <p className="small muted">{t("entry.comment_rule", { codes: need.join(", ") })}</p> : null}
@@ -135,15 +223,16 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
           <input type="hidden" name="fy" value={fy.id} /><input type="hidden" name="pt" value={pt.id} />
           <input type="hidden" name="pno" value={pno} /><input type="hidden" name="location" value={locParam ?? ""} />
           <input type="hidden" name="sector" value={sectorId} />
+          {allLoc && wk ? <input type="hidden" name="wk" value={wk} /> : null}
           <div className="entry-head">
-            <div><b>{sectorName}</b> · {locName} · {pname} {fy.label}</div>
+            <div><b>{sectorName}</b> · {locName} · {pname} {fy.label}{allLoc && wk ? <> · <b>{t("week.n", { n: wk })}</b></> : null}</div>
             <a className="small" href={"/karoora" + qs({ fy: fy.id, sector: sectorId })}>{t("entry.plan_link")} →</a>
           </div>
           <div className="tblwrap"><table className={`tbl entry ${allLoc ? "matrix" : ""}`}>
             {allLoc ? (
               <>
                 <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.unit")}</th>
-                  {matrixLocs.map((l) => <th key={l.id} className="mloc">{l.name}<div className="small muted">{t("col.actual")}</div></th>)}</tr></thead>
+                  {matrixLocs.map((l) => <th key={l.id} className="mloc">{l.name}<div className="small muted">{weekly && wk ? t("week.n", { n: wk }) : t("col.actual")}</div></th>)}</tr></thead>
                 <tbody>
                   {groups.map((g) => (
                     <tr key={g.kpiId} id={`k${g.kpiId}`}>
@@ -153,7 +242,7 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
                       {matrixLocs.map((l) => {
                         const r = g.rows.find((x) => x.locationId === l.id);
                         if (!r) return <td key={l.id} className="na" title={t("entry.not_applicable")}>—</td>;
-                        return <MatrixCell key={l.id} r={r} t={t} tol={tol} ed={!!edit.get(cid(r))} locked={!!eLock.get(cid(r))} />;
+                        return <MatrixCell key={l.id} r={r} t={t} tol={tol} ed={!!edit.get(cid(r))} locked={!!eLock.get(cid(r))} week={weekly ? { w: wk, wMap, data: wd(r) } : null} />;
                       })}
                     </tr>
                   ))}
@@ -162,19 +251,26 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
             ) : (
               <>
                 <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.unit")}</th><Th t={t} k="col.annual_plan" /><Th t={t} k="col.plan_td" />
-                  <Th t={t} k="col.actual" />{anySplit ? <><th>{t("col.male")}</th><th>{t("col.female")}</th></> : null}<Th t={t} k="col.pct_td" />
+                  {weekly ? <><th>{t("week.prev_td")}</th>{showWeeks.map((w) => <th key={w} className="wkh">{t("week.n", { n: w })}{!cfg.visible.includes(w) ? <div className="small muted">{t("week.hidden_tag")}</div> : null}</th>)}<Th t={t} k="col.actual" /></>
+                    : <><Th t={t} k="col.actual" />{anySplit ? <><th>{t("col.male")}</th><th>{t("col.female")}</th></> : null}</>}<Th t={t} k="col.pct_td" />
                   <th>{t("col.flags")}</th><th>{t("col.comment")}</th><th>{t("col.status")}</th></tr></thead>
                 <tbody>
                   {rows.map((r) => {
                     const ed = edit.get(cid(r)), id = cid(r);
                     return (
-                      <tr key={id} id={`k${r.kpiId}`} className={`ecell ${ed ? "" : "ro"} ${eLock.get(id) ? "locked" : ""}`} {...cellData(r, tol)}>
+                      <tr key={id} id={`k${r.kpiId}`} className={`ecell ${ed ? "" : "ro"} ${eLock.get(id) ? "locked" : ""}`} {...cellData(r, tol)} {...wd(r)}>
                         <td><a href={`/kpi/${r.kpiId}`} target="_blank">{r.code}</a></td>
-                        <td>{r.kpiName}{r.returnReason && r.status === "returned" ? <div className="ret">↩ {r.returnReason}</div> : null}</td>
+                        <td>{r.kpiName}{weekly ? <div className="small muted">{t(modeOf(r) === "sum" ? "week.mode_sum" : "week.mode_last")}</div> : null}{r.returnReason && r.status === "returned" ? <div className="ret">↩ {r.returnReason}</div> : null}</td>
                         <td className="small">{r.unit ?? ""}</td>
                         <td className="n">{fmtNum(r.annualPlan)}</td>
                         <td className="n">{fmtNum(r.planTd)}</td>
-                        {ed ? (
+                        {weekly ? (
+                          <>
+                            <td className="n muted">{modeOf(r) === "sum" ? fmtNum(prevMap.get(wkey(r))?.actual ?? null) : "—"}</td>
+                            {showWeeks.map((w) => <td key={w} className="wkc"><WeekInputs r={r} w={w} ed={!!ed} t={t} wMap={wMap} /></td>)}
+                            <td className="n"><ToDate r={r} ed={!!ed} t={t} wMap={wMap} /></td>
+                          </>
+                        ) : ed ? (
                           <>
                             <td><input className="num act" name={`a_${id}`} defaultValue={fmtRaw(r.actual)} inputMode="decimal" autoComplete="off" /></td>
                             {anySplit ? <>
@@ -220,12 +316,17 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
 }
 
 /** Seelii matrix: Raawwii (fi Dhiira/Dubartii KPI saalaan qoodamuuf), karoora hanga fi % xiqqaa */
-function MatrixCell({ r, t, tol, ed, locked }: { r: Row; t: TFn; tol: number; ed: boolean; locked: boolean }) {
+function MatrixCell({ r, t, tol, ed, locked, week }: { r: Row; t: TFn; tol: number; ed: boolean; locked: boolean; week: { w: number | null; wMap: WMap; data: Record<string, unknown> } | null }) {
   const id = cid(r);
   const tip = `${r.baseline !== null ? `${t("col.baseline")}: ${fmtNum(r.baseline)} · ` : ""}${t("col.annual_plan")}: ${fmtNum(r.annualPlan)} · ${t("col.plan_td")}: ${fmtNum(r.planTd)}`;
   return (
-    <td className={`ecell mcell ${ed ? "" : "ro"} ${locked ? "locked" : ""} ${r.status === "returned" ? "ret-cell" : ""}`} {...cellData(r, tol)}>
-      {ed ? (
+    <td className={`ecell mcell ${ed ? "" : "ro"} ${locked ? "locked" : ""} ${r.status === "returned" ? "ret-cell" : ""}`} {...cellData(r, tol)} {...(week?.data ?? {})}>
+      {week ? (
+        <>
+          {week.w ? <WeekInputs r={r} w={week.w} ed={ed} t={t} wMap={week.wMap} /> : null}
+          <div className="mtd"><span className="small muted">{t("week.to_date")}:</span> <ToDate r={r} ed={ed} t={t} wMap={week.wMap} />{locked ? " 🔒" : ""}</div>
+        </>
+      ) : ed ? (
         <>
           <input className="num act" name={`a_${id}`} defaultValue={fmtRaw(r.actual)} inputMode="decimal" autoComplete="off" aria-label={`${r.code} ${r.locationName}`} />
           {r.genderSplit ? (

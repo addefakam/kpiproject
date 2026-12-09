@@ -48,6 +48,19 @@ Seerota barbaachisoo:
 - Galteen deebi'e (↩) sababa mirkaneessaan barreesse agarsiisa. Sirreessii irra deebi'ii ergi.
 - Gabaasni guyyaa xumuraa (fuula irratti mul'atu) dura ergamuu qaba.
 
+### Galtee torbanaa fi cufaa ji'aa
+
+Yeroon **Ji'a** yoo ta'e (qindaa'ina `weekly_entry` = 1), Galtee Daataan ji'a tokko keessatti torban 4 (**Torban 1–4**) galfama:
+
+- Torban tokko tokkoof raawwii **torban sanaa qofa** galchi. Sirni **Raawwii Hanga Ammaa** ofumaan herrega:
+  - KPI baay'inaa/hanga: Raawwii hanga ji'a darbee + ida'ama torbanoota ji'a kanaa.
+  - KPI % (safartuun %), KPI Gadi (xiqqaachuun gaarii) fi KPI giddugaleessaan walitti qabamu: gatii **torban dhumaa** galfame.
+- Gabaasni, Daashboordiin, PPT fi Excel Raawwii kana fayyadamu: cufaa dura torbanoota hanga ammaa galfaman, cufaa booda daataa hanga cufaatti galfame (fkn. torban 3 qofa yoo galfame, torban 3 sana).
+- **Bulchaa:** **Ji'a kana cufi** tuquun ji'a cufa; Galtee Daataan ofumaan ji'a itti aanu (torbanoota haaraa) agarsiisa. **Ji'a kana irra deebi'ii bani** ji'a cufame ni bana.
+- **Bulchaa:** torbanoota tuquun (👁 / 🚫) torban fayyadamaaf agarsiisa yookaan dhoksa. Torbanni dhokfame hin galfamu, gatiin isaa garuu ni lakkaa'ama.
+- Ji'a daataa ji'aa duraanii (torban malee) qabu: gatiin sun akkuma jirutti hafa; torbanni jalqabaa yoo galfame Raawwiin ji'aa torbanoota irraa herregama.
+- Excel galchii (unka Ji'aa) Raawwii ji'aa kallattiin galcha; torbanni ji'a sanaa erga galfamee booda olkaa'uun irra deebi'ee torbanoota irraa herrega.
+
 ## 5. Karoora Waggaa
 
 **Karoora Waggaa** irratti damee filadhu; KPI hunda aanaalee KPI sanaaf filatamaniif (Hiika KPI → *Aanaalee gabaasan*) gabatee tokko irratti galchi. Seeliin "–" jedhu KPI sun aanaa sanaaf hin filatamne jechuudha; karoorri achitti hin fudhatamu.

@@ -6,6 +6,7 @@ import { setting } from "./settings";
 import type { FY, PT } from "./period";
 import type { Row } from "./calc";
 import { entryLockedFor, loadLocks, entryLock, planLockedFor } from "./locks";
+import { rollForward } from "./weekly";
 
 export async function editable(u: CurrentUser, status: string | null, fy: FY | null) {
   if (!fy || fy.locked || !can(u, "canEnter")) return false;
@@ -58,6 +59,8 @@ export async function upsertEntry(u: CurrentUser, fy: FY, pt: PT, pno: number, l
     if (status === "returned") status = "draft";
     await prisma.entry.update({ where: { id: existing.id }, data: { ...vals, status, updatedBy: u.id, updatedAt: new Date(), version: { increment: 1 } } });
     await audit("entry_update", u.id, "entry", existing.id, { old: Object.fromEntries(FIELDS.map((f) => [f, existing[f]])), new: vals });
+    // Galtee torbanaa: ji'oota itti aanan Raawwii Hanga Ammaa isaanii haaromsu
+    if (existing.actual !== vals.actual || existing.male !== vals.male || existing.female !== vals.female) await rollForward(u.id, fy, pt, pno + 1, kpiId, locationId);
     return true;
   }
   if (FIELDS.every((f) => vals[f] === null || vals[f] === "")) return false;
@@ -65,6 +68,7 @@ export async function upsertEntry(u: CurrentUser, fy: FY, pt: PT, pno: number, l
     data: { fyId: fy.id, periodTypeId: pt.id, periodNo: pno, locationId, kpiId, ...vals, status: "draft", createdBy: u.id, updatedBy: u.id, updatedAt: new Date() },
   });
   await audit("entry_create", u.id, "entry", e.id, vals);
+  await rollForward(u.id, fy, pt, pno + 1, kpiId, locationId);
   return true;
 }
 

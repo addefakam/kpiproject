@@ -12,6 +12,8 @@ import { sectorsFor, locationsFor, qs } from "@/lib/view";
 import { audit } from "@/lib/audit";
 import { loadLocks, planLock, entryLock } from "@/lib/locks";
 import { editable, planEditable, submitRows, upsertEntry, upsertPlan, type EntryVals } from "@/lib/workflow";
+import { weekCfg, weeklyFor, weeksFor, loadWeeks, prevToDate } from "@/lib/weekly";
+import { monthFromWeeks, weekMode, type WeekVal } from "@/lib/weekcalc";
 
 const sp = (fd: FormData, keys: string[]) => Object.fromEntries(keys.map((k) => [k, String(fd.get(k) ?? "")]));
 
@@ -25,13 +27,66 @@ export async function saveEntryAction(fd: FormData) {
   const t = await getT();
   const { sel, locId, allLoc, sectorId, load } = await entrySelection(sp(fd, ["fy", "pt", "pno", "location", "sector"]), u);
   const { fy, pt, pno } = sel;
-  const back = "/galtee" + qs({ fy: fy?.id, pt: pt?.id, pno, location: allLoc ? ALL_LOC : locId, sector: sectorId });
+  const back = "/galtee" + qs({ fy: fy?.id, pt: pt?.id, pno, location: allLoc ? ALL_LOC : locId, sector: sectorId, wk: String(fd.get("wk") ?? "") || null });
   if (!fy || !pt || !(locId || allLoc)) redirect(back);
   const msgs: Flash[] = [];
   let changed = 0, locked = 0;
   // Cufaa: bulchaan ni darba; fayyadamaa kan biraaf sararri cufame ni dhiifama (server irratti)
   const locks = u.role.canAdmin ? { plan: [], entry: [] } : await loadLocks(fy.id);
-  for (const r of allRows(await load())) {
+  const cfg = await weekCfg();
+  if (weeklyFor(cfg, pt)) {
+    // Galtee torbanaa: torbanoota olkaa'i, Raawwii ji'aa (hanga ammaa) torbanoota irraa herregi
+    const weeks = weeksFor(cfg, !!u.role.canAdmin);
+    const loc = allLoc ? null : locId;
+    const [wMap, prevMap] = await Promise.all([loadWeeks(fy.id, pt.id, pno, loc), prevToDate(fy.id, pt.id, pno, loc)]);
+    let wChanged = 0;
+    for (const r of allRows(await load())) {
+      const id = `${r.kpiId}_${r.locationId}`, k = `${r.kpiId}:${r.locationId}`;
+      const fields = weeks.flatMap((w) => ["a", "m", "f"].map((f) => `w${w}${f}_${id}`));
+      if (!fields.some((f) => fd.has(f)) && !fd.has(`c_${id}`)) continue;
+      if (entryLock(locks, pt.id, pno, r.sectorId, r.locationId)) { locked++; continue; }
+      if (!(await editable(u, r.entryId ? r.status : null, fy))) continue;
+      const before = wMap.get(k) ?? [];
+      const now = new Map<number, WeekVal>(before.map((w) => [w.week, { ...w }]));
+      let bad = false, rowChanged = false;
+      for (const w of weeks) {
+        if (!["a", "m", "f"].some((f) => fd.has(`w${w}${f}_${id}`))) continue;
+        const cur = now.get(w) ?? { week: w, actual: null, male: null, female: null };
+        const v: WeekVal = { ...cur };
+        for (const [key, f] of [["actual", "a"], ["male", "m"], ["female", "f"]] as const) {
+          if (!fd.has(`w${w}${f}_${id}`)) continue;
+          const raw = fd.get(`w${w}${f}_${id}`);
+          try { v[key] = parseNum(raw); } catch { bad = true; msgs.push(["danger", t("entry.bad_number", { code: `${r.code} (${r.locationName}) ${t("week.n", { n: w })}`, value: raw })]); }
+        }
+        if (!r.genderSplit) v.male = v.female = null;
+        if (v.actual === cur.actual && v.male === cur.male && v.female === cur.female) continue;
+        const where = { fyId_periodTypeId_periodNo_week_locationId_kpiId: { fyId: fy.id, periodTypeId: pt.id, periodNo: pno, week: w, locationId: r.locationId, kpiId: r.kpiId } };
+        if (v.actual === null && v.male === null && v.female === null) {
+          await prisma.weekEntry.deleteMany({ where: where.fyId_periodTypeId_periodNo_week_locationId_kpiId });
+          now.delete(w);
+        } else {
+          await prisma.weekEntry.upsert({ where, update: { actual: v.actual, male: v.male, female: v.female, updatedBy: u.id, updatedAt: new Date() },
+            create: { ...where.fyId_periodTypeId_periodNo_week_locationId_kpiId, actual: v.actual, male: v.male, female: v.female, updatedBy: u.id, updatedAt: new Date() } });
+          now.set(w, v);
+        }
+        await audit("week_update", u.id, "week_entry", r.entryId, { kpi: r.code, location: r.locationName, period: pno, week: w, old: { actual: cur.actual, male: cur.male, female: cur.female }, new: { actual: v.actual, male: v.male, female: v.female } });
+        rowChanged = true;
+      }
+      if (bad && !rowChanged) continue;
+      if (rowChanged) wChanged++;
+      const vals: EntryVals = { planOverride: r.planOverride, actual: r.actual, male: r.male, female: r.female, comment: r.comment };
+      const wk = [...now.values()];
+      const mode = weekMode({ unit: r.unit, higherIsBetter: r.higherIsBetter, aggKind: r.aggKind });
+      const m = monthFromWeeks(mode, wk, prevMap.get(k) ?? null, r.genderSplit);
+      if (m) Object.assign(vals, m);
+      // torbanoota hunda haqe: Raawwiin ji'aa duwwaa ta'a; torbanni duraan hin jirre (daataa ji'aa duraanii) hin tuqamu
+      else if (before.length) vals.actual = vals.male = vals.female = null;
+      if (fd.has(`c_${id}`)) vals.comment = String(fd.get(`c_${id}`) ?? "").trim() || null;
+      const existing = r.entryId ? await prisma.entry.findUnique({ where: { id: r.entryId } }) : null;
+      if (await upsertEntry(u, fy, pt, pno, r.locationId, r.kpiId, vals, existing)) changed++;
+    }
+    msgs.push(["success", t("week.saved", { n: wChanged, m: changed })]);
+  } else for (const r of allRows(await load())) {
     const id = `${r.kpiId}_${r.locationId}`;
     if (!["a", "m", "f", "c"].some((f) => fd.has(`${f}_${id}`))) continue;
     if (entryLock(locks, pt.id, pno, r.sectorId, r.locationId)) { locked++; continue; }
@@ -47,7 +102,7 @@ export async function saveEntryAction(fd: FormData) {
     const existing = r.entryId ? await prisma.entry.findUnique({ where: { id: r.entryId } }) : null;
     if (await upsertEntry(u, fy, pt, pno, r.locationId, r.kpiId, vals, existing)) changed++;
   }
-  msgs.push(["success", t("entry.saved", { n: changed })]);
+  if (!weeklyFor(cfg, pt)) msgs.push(["success", t("entry.saved", { n: changed })]);
   if (locked) msgs.push(["warning", t("lock.entry_skipped", { n: locked })]);
   if (fd.get("action") === "submit") {
     const [done, skipped] = await submitRows(u, allRows(await load()), fy, pt, pno);

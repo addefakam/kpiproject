@@ -227,6 +227,24 @@
       "value": "40",
       "label": "Gaaffii AI: daangaa guyyaa",
       "description": "Ergaa fayyadamaan tokko guyyaatti erguu danda'u (bulchaaf dachaa 3)"
+    },
+    {
+      "key": "weekly_entry",
+      "value": "1",
+      "label": "Galtee torbanaa (Ji'a)",
+      "description": "1 = Galtee Daataa Ji'aa torban tokko tokkoon (Torban 1..4) galfama, Raawwiin ji'aa torbanoota irraa ofumaan herregama; 0 = Raawwii ji'aa kallattiin (akka duraanii)"
+    },
+    {
+      "key": "weekly_count",
+      "value": "4",
+      "label": "Baay'ina torbanoota ji'a tokkoo",
+      "description": "Torbanoota ji'a tokko keessatti galfaman (1–5; durtii 4)"
+    },
+    {
+      "key": "weekly_visible",
+      "value": "1,2,3,4",
+      "label": "Torbanoota mul'atan",
+      "description": "Torbanoota fayyadamaa bulchaa hin taaneef mul'atanii galfaman (',' n, fkn. 1,2). Fuula Galtee irratti bulchaan tuquun ni jijjiira."
     }
   ],
   "roles": [

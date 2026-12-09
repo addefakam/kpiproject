@@ -4,6 +4,7 @@
 // fi mirkaneessa olkaa'uu (confirm) cuunfaa waliin qopheessa. Seeliin `.ecell` (sarara yookaan seelii matrix) tokko.
 import { useEffect } from "react";
 import { score } from "@/lib/score";
+import { monthFromWeeks, monthOnly, type WeekMode, type WeekVal } from "@/lib/weekcalc";
 
 type Rule = { code: string; kind: string; param: number | null };
 
@@ -20,14 +21,48 @@ const num = (v: string | null | undefined) => {
 };
 const dv = (el: HTMLElement, k: string) => { const v = el.dataset[k]; return v === undefined || v === "" ? null : Number(v); };
 
+type J = { a: number | null; m: number | null; f: number | null } | null;
+const pj = (s: string | undefined): unknown => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
+const raw = (n: number | null) => (n === null ? "" : String(n));
+
+/** Galtee torbanaa: Raawwii Hanga Ammaa (fi Dhiira/Dubartii) torbanoota irraa herregi (server wajjin seera tokko: lib/weekcalc) */
+function weekly(cell: HTMLElement) {
+  if (!cell.dataset.wmode) return;
+  const act = cell.querySelector<HTMLInputElement>("input.act.calc");
+  if (!act) return;
+  const ws = new Map<number, WeekVal>();
+  for (const [w, v] of Object.entries((pj(cell.dataset.weeks) ?? {}) as Record<string, J>))
+    ws.set(Number(w), { week: Number(w), actual: v?.a ?? null, male: v?.m ?? null, female: v?.f ?? null });
+  cell.querySelectorAll<HTMLInputElement>("input.wk").forEach((i) => {
+    const w = Number(i.dataset.w), v = ws.get(w) ?? { week: w, actual: null, male: null, female: null };
+    const n = num(i.value), x = n === null || Number.isNaN(n) ? null : n;
+    if (i.classList.contains("wa")) v.actual = x; else if (i.classList.contains("wm")) v.male = x; else v.female = x;
+    ws.set(w, v);
+  });
+  const mode = cell.dataset.wmode as WeekMode, split = cell.dataset.split === "1";
+  const prev = pj(cell.dataset.wprev) as J, cur = pj(cell.dataset.cur) as J;
+  const list = [...ws.values()];
+  let v = monthFromWeeks(mode, list, prev ? { actual: prev.a, male: prev.m, female: prev.f } : null, split);
+  // torbanni tokkollee hin jiru: daataa ji'aa duraanii (torban malee galfame) akkuma jirutti; torbanoota haquun duwwaa godha
+  if (!v) v = cell.dataset.had === "1" || !cur ? { actual: null, male: null, female: null } : { actual: cur.a, male: cur.m, female: cur.f };
+  act.value = raw(v.actual);
+  const m = cell.querySelector<HTMLInputElement>("input.m.calc"), f = cell.querySelector<HTMLInputElement>("input.f.calc");
+  if (m) m.value = raw(v.male);
+  if (f) f.value = raw(v.female);
+  const mo = cell.querySelector(".wmo");
+  if (mo) { const x = monthOnly(mode, list); mo.textContent = x === null ? "–" : x.toLocaleString(); }
+}
+
 function check(cell: HTMLElement, rules: Rule[]) {
+  weekly(cell);
   const act = cell.querySelector<HTMLInputElement>("input.act");
   if (!act) return;
   const m = cell.querySelector<HTMLInputElement>("input.m"), f = cell.querySelector<HTMLInputElement>("input.f");
   const a = num(act.value), mv = m ? num(m.value) : null, fv = f ? num(f.value) : null;
   const plan = dv(cell, "plan"), ptd = dv(cell, "ptd"), prev = dv(cell, "prev"), tol = dv(cell, "tol") ?? 0.5;
-  const bad = [act, m, f].filter((i): i is HTMLInputElement => !!i && Number.isNaN(num(i.value)));
-  [act, m, f].forEach((i) => i?.classList.toggle("bad", bad.includes(i)));
+  const wks = Array.from(cell.querySelectorAll<HTMLInputElement>("input.wk"));
+  const bad = [act, m, f, ...wks].filter((i): i is HTMLInputElement => !!i && Number.isNaN(num(i.value)));
+  [act, m, f, ...wks].forEach((i) => i?.classList.toggle("bad", bad.includes(i)));
   const A = Number.isNaN(a) ? null : a;
   const flags: string[] = [];
   for (const r of rules) {
@@ -45,6 +80,7 @@ function check(cell: HTMLElement, rules: Rule[]) {
   [m, f].forEach((i) => i?.classList.toggle("warn", g));
   cell.classList.toggle("empty", A === null && !Number.isNaN(a));
   act.classList.toggle("empty", act.value.trim() === "");
+  wks.filter((i) => i.classList.contains("wa")).forEach((i) => i.classList.toggle("empty", i.value.trim() === ""));
   const hib = cell.dataset.hib === "1";
   const pct = score(A, ptd, hib, dv(cell, "btd"));
   const pc = cell.querySelector(".pct");
@@ -90,8 +126,9 @@ export default function EntryGrid({ formId }: { formId: string }) {
       if (e.key !== "Enter" || !(i instanceof HTMLInputElement)) return;
       // Enter foormii hin ergu: Raawwii itti aanutti darba (Shift+Enter: duubatti)
       e.preventDefault();
-      const all = Array.from(form.querySelectorAll<HTMLInputElement>("input.act"));
-      const cur = i.closest(".ecell")?.querySelector<HTMLInputElement>("input.act");
+      // galtee torbanaa: Raawwii torbanaa (wa) gidduu darba
+      const all = Array.from(form.querySelectorAll<HTMLInputElement>("input.act:not(.calc), input.wa"));
+      const cur = i.classList.contains("wa") ? i : i.closest(".ecell")?.querySelector<HTMLInputElement>("input.act:not(.calc), input.wa");
       const ix = cur ? all.indexOf(cur) : -1;
       const nx = all[ix + (e.shiftKey ? -1 : 1)];
       if (nx) { nx.focus(); nx.select(); }
@@ -100,7 +137,8 @@ export default function EntryGrid({ formId }: { formId: string }) {
       const b = (e.target as HTMLElement).closest?.("[data-goto-empty]");
       if (!b) return;
       e.preventDefault();
-      const i = form.querySelector<HTMLInputElement>("input.act.empty, input.bad");
+      const c = form.querySelector<HTMLElement>(".ecell.empty");
+      const i = form.querySelector<HTMLInputElement>("input.bad") ?? c?.querySelector<HTMLInputElement>("input.wa.empty, input.act.empty:not(.calc)") ?? form.querySelector<HTMLInputElement>("input.act.empty:not(.calc)");
       if (i) { i.scrollIntoView({ behavior: "smooth", block: "center" }); i.focus({ preventScroll: true }); }
     };
     form.addEventListener("input", onInput);

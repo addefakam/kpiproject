@@ -8,6 +8,8 @@ import { withFlash } from "@/lib/flash";
 import { audit } from "@/lib/audit";
 import { qs } from "@/lib/view";
 import { periodLabel } from "@/lib/period";
+import { weekCfg } from "@/lib/weekly";
+import defaults from "@/seed/defaults.json";
 
 /** Teessoo deebii: karaa keessaa qofa (open redirect dhorki) */
 const safeBack = (v: FormDataEntryValue | null, dflt: string) => {
@@ -114,4 +116,21 @@ export async function unlockAction(fd: FormData) {
   await prisma.dataLock.delete({ where: { id: l!.id } });
   await audit("unlock", u.id, "data_lock", l!.id, d);
   redirect(withFlash(back, [["success", t("lock.unlocked", { what: [d.fy, d.period, d.kpi, d.sector, d.location].filter(Boolean).join(" · ") })]]));
+}
+
+/** Galtee torbanaa: bulchaan torban tokko agarsiisa/dhoksa (qindaa'ina weekly_visible). Torbanni dhokfame fayyadamaa
+ *  bulchaa hin taaneef hin mul'atu, hin galfamu; gatiin isaa garuu Raawwii ji'aa keessatti ni lakkaa'ama. */
+export async function weekVisibleAction(fd: FormData) {
+  const u = await requireUser("canAdmin");
+  const t = await getT();
+  const back = safeBack(fd.get("back"), "/galtee");
+  const cfg = await weekCfg();
+  const w = id(fd.get("week"));
+  if (!w || w > cfg.count) redirect(back);
+  const on = !cfg.visible.includes(w!);
+  const visible = on ? [...cfg.visible, w!].sort((a, b) => a - b) : cfg.visible.filter((x) => x !== w);
+  const def = (defaults.settings as { key: string; label: string; description: string }[]).find((s) => s.key === "weekly_visible");
+  await prisma.setting.upsert({ where: { key: "weekly_visible" }, update: { value: visible.join(",") }, create: { key: "weekly_visible", value: visible.join(","), label: def?.label, description: def?.description } });
+  await audit(on ? "week_show" : "week_hide", u.id, "setting", null, { week: w, visible: visible.join(",") });
+  redirect(withFlash(back, [["success", t(on ? "week.shown" : "week.hidden", { week: t("week.n", { n: w }) })]]));
 }
