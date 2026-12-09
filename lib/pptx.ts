@@ -91,55 +91,6 @@ const fitTable = (heads: string[], cells: string[][], maxW: number, maxH: number
   return { ...r, layout };
 };
 
-/** Sarara meeqa: barreeffamni (bold) bal'ina `w` (inch) keessatti jechaan cabee yoo galu. */
-const wrapCount = (s: string, fs: number, w: number) => {
-  let n = 1, cur = "";
-  for (const word of s.split(/\s+/).filter(Boolean)) {
-    const next = cur ? cur + " " + word : word;
-    if (!cur || textW(next, fs, true) <= w) { cur = next; continue; }
-    n++; cur = word;
-    // Jecha tokko qofti bal'ina caale: sarara dabalataa
-    while (textW(cur, fs, true) > w && cur.length > 1) { n++; cur = cur.slice(Math.max(1, Math.floor(cur.length * w / textW(cur, fs, true)))); }
-  }
-  return n;
-};
-const STRIP_HEAD = 2.5; // bal'ina mata duree sarara Hubannoo (inch)
-const STRIP_GAP = (fs: number) => Math.round(fs * 0.25); // paraSpaceAfter (pt)
-const BULLET_IN = 14 / 72; // indent bullet (inch)
-const LINE = 1.22; // dheerina sararaa PowerPoint (single) / qubee
-/** Dheerina tarreeffama qabxiiwwanii (inch) qubee `fs` fi bal'ina `w` irratti. */
-const bulletsH = (pts: string[], fs: number, w: number, gapPt: number) =>
-  pts.reduce((a, q) => a + wrapCount(q, fs, (w - BULLET_IN) * 0.97) * fs * LINE / 72, 0) + Math.max(0, pts.length - 1) * gapPt / 72;
-/** Qabxiiwwan kolomii `cols` (1 ykn 2) tti qooduu: 2 yoo ta'e, qoodni dheerina olaanaa xiqqeessu filata (tartiibni ni eegama). */
-const layoutBullets = (pts: string[], fs: number, w: number, gapPt: number, cols: number, colGap = 0.35) => {
-  if (cols === 1 || pts.length < 2) return { cols: [pts], h: bulletsH(pts, fs, w, gapPt), cw: w };
-  const cw = (w - colGap) / 2;
-  let best = { cols: [pts], h: Infinity, cw };
-  for (let k = 1; k < pts.length; k++) {
-    const a = pts.slice(0, k), b = pts.slice(k), h = Math.max(bulletsH(a, fs, cw, gapPt), bulletsH(b, fs, cw, gapPt));
-    if (h < best.h) best = { cols: [a, b], h, cw };
-  }
-  return best;
-};
-/** Dheerina xiqqaa (inch) qabxiiwwan hunda qubee `fs` irratti galchuuf barbaachisu (kolomii 1 ykn 2). */
-const bulletsNeed = (pts: string[], fs: number, w: number, gapPt: number, maxCols = 1) =>
-  Math.min(...Array.from({ length: maxCols }, (_, c) => layoutBullets(pts, fs, w, gapPt, c + 1).h));
-/**
- * Qabxiiwwan sanduuqa keessatti auto-fit: qubee guddaa (`max` irraa gara `min`tti, 0.5 pt) kan qabxiiwwan hunda
- * bal'ina `w` fi dheerina `h` keessatti galchu filata (yoo `maxCols` = 2, kolomii lamaanis ni yaalama).
- * `min` irrattillee yoo hin galle, qabxiiwwan dhumaa (barbaachisummaa gadi aanaa) ni hafu.
- */
-const fitBullets = (pts: string[], w: number, h: number, max: number, min: number, gap: (fs: number) => number, maxCols = 1) => {
-  const tryFit = (q: string[], fs: number) => {
-    for (let c = 1; c <= maxCols; c++) { const L = layoutBullets(q, fs, w, gap(fs), c); if (L.h <= h) return L; }
-    return null;
-  };
-  for (let fs = max; fs >= min; fs -= 0.5) { const L = tryFit(pts, fs); if (L) return { fs, ...L }; }
-  const shown = [...pts];
-  while (shown.length > 1) { shown.pop(); const L = tryFit(shown, min); if (L) return { fs: min, ...L }; }
-  return { fs: min, cols: [shown], h, cw: w };
-};
-
 type Bar = { label: string; sub?: string; value: number | null; band: Band | null; right?: string; link?: number; annual?: number | null; color?: string };
 
 export async function buildDeck(d: DeckInput): Promise<Buffer> {
@@ -368,29 +319,41 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     const cmp = h < 1.4; // sanduuqa gabaabaa: mata duree xiqqoo
     sl.addShape(p.ShapeType.rect, { x: x + 0.25, y: y + (cmp ? 0.47 : 0.6), w: 0.9, h: 0.06, fill: { color: C.boxAccent }, line: noLine(C.boxAccent) });
     sl.addText(head, { x: x + 0.25, y: y + (cmp ? 0.08 : 0.13), w: w - 0.5, h: cmp ? 0.36 : 0.45, fontFace: F.head, fontSize: cmp ? 18 : 22, bold: true, color: "FFFFFF", margin: 0, fit: "shrink" });
-    // Auto-fit: qubee guddaa (≤ 24 pt, ≥ 14 pt) kan qabxiiwwan hunda sanduuqa keessatti galchu; fit "shrink" akka eegumsaatti
+    // Fagoo irraa akka dubbifamuuf: 20 pt (yoo bakki hin ga'u 18 pt); qabxiiwwan bakka hin qabne ni hafu
     const bw = w - 0.5, bh = h - (cmp ? 0.66 : 0.9);
-    const { fs, cols: [shown] } = fitBullets(pts, bw, bh, cmp ? 20 : 24, 14, (f) => Math.round(f * 0.4));
-    sl.addText(shown.length ? shown.map((x2) => ({ text: x2, options: { bullet: { indent: 14 }, breakLine: true, paraSpaceAfter: Math.round(fs * 0.4) } })) : t("ppt.none"),
+    const fitPts = (fs: number) => {
+      const cpl = Math.max(8, Math.floor((bw - 0.2) * 72 / (fs * 0.5))), lh = (fs * 1.2) / 72, gap = 8 / 72;
+      const out: string[] = []; let used = 0;
+      for (const q of pts) { const need = Math.ceil(q.length / cpl) * lh + gap; if (used + need > bh) break; out.push(q); used += need; }
+      return out;
+    };
+    let fs = 20, shown = fitPts(20);
+    if (shown.length < Math.min(pts.length, 2)) { fs = 18; shown = fitPts(18); }
+    if (!shown.length) { fs = 16; shown = fitPts(16); }
+    if (!shown.length && pts.length) shown = [pts[0]];
+    sl.addText(shown.length ? shown.map((x2) => ({ text: x2, options: { bullet: { indent: 14 }, breakLine: true, paraSpaceAfter: 8 } })) : t("ppt.none"),
       { x: x + 0.25, y: y + (cmp ? 0.6 : 0.78), w: bw, h: bh, fontFace: F.body, fontSize: fs, bold: true, color: "FFFFFF", valign: "top", margin: 0, fit: "shrink" });
   };
 
   /** Hubannoo sarara bal'aa (gadi fuulaa): mata duree bitaa, qabxiiwwan mirgaa. */
   const insightsStrip = (sl: Slide, x: number, y: number, w: number, h: number, head: string, pts: string[]) => {
     sl.addShape(p.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.1, fill: { color: C.box }, line: noLine(C.box) });
-    const hw = STRIP_HEAD;
+    const hw = 3.0;
     sl.addText(head, { x: x + 0.2, y, w: hw - 0.2, h: h - 0.12, fontFace: F.head, fontSize: 19, bold: true, color: "FFFFFF", valign: "middle", margin: 0, fit: "shrink" });
     sl.addShape(p.ShapeType.rect, { x: x + 0.2, y: y + h - 0.16, w: 0.9, h: 0.06, fill: { color: C.boxAccent }, line: noLine(C.boxAccent) });
-    const bx = x + hw + 0.1, bw = w - hw - 0.3, bh = h - 0.14;
-    // Auto-fit: qubee guddaa (≤ 22 pt, ≥ 14 pt) kan qabxiiwwan hunda sarara kana keessatti galchu; qabxiiwwan
-    // baay'ee yoo ta'an kolomii lamatti qoodamu. fit "shrink" akka eegumsaatti (PowerPoint).
-    const { fs, cols, cw } = fitBullets(pts, bw, bh, 22, 14, STRIP_GAP, 2);
-    const para = (q: string[]) => q.map((x2) => ({ text: x2, options: { bullet: { indent: 14 }, breakLine: true, paraSpaceAfter: STRIP_GAP(fs) } }));
-    if (!pts.length) sl.addText(t("ppt.none"), { x: bx, y: y + 0.06, w: bw, h: h - 0.12, fontFace: F.body, fontSize: fs, bold: true, color: "FFFFFF", valign: "middle", margin: 0 });
-    cols.forEach((q, c) => sl.addText(para(q), { x: bx + c * (cw + 0.35), y: y + 0.06, w: cw, h: h - 0.12, fontFace: F.body, fontSize: fs, bold: true, color: "FFFFFF", valign: "middle", margin: 0, fit: "shrink" }));
+    const bx = x + hw + 0.1, bw = w - hw - 0.3;
+    const fit = (fs: number) => {
+      const cpl = Math.max(8, Math.floor((bw - 0.25) * 72 / (fs * 0.52))), lh = (fs * 1.18) / 72;
+      const out: string[] = []; let used = 0;
+      for (const q of pts) { const need = Math.ceil(q.length / cpl) * lh + 3 / 72; if (used + need > h - 0.12) break; out.push(q); used += need; }
+      return out;
+    };
+    let fs = 18, shown = fit(18);
+    if (shown.length < Math.min(pts.length, 2)) { fs = 16; shown = fit(16); }
+    if (!shown.length && pts.length) shown = [pts[0]];
+    sl.addText(shown.length ? shown.map((q) => ({ text: q, options: { bullet: { indent: 14 }, breakLine: true, paraSpaceAfter: 3 } })) : t("ppt.none"),
+      { x: bx, y: y + 0.06, w: bw, h: h - 0.12, fontFace: F.body, fontSize: fs, bold: true, color: "FFFFFF", valign: "middle", margin: 0, fit: "shrink" });
   };
-  /** Dheerina sarara Hubannoo (inch) qabxiiwwan hunda qubee `fs` irratti galchuuf barbaachisu. */
-  const stripNeed = (w: number, pts: string[], fs: number) => bulletsNeed(pts, fs, w - STRIP_HEAD - 0.3, STRIP_GAP(fs), 2) + 0.16;
 
   const sumBar = (x: Summary, link?: number): Bar => ({ label: x.name, value: x.avgTd, band: x.band, annual: x.avgAnnual, right: `${x.reported}/${x.expected}`, link });
   const barsSub = (first: string) => `${first} · ${t("dash.col.avg_annual")} · ${t("ppt.right_reported")}`;
@@ -612,35 +575,14 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
         // Raawwii Aanaa / Waajjira tokkoon tokkoon (halluu adda addaa) + gabatee isaa.
         // Chart dhiphaa (bitaa) + gabatee bal'aa (mirgaa): bal'inni kolomii gabatee qabiyyee isaatiin (auto-fit) murtaa'a,
         // qubeen hanga danda'ametti guddaa (≤ 16 pt) akka fagoodhaa dubbifamuuf; bal'inni hafe chart'f kenname.
-        const TY = 2.93, GAP = 0.25, SB = 6.9; // SY: sarara Hubannoo gadi fuulaa (dheerinni isaa qabxiiwwan irratti hundaa'a)
+        const SY = 6.0, TY = 2.93, GAP = 0.25; // SY: sarara Hubannoo gadi fuulaa
         const CH_MIN = 4.0, CH_MAX = 5.0; // bal'ina chart (inch)
         const byLoc = [...g.rows].sort((a, b) => a.lsort - b.lsort);
         // Lakkoofsa guddaa (≥ 100,000) qabxii malee, akka gabatee keessatti hin cabneef
         const big = (v: number | null) => (v !== null && Math.abs(v) >= 100000 ? fmtNum(Math.round(v)) : fmtNum(v)) || "–";
         const heads: [string, "left" | "right"][] = [[t("col.location"), "left"], [t("col.annual_plan"), "right"], [t("col.plan_td"), "right"], [t("col.actual"), "right"], [t("col.pct_td"), "right"], [t("col.pct_annual"), "right"]];
         const cells = byLoc.map((r) => [r.locationName, big(r.annualPlan), big(r.planTd), big(r.actual), fmtPct(r.pctTd) || "–", fmtPct(r.pctAnnual) || "–"]);
-        const pts: string[] = [];
-        const ok = rs.filter((r) => r.pctTd !== null);
-        if (ok.length > 1) pts.push(t("ppt.kd_best", { name: ok[0].locationName, pct: fmtPct(ok[0].pctTd) }));
-        if (ok.length > 1) pts.push(t("ppt.kd_low", { name: ok[ok.length - 1].locationName, pct: fmtPct(ok[ok.length - 1].pctTd) }));
-        if (tt && tt.planTd !== null && tt.actual !== null) {
-          const gap = tt.planTd - tt.actual;
-          pts.push(gap > 0 ? t("ppt.kd_gap", { gap: fmtNum(gap), unit: g.unit ?? "" }) : t("ppt.kd_over", { gap: fmtNum(-gap), unit: g.unit ?? "" }));
-        }
-        if (g.genderSplit && tt && tt.male !== null && tt.female !== null && tt.male + tt.female > 0) pts.push(t("ppt.kd_gender", { pct: fmtPct(tt.female / (tt.male + tt.female)) }));
-        const miss = rs.filter((r) => !r.reported).map((r) => r.locationName);
-        if (miss.length) pts.push(t("ppt.kd_missing", { list: miss.join(", ") }));
-        const flagged = rs.filter((r) => r.flags.length).map((r) => `${r.locationName} (${r.flags.join(", ")})`);
-        if (flagged.length) pts.push(t("ppt.kd_flags", { list: flagged.slice(0, 4).join("; ") }));
-        for (const r of rs.filter((x) => x.comment).slice(0, 2)) pts.push(`${r.locationName}: “${clip(r.comment!, 90)}”`);
-        const tMaxW = W - 0.55 - (0.5 + CH_MIN + GAP), fitAt = (sy: number) => fitTable(heads.map((h) => h[0]), cells, tMaxW, sy - 0.08 - TY, [3, 4]);
-        // Sarara Hubannoo: qabxiiwwan hunda 18 pt irratti galchuuf ni dheerata (0.85″ irraa hanga 2.1″), garuu
-        // qubeen gabatee 14 pt (ykn kan duraan ture) gadi hin bu'u.
-        const need = Math.min(2.1, stripNeed(W - 1.1, pts, 18));
-        const tMin = Math.min(14, fitAt(6.0).fs);
-        let SY = 6.0;
-        while (SB - (SY - 0.05) < need && SY - 0.05 >= TY + 1.6 && fitAt(SY - 0.05).fs >= tMin) SY -= 0.05;
-        const fit = fitAt(SY);
+        const fit = fitTable(heads.map((h) => h[0]), cells, W - 0.55 - (0.5 + CH_MIN + GAP), SY - 0.08 - TY, [3, 4]);
         // Bal'ina hafe: dura chart (hanga CH_MAX), kan hafe kolomii gabateetti qoodama
         const spare = W - 0.55 - (0.5 + CH_MIN + GAP) - fit.w;
         const chW = CH_MIN + Math.min(spare, CH_MAX - CH_MIN);
@@ -663,8 +605,22 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
           sl.addTable([heads.map(([h, a]) => th(h, a)), ...trows] as unknown as PptxGenJS.TableRow[],
             { x: TX, y: TY, w: TW, colW, fontFace: F.body, fontSize: fit.fs, color: C.ink, border: { type: "solid", color: C.line, pt: 0.5 }, rowH: [fit.hh, ...trows.map(() => fit.rh)], autoPage: false });
         }
+        const pts: string[] = [];
+        const ok = rs.filter((r) => r.pctTd !== null);
+        if (ok.length > 1) pts.push(t("ppt.kd_best", { name: ok[0].locationName, pct: fmtPct(ok[0].pctTd) }));
+        if (ok.length > 1) pts.push(t("ppt.kd_low", { name: ok[ok.length - 1].locationName, pct: fmtPct(ok[ok.length - 1].pctTd) }));
+        if (tt && tt.planTd !== null && tt.actual !== null) {
+          const gap = tt.planTd - tt.actual;
+          pts.push(gap > 0 ? t("ppt.kd_gap", { gap: fmtNum(gap), unit: g.unit ?? "" }) : t("ppt.kd_over", { gap: fmtNum(-gap), unit: g.unit ?? "" }));
+        }
+        if (g.genderSplit && tt && tt.male !== null && tt.female !== null && tt.male + tt.female > 0) pts.push(t("ppt.kd_gender", { pct: fmtPct(tt.female / (tt.male + tt.female)) }));
+        const miss = rs.filter((r) => !r.reported).map((r) => r.locationName);
+        if (miss.length) pts.push(t("ppt.kd_missing", { list: miss.join(", ") }));
+        const flagged = rs.filter((r) => r.flags.length).map((r) => `${r.locationName} (${r.flags.join(", ")})`);
+        if (flagged.length) pts.push(t("ppt.kd_flags", { list: flagged.slice(0, 4).join("; ") }));
+        for (const r of rs.filter((x) => x.comment).slice(0, 2)) pts.push(`${r.locationName}: “${clip(r.comment!, 90)}”`);
         {
-          insightsStrip(sl, 0.55, SY + 0.05, W - 1.1, SB - SY - 0.05, t("ppt.insights"), pts);
+          insightsStrip(sl, 0.55, SY + 0.05, W - 1.1, 6.9 - SY - 0.05, t("ppt.insights"), pts);
         }
         if (base && overview) linkBtn(sl, W - 0.55 - 2.6, 1.15, 2.6, t("ppt.open_in_system") + " ↗", { url: `${base}/kpi/${g.kpiId}${d.query ?? ""}`, tooltip: t("ppt.open_in_system") });
       }
