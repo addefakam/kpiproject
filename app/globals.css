@@ -508,3 +508,19 @@ tr.locked>td{background:#fdf8ee}
 .tbl.kbulk textarea.kb-name{width:100%;min-width:200px;resize:vertical}
 .tbl.kbulk input.kb-owner{width:115px}
 .tbl.kbulk input.kb-sort{width:48px;text-align:right}
+
+/* Galtee torbanaa (Torban 1..4) */
+.week-bar{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.week-vis{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.week-vis form{margin:0}
+.week-vis .chip{cursor:pointer;font-size:13px}
+.week-vis .chip.off{color:var(--muted);text-decoration:line-through}
+.week-tabs{margin:4px 0}
+.tbl.entry th.wkh{text-align:center;min-width:84px}
+.tbl.entry td.wkc input.wa{width:84px}
+.tbl.entry .mf{display:flex;gap:4px;margin-top:4px}
+.tbl.entry .mf input{width:58px;font-size:12px;padding:4px 6px}
+.tbl.entry input.calc{background:#f4f6f8;color:var(--ink);font-weight:600;border-style:dashed}
+.tbl.entry .wsum{margin-top:2px;white-space:nowrap}
+.tbl.matrix .mtd{margin-top:4px;text-align:right}
+.tbl.matrix .mtd input.act.calc{width:84px}

@@ -1,6 +1,8 @@
 // Filannoo fuula galtee: Damee tokko (dirqama), Aanaa tokko yookaan "Aanaalee hunda" (matrix), Bara + Yeroo.
 import { scope, type CurrentUser } from "./auth";
-import { selection, int, type SP } from "./period";
+import { selection, int, one, type SP } from "./period";
+import { loadLocks } from "./locks";
+import { weekCfg, weeklyFor, openMonth } from "./weekly";
 import { compute } from "./calc";
 import { sectorsFor, locationsFor } from "./view";
 
@@ -9,6 +11,13 @@ export const ALL_LOC = "all";
 
 export async function entrySelection(sp: SP, u: CurrentUser) {
   const sel = await selection(sp);
+  // Galtee torbanaa: yeroon URL irratti hin filatamne yoo ta'e ji'a banaa (ji'a cufame dhumaa booda) agarsiisi
+  const cfg = await weekCfg();
+  const weekly = weeklyFor(cfg, sel.pt);
+  if (weekly && sel.fy && sel.pt && !one(sp, "pno")) {
+    const om = openMonth(await loadLocks(sel.fy.id), sel.pt);
+    if (om) sel.pno = om;
+  }
   const [locations, sectors] = await Promise.all([locationsFor(u, false), sectorsFor(u, false)]);
   // Aanaalee hunda: aanaan lamaa ol yoo daangaa fayyadamaa keessa jiraate qofa
   const allLoc = locations.length > 1 && sp.location === ALL_LOC;
@@ -23,5 +32,5 @@ export async function entrySelection(sp: SP, u: CurrentUser) {
   const load = () => (ready ? compute(sel.fy!, sel.pt!, sel.pno, { ...opts, sectorId }) : Promise.resolve([]));
   /** Damee hunda (filannoo Damee irratti lakkoofsa guutamee agarsiisuuf) */
   const loadAllSectors = () => (ready ? compute(sel.fy!, sel.pt!, sel.pno, opts) : Promise.resolve([]));
-  return { sel, locations, sectors, locId, allLoc, sectorId, load, loadAllSectors };
+  return { sel, locations, sectors, locId, allLoc, sectorId, load, loadAllSectors, cfg, weekly };
 }
