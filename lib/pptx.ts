@@ -33,6 +33,64 @@ const byVal = <T,>(a: T[], f: (x: T) => number | null) => a.filter((x) => f(x) !
 
 const kt = groupTotal;
 
+// Bal'ina barreeffamaa tilmaamaa (inch) qubee Calibri'f: gabatee auto-fit fi chart'f.
+const EM: Record<string, number> = { " ": 0.23, ".": 0.25, ",": 0.25, "'": 0.22, "%": 0.72, "–": 0.5, "-": 0.31, "/": 0.39, "■": 0.6, "…": 0.69, "(": 0.3, ")": 0.3 };
+const textW = (s: string, fs: number, bold = false) => {
+  let em = 0;
+  for (const ch of s) em += EM[ch] ?? (/[0-9]/.test(ch) ? 0.507 : /[A-Z]/.test(ch) ? 0.6 : /[ijlrtf]/.test(ch) ? 0.32 : /[mw]/.test(ch) ? 0.78 : 0.5);
+  return (em * fs * (bold ? 1.05 : 1)) / 72;
+};
+/** Header'n sarara `n` (≤ 3) keessatti yoo cabe bal'ina xiqqaa barbaachisu (jechoota hin cabsu). */
+const wrapW = (s: string, fs: number, n: number) => {
+  const ws = s.split(/\s+/);
+  const tw = (a: string[]) => textW(a.join(" "), fs, true);
+  let best = tw(ws);
+  if (n >= 2) for (let i = 1; i < ws.length; i++) {
+    best = Math.min(best, Math.max(tw(ws.slice(0, i)), tw(ws.slice(i))));
+    if (n >= 3) for (let k = i + 1; k < ws.length; k++) best = Math.min(best, Math.max(tw(ws.slice(0, i)), tw(ws.slice(i, k)), tw(ws.slice(k))));
+  }
+  return best;
+};
+/**
+ * Gabatee auto-fit: qubee guddaa (16 pt irraa gadi) kan bal'ina `maxW` fi dheerina `maxH` keessatti galu filata.
+ * Bal'inni kolomii tokkoon tokkoon qabiyyee (fi mata duree sarara 1–3 ta'e) isaatiin; dheerinni sararaa bakka jiru guuta.
+ * Kolomiin 0 maqaa (■ + maqaa) dha: dheeraan ni gabaabbata. `layout(TW)`: bal'ina dhumaa irratti bal'ina hafe qooda.
+ */
+const fitTable = (heads: string[], cells: string[][], maxW: number, maxH: number, boldCols: number[] = []) => {
+  const pad = 0.14 + 0.03, nr = Math.max(cells.length, 1), NAME_MAX = 2.8;
+  const nameFull = (fs: number) => Math.max(0, ...cells.map((r) => textW("■ " + r[0], fs))) + pad;
+  const calc = (fs: number) => {
+    const hfs = Math.min(16, Math.max(12, fs + 1));
+    const body = heads.map((_, j) => (j === 0 ? Math.min(nameFull(fs) - pad, NAME_MAX) : Math.max(0, ...cells.map((r) => textW(r[j], fs, boldCols.includes(j))))));
+    let lines = 1, colW: number[] = [];
+    for (lines = 1; lines <= 3; lines++) {
+      colW = heads.map((h, j) => Math.max(body[j], wrapW(h, hfs, lines)) + pad);
+      if (colW.reduce((a, b) => a + b, 0) <= maxW) break;
+    }
+    lines = Math.min(lines, 3);
+    const w = colW.reduce((a, b) => a + b, 0);
+    const hh = (lines * hfs * 1.2) / 72 + 0.12, rh = (fs * 1.25 + 5) / 72;
+    return { fs, hfs, colW, w, hh, rh, ok: w <= maxW && hh + nr * rh <= maxH };
+  };
+  let r = calc(9);
+  for (let fs = 16; fs >= 9; fs -= 0.5) { const c = calc(fs); if (c.ok) { r = c; break; } }
+  if (r.w > maxW) { const k = maxW / r.w; r.colW = r.colW.map((c) => c * k); r.w = maxW; }
+  // Sarara bakka jiru guutuu (qubee 2.1× ol hin bal'atu)
+  r.rh = Math.max(0.15, Math.min((maxH - r.hh) / nr, (r.fs * 2.1) / 72));
+  const layout = (TW: number) => {
+    const colW = [...r.colW];
+    // Bal'ina hafe: dura maqaa guutuu, kan hafe kolomiiwwan lakkoofsaaf walqixa
+    let spare = TW - colW.reduce((a, b) => a + b, 0);
+    const grow = Math.max(0, Math.min(spare, nameFull(r.fs) - colW[0]));
+    colW[0] += grow; spare -= grow;
+    if (spare > 0) for (let j = 1; j < colW.length; j++) colW[j] += spare / (colW.length - 1);
+    const nameW = colW[0] - pad - textW("■ ", r.fs);
+    const names = cells.map((row) => { let n = row[0]; while (n.length > 4 && textW(n, r.fs) > nameW) n = clip(n, n.length - 1); return n; });
+    return { colW, names };
+  };
+  return { ...r, layout };
+};
+
 type Bar = { label: string; sub?: string; value: number | null; band: Band | null; right?: string; link?: number; annual?: number | null; color?: string };
 
 export async function buildDeck(d: DeckInput): Promise<Buffer> {
@@ -213,6 +271,35 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     });
   };
 
+  /** Column chart keessatti maqaan aanaa hundi (jecha tokkoon tokkoon) qubee `minFs` ol ta'een ni gala? */
+  const columnsFit = (items: Bar[], w: number, minFs: number) => {
+    const cw = (w - 0.45) / Math.max(items.length, 1);
+    return items.every((it) => clip(it.label, 22).split(/\s+/).every((wd) => textW(wd, minFs, true) <= cw * 0.95));
+  };
+  /** Sarara toorbaa aanaaleef (chart dhiphaa): maqaa guddaa bitaa | sarara halluu aanaa | %; sarara target daashii. */
+  const locBars = (sl: Slide, items: Bar[], x: number, y: number, w: number, h: number) => {
+    const cnt = Math.max(items.length, 1), rowH = Math.min(h / cnt, 0.5);
+    const fs = Math.max(10, Math.min(16, Math.floor(((rowH * 72) / 1.3) * 2) / 2));
+    const valW = textW("888.8%", fs, true) + 0.08;
+    const labelW = Math.min(w * 0.42, Math.max(...items.map((it) => textW(it.label, fs, true))) + 0.1);
+    const tx = x + labelW + 0.1, tw = w - labelW - 0.1 - valW;
+    const bh = Math.min(rowH * 0.55, 0.26);
+    items.forEach((it, i) => {
+      const ry = y + i * rowH;
+      if (i % 2 === 1) sl.addShape(p.ShapeType.rect, { x, y: ry, w, h: rowH, fill: { color: "FAFBFC" }, line: noLine("FAFBFC") });
+      sl.addText(it.label, { x, y: ry, w: labelW, h: rowH, fontFace: F.body, fontSize: fs, bold: true, color: C.axis, valign: "middle", margin: 0, fit: "shrink" });
+      const by = ry + (rowH - bh) / 2;
+      if (it.value !== null) {
+        const col = it.color ?? hex(it.band?.color, C.none);
+        sl.addShape(p.ShapeType.rect, { x: tx, y: by, w: Math.max(0.03, (Math.max(0, Math.min(it.value, cmax)) / cmax) * tw), h: bh, fill: { color: col }, line: noLine(col) });
+      }
+      sl.addText(it.value === null ? "–" : fmtPct(it.value), { x: tx + tw, y: ry, w: valW, h: rowH, fontFace: F.body, fontSize: fs, bold: true, color: C.ink, align: "right", valign: "middle", margin: 0 });
+      hot(sl, x, ry, w, rowH, it.link, t("ppt.open_detail", { name: it.label }));
+    });
+    const tgX = tx + (Math.min(target, cmax) / cmax) * tw;
+    sl.addShape(p.ShapeType.line, { x: tgX, y: y - 0.05, w: 0, h: cnt * rowH + 0.1, line: { color: C.ink, width: 1.25, dashType: "dash" } });
+    sl.addText(fmtPct(target), { x: tgX - 0.4, y: y + cnt * rowH + 0.05, w: 0.8, h: 0.22, fontFace: F.body, fontSize: 11, bold: true, color: C.axis, align: "center", margin: 0 });
+  };
   const tile = (sl: Slide, x: number, y: number, w: number, label: string, value: string, note: string, color?: string, h = 1.45) => {
     sl.addShape(p.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.12, fill: { color: "FFFFFF" }, line: { color: C.line, width: 0.75 } });
     if (color) sl.addShape(p.ShapeType.rect, { x: x + 0.22, y: y + (h < 1.2 ? 0.1 : 0.2), w: 0.5, h: 0.05, fill: { color }, line: noLine(color) });
@@ -485,28 +572,38 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
         ];
         tl.forEach(([l, v, nt, col], i) => tile(sl, 0.55 + i * (tw + 0.2), 1.78, tw, l, v, nt, col, 1.07));
         const rs = [...g.rows].sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
-        // Raawwii Aanaa / Waajjira tokkoon tokkoon (halluu adda addaa) + gabatee isaa
-        sl.addText(t("ppt.by_location"), { x: 0.55, y: 2.93, w: 6, h: 0.3, fontFace: F.head, fontSize: 13, bold: true, color: C.ink, margin: 0 });
-        const TX = 6.95, SY = 6.0; // SY: sarara Hubannoo gadi fuulaa // gabatee: bal'ina ga'aa mataa 14 pt'f; chart bal'aa maqaa axis X guddaaf
+        // Raawwii Aanaa / Waajjira tokkoon tokkoon (halluu adda addaa) + gabatee isaa.
+        // Chart dhiphaa (bitaa) + gabatee bal'aa (mirgaa): bal'inni kolomii gabatee qabiyyee isaatiin (auto-fit) murtaa'a,
+        // qubeen hanga danda'ametti guddaa (≤ 16 pt) akka fagoodhaa dubbifamuuf; bal'inni hafe chart'f kenname.
+        const SY = 6.0, TY = 2.93, GAP = 0.25; // SY: sarara Hubannoo gadi fuulaa
+        const CH_MIN = 4.0, CH_MAX = 5.0; // bal'ina chart (inch)
         const byLoc = [...g.rows].sort((a, b) => a.lsort - b.lsort);
-        columns(sl, byLoc.map((r) => ({ label: r.locationName, value: r.pctAnnual, band: r.band, color: locColor(r.locationId), link: P.loc.get(r.locationId) })), 0.5, 3.25, TX - 0.7, SY - 3.3);
+        // Lakkoofsa guddaa (≥ 100,000) qabxii malee, akka gabatee keessatti hin cabneef
+        const big = (v: number | null) => (v !== null && Math.abs(v) >= 100000 ? fmtNum(Math.round(v)) : fmtNum(v)) || "–";
+        const heads: [string, "left" | "right"][] = [[t("col.location"), "left"], [t("col.annual_plan"), "right"], [t("col.plan_td"), "right"], [t("col.actual"), "right"], [t("col.pct_td"), "right"], [t("col.pct_annual"), "right"]];
+        const cells = byLoc.map((r) => [r.locationName, big(r.annualPlan), big(r.planTd), big(r.actual), fmtPct(r.pctTd) || "–", fmtPct(r.pctAnnual) || "–"]);
+        const fit = fitTable(heads.map((h) => h[0]), cells, W - 0.55 - (0.5 + CH_MIN + GAP), SY - 0.08 - TY, [3, 4]);
+        // Bal'ina hafe: dura chart (hanga CH_MAX), kan hafe kolomii gabateetti qoodama
+        const spare = W - 0.55 - (0.5 + CH_MIN + GAP) - fit.w;
+        const chW = CH_MIN + Math.min(spare, CH_MAX - CH_MIN);
+        const TX = 0.5 + chW + GAP, TW = W - 0.55 - TX;
+        const { colW, names } = fit.layout(TW);
+        sl.addText(t("ppt.by_location"), { x: 0.55, y: TY, w: chW, h: 0.3, fontFace: F.head, fontSize: 13, bold: true, color: C.ink, margin: 0 });
+        const locItems: Bar[] = byLoc.map((r) => ({ label: r.locationName, value: r.pctAnnual, band: r.band, color: locColor(r.locationId), link: P.loc.get(r.locationId) }));
+        // Maqaan aanaa column jalatti ≥ 14 pt hin gallu yoo ta'e, sarara toorbaa (maqaa bitaa, guddaa) fayyadami
+        if (columnsFit(locItems, chW, 14)) columns(sl, locItems, 0.5, TY + 0.32, chW, SY - TY - 0.37);
+        else locBars(sl, locItems, 0.55, TY + 0.4, chW - 0.05, SY - TY - 0.7);
         {
-          const th = (x: string, align: "left" | "right" = "right") => ({ text: x, options: { bold: true, fontSize: 14, color: "FFFFFF", fill: { color: C.th }, align, valign: "middle" as const, margin: [2, 4, 2, 4] } });
-          const num = (x: string, extra: Record<string, unknown> = {}) => ({ text: x, options: { align: "right" as const, ...extra } });
-          // Lakkoofsa guddaa (≥ 100,000) qabxii malee, akka gabatee keessatti hin cabneef
-          const big = (v: number | null) => (v !== null && Math.abs(v) >= 100000 ? fmtNum(Math.round(v)) : fmtNum(v)) || "–";
-          const bfsName = byLoc.length <= 6 ? 11.5 : byLoc.length <= 8 ? 10.5 : 9;
-          const trows = byLoc.map((r) => [
-            { text: [{ text: "■ ", options: { color: locColor(r.locationId) } }, { text: clip(r.locationName, 13), options: { fontSize: bfsName } }] },
-            num(big(r.annualPlan)), num(big(r.planTd)), num(big(r.actual), { bold: true }),
-            num(fmtPct(r.pctTd) || "–", { color: hex(r.band?.color, C.ink) }), num(fmtPct(r.pctAnnual) || "–"),
+          const M = [0.03, 0.07, 0.03, 0.07]; // inch
+          const th = (x: string, align: "left" | "right") => ({ text: x, options: { bold: true, fontSize: fit.hfs, color: "FFFFFF", fill: { color: C.th }, align, valign: "middle" as const, margin: M } });
+          const cell = (x: string, extra: Record<string, unknown> = {}) => ({ text: x, options: { align: "right" as const, valign: "middle" as const, margin: M, ...extra } });
+          const trows = byLoc.map((r, i) => [
+            { text: [{ text: "■ ", options: { color: locColor(r.locationId) } }, { text: names[i] }], options: { valign: "middle" as const, margin: M } },
+            cell(cells[i][1]), cell(cells[i][2]), cell(cells[i][3], { bold: true }),
+            cell(cells[i][4], { color: hex(r.band?.color, C.ink), bold: true }), cell(cells[i][5]),
           ]);
-          // Galmee gabatee: qubee guddaa (13 pt) yoo aanaaleen muraasa ta'an; baay'inaan xiqqaata
-          const nr = trows.length, avail = SY - 0.08 - 2.93 - 0.85;
-          const bfs = nr <= 6 ? 13 : nr <= 8 ? 11.5 : nr <= 12 ? 9.5 : 8;
-          const rh = Math.min((bfs * 1.75) / 72, avail / Math.max(1, nr));
-          sl.addTable([[th(t("col.location"), "left"), th(t("col.annual_plan")), th(t("col.plan_td")), th(t("col.actual")), th(t("col.pct_td")), th(t("col.pct_annual"))], ...trows] as unknown as PptxGenJS.TableRow[],
-            { x: TX, y: 2.93, w: W - 0.55 - TX, colW: [1.3, 0.85, 0.88, 0.88, 0.96, 0.96], fontFace: F.body, fontSize: bfs, color: C.ink, border: { type: "solid", color: C.line, pt: 0.5 }, rowH: [0.85, ...trows.map(() => rh)], autoPage: false });
+          sl.addTable([heads.map(([h, a]) => th(h, a)), ...trows] as unknown as PptxGenJS.TableRow[],
+            { x: TX, y: TY, w: TW, colW, fontFace: F.body, fontSize: fit.fs, color: C.ink, border: { type: "solid", color: C.line, pt: 0.5 }, rowH: [fit.hh, ...trows.map(() => fit.rh)], autoPage: false });
         }
         const pts: string[] = [];
         const ok = rs.filter((r) => r.pctTd !== null);
