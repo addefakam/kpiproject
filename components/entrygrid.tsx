@@ -3,6 +3,7 @@
 // Raawwii duwwaa (C4) ni calaqqisiisa, lakkoofsa guutamee agarsiisa, Enter'n seelii Raawwii itti aanutti darba,
 // fi mirkaneessa olkaa'uu (confirm) cuunfaa waliin qopheessa. Seeliin `.ecell` (sarara yookaan seelii matrix) tokko.
 import { useEffect } from "react";
+import { score } from "@/lib/score";
 
 type Rule = { code: string; kind: string; param: number | null };
 
@@ -31,12 +32,13 @@ function check(cell: HTMLElement, rules: Rule[]) {
   const flags: string[] = [];
   for (const r of rules) {
     let hit = false;
-    if (r.kind === "plan_missing") hit = !plan;
+    const red = cell.dataset.hib === "0", ref = red ? dv(cell, "base") : plan;
+    if (r.kind === "plan_missing") hit = red ? plan === null : !plan;
     else if (r.kind === "actual_missing") hit = A === null;
-    else if (r.kind === "over_plan") hit = !!plan && A !== null && A > plan * (r.param ?? 1);
+    else if (r.kind === "over_plan") hit = !!ref && A !== null && A > ref * (r.param ?? 1);
     else if (r.kind === "gender_mismatch" && cell.dataset.split === "1" && A !== null)
       hit = mv === null || fv === null || Number.isNaN(mv) || Number.isNaN(fv) || Math.abs(mv + fv - A) > tol;
-    else if (r.kind === "decreased") hit = prev !== null && A !== null && A < prev;
+    else if (r.kind === "decreased") hit = prev !== null && A !== null && (red ? A > prev : A < prev);
     if (hit) flags.push(r.code);
   }
   const g = flags.includes(rules.find((r) => r.kind === "gender_mismatch")?.code ?? "-");
@@ -44,7 +46,7 @@ function check(cell: HTMLElement, rules: Rule[]) {
   cell.classList.toggle("empty", A === null && !Number.isNaN(a));
   act.classList.toggle("empty", act.value.trim() === "");
   const hib = cell.dataset.hib === "1";
-  const pct = A === null || !ptd ? null : hib ? A / ptd : A ? ptd / A : null;
+  const pct = score(A, ptd, hib, dv(cell, "btd"));
   const pc = cell.querySelector(".pct");
   if (pc) pc.textContent = pct === null ? "" : (pct * 100).toFixed(1) + "%";
   const fl = cell.querySelector(".flg");

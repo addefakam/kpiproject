@@ -26,12 +26,14 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   let sectorId = int(sp, "sector");
   if (!sectors.some((s) => s.id === sectorId)) sectorId = sectors[0]?.id ?? null;
   const [, , kw] = scope(u);
-  const kpis = sectorId ? await prisma.kpi.findMany({ where: { active: true, sectorId, ...(kw ? { AND: [kw] } : {}) }, orderBy: [{ sort: "asc" }, { code: "asc" }], include: { unit: true, locations: true } }) : [];
+  const kpis = sectorId ? await prisma.kpi.findMany({ where: { active: true, sectorId, ...(kw ? { AND: [kw] } : {}) }, orderBy: [{ sort: "asc" }, { code: "asc" }], include: { unit: true, locations: true, direction: true } }) : [];
   const applic = new Set(kpis.flatMap((k) => k.locations.map((l) => `${k.id}:${l.locationId}`)));
   // Kolomiin aanaa KPI tokko illee irraa gabaafamu qofa. Seeliin KPI × aanaa "Aanaalee gabaasan" keessatti filatame qofa galtee fudhata.
   const cols = locations.filter((l) => kpis.some((k) => applic.has(`${k.id}:${l.id}`)));
-  const values = new Map<string, number | null>();
-  if (fy) for (const p of await prisma.plan.findMany({ where: { fyId: fy.id, kpi: { sectorId: sectorId ?? -1 } } })) values.set(`${p.kpiId}:${p.locationId}`, p.annualPlan);
+  const values = new Map<string, number | null>(), bases = new Map<string, number | null>();
+  if (fy) for (const p of await prisma.plan.findMany({ where: { fyId: fy.id, kpi: { sectorId: sectorId ?? -1 } } })) { values.set(`${p.kpiId}:${p.locationId}`, p.annualPlan); bases.set(`${p.kpiId}:${p.locationId}`, p.baseline); }
+  // KPI Gadi (xiqqaachuun gaarii): seeliin Ka'umsa fi Karoora lama qaba
+  const reduce = (k: (typeof kpis)[number]) => k.direction?.higherIsBetter === false;
   const ok = planEditable(u, fy);
   // Cufaa bulchaa: Damee guutuu yookaan KPI tokko. Bulchaan ni gulaala (akeekkachiisa waliin); kan biraaf dubbisuu qofa.
   const locks = await loadLocks(fy?.id);
@@ -171,6 +173,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
         </details>
       ) : null}
       {kpis.length ? <p className="muted small">{t("plan.cells_help")}</p> : null}
+      {kpis.some(reduce) ? <p className="muted small">↓ {t("plan.baseline_hint")}</p> : null}
       {admin ? <form id="plan-lock" action={planLockAction} hidden><input type="hidden" name="fy" value={fy?.id ?? ""} /><input type="hidden" name="sector" value={sectorId ?? ""} /></form> : null}
       {admin ? <form id="plan-row" action={planRowAction} hidden><input type="hidden" name="fy" value={fy?.id ?? ""} /><input type="hidden" name="sector" value={sectorId ?? ""} /></form> : null}
       <form action={savePlansAction} data-dirty="" key={`p-${fy?.id}-${sectorId}-${String(sp.f ?? "")}`}>
@@ -179,18 +182,27 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
           <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.unit")}</th>{cols.map((l) => <th key={l.id}>{l.name}</th>)}<th>{t("rep.total")}</th>{admin ? <th className="noprint" /> : null}</tr></thead>
           <tbody>
             {kpis.map((k) => {
-              let tot = 0, any = false;
-              const lk = lockOf(k), edit = cellOk(k);
+              let tot = 0, any = false, btot = 0, bany = false;
+              const lk = lockOf(k), edit = cellOk(k), red = reduce(k);
               return (
-                <tr key={k.id} className={lk ? "locked" : undefined}><td className="nowrap">{admin ? <a href={`/bulchiinsa/kpi/${k.id}`}>{k.code}</a> : k.code}{lk ? <span className="lock-tag" title={t(lk.kpiId ? "lock.kpi_is_locked" : "lock.sector_is_locked")}>🔒</span> : null}</td><td>{k.name}</td><td className="small">{k.unit?.name ?? ""}</td>
+                <tr key={k.id} className={lk ? "locked" : undefined}><td className="nowrap">{admin ? <a href={`/bulchiinsa/kpi/${k.id}`}>{k.code}</a> : k.code}{lk ? <span className="lock-tag" title={t(lk.kpiId ? "lock.kpi_is_locked" : "lock.sector_is_locked")}>🔒</span> : null}</td><td>{k.name}</td><td className="small">{k.unit?.name ?? ""}{red ? <> <span className="lock-tag" title={t("tblhelp.direction")}>↓ {t("plan.reduce_tag")}</span></> : null}</td>
                   {cols.map((l) => {
                     const key = `${k.id}:${l.id}`;
                     const v = values.get(key) ?? null;
                     const cell = applic.has(key);
+                    const b = bases.get(key) ?? null;
                     if (v !== null && cell) { tot += v; any = true; }
-                    return <td key={l.id}>{cell ? (edit ? <input className="num" name={`p_${k.id}_${l.id}`} defaultValue={fmtRaw(v)} /> : fmtNum(v)) : <span className="muted" title={t("plan.not_applicable")}>–</span>}</td>;
+                    if (red && b !== null && cell) { btot += b; bany = true; }
+                    if (!cell) return <td key={l.id}><span className="muted" title={t("plan.not_applicable")}>–</span></td>;
+                    if (!red) return <td key={l.id}>{edit ? <input className="num" name={`p_${k.id}_${l.id}`} defaultValue={fmtRaw(v)} /> : fmtNum(v)}</td>;
+                    return (
+                      <td key={l.id} className="nowrap">{edit ? <>
+                        <input className="num" name={`b_${k.id}_${l.id}`} defaultValue={fmtRaw(b)} placeholder={t("plan.baseline_ph")} title={t("col.baseline")} /><br />
+                        <input className="num" name={`p_${k.id}_${l.id}`} defaultValue={fmtRaw(v)} placeholder={t("plan.target_ph")} title={t("plan.target_ph")} />
+                      </> : <><span className="small muted">{t("col.baseline")}: {fmtNum(b) || "–"}</span><br />{fmtNum(v)}</>}</td>
+                    );
                   })}
-                  <td className="n"><b>{any ? fmtNum(tot) : ""}</b></td>
+                  <td className="n">{red && bany ? <><span className="small muted">{t("col.baseline")}: {fmtNum(btot)}</span><br /></> : null}<b>{any ? fmtNum(tot) : ""}</b></td>
                   {admin ? (
                     <td className="noprint nowrap">
                       <a href={`/bulchiinsa/kpi/${k.id}`} title={t("plan.row_edit_hint")}>{t("btn.edit")}</a>{" · "}

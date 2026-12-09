@@ -260,6 +260,8 @@ model Plan {
   kpiId      Int
   kpi        Kpi       @relation(fields: [kpiId], references: [id])
   annualPlan Float?
+  /// Ka'umsa: KPI Gadi (xiqqaachuun gaarii) qofaaf; % = (Ka'umsa − Raawwii) ÷ (Ka'umsa − Karoora)
+  baseline   Float?
   updatedBy  Int?
   updatedAt  DateTime?
 

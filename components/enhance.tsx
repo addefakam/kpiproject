@@ -2,6 +2,7 @@
 // Gargaarsa browser: filannoo ofumaan erguu, % yeroo barreeffamu herreguu, jijjiirama hin olkaa'amne akeekachiisuu,
 // mirkaneessa (confirm) fi ergaa (flash) URL irraa haquu. Event delegation: fuula haaraa irrattis ni hojjeta.
 import { useEffect } from "react";
+import { score } from "@/lib/score";
 
 const num = (v: string | null | undefined) => {
   if (v === undefined || v === null) return null;
@@ -20,8 +21,9 @@ function recalc(tr: HTMLElement) {
   const ptd = ovr && num(ovr.value) !== null ? num(ovr.value) : plan === null ? null : tr.dataset.kind === "annual" ? plan : (plan * pno) / n;
   if (ovr && ptd !== null) ovr.placeholder = ptd.toLocaleString(undefined, { maximumFractionDigits: 2 });
   const a = num(act.value), cell = tr.querySelector(".pct");
-  let pct: number | null = null;
-  if (a !== null && ptd) pct = tr.dataset.hib === "1" ? a / ptd : a ? ptd / a : null;
+  let pct: number | null;
+  const base = num(tr.dataset.base), btd = base === null ? null : tr.dataset.kind === "annual" ? base : (base * pno) / n;
+  pct = score(a, ptd, tr.dataset.hib === "1", btd);
   if (cell) cell.textContent = pct === null ? "" : (pct * 100).toFixed(1) + "%";
   const m = tr.querySelector<HTMLInputElement>(".m"), f = tr.querySelector<HTMLInputElement>(".f");
   if (m && f && a !== null && num(m.value) !== null && num(f.value) !== null) {
