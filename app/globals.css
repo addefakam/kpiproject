@@ -138,6 +138,23 @@ table.tbl{border-collapse:collapse;width:100%}
 .tile small{color:var(--muted)}
 .tile .bar{display:block;width:100%;margin-top:10px}
 .tile .band{margin-left:4px;vertical-align:middle}
+/* ---------- Raawwii waliigalaa Kutaa Magaalaa (Dameelee hunda walitti) */
+.subcity{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:6px 22px 14px;margin:18px 0 6px}
+.schead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.schead h2{margin:14px 0 10px}
+.scrow,.scdist{display:grid;grid-template-columns:230px 1fr 72px 110px;align-items:center;gap:14px;padding:7px 0}
+.sclabel{color:#4b535c;font-size:13px}
+.scbar,.scstack{display:flex;height:12px;background:#e9ecef;border-radius:8px;overflow:hidden}
+.scbar span{display:block;height:100%;border-radius:8px}
+.scstack span{display:block;height:100%}
+.scval{font-family:var(--serif);font-size:22px;text-align:right;font-variant-numeric:tabular-nums}
+.scdist{grid-template-columns:230px 1fr;border-top:1px solid var(--line2);margin-top:6px;padding-top:12px}
+.sclegend{grid-column:2;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:#4b535c}
+.sclegend span{display:inline-flex;align-items:center;gap:6px}
+.sclegend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.scmiss{background:repeating-linear-gradient(45deg,#e1e5ea 0 4px,#f4f6f8 4px 8px)}
+.sclegend i.scmiss{border:1px solid #cfd5dc}
+.tbl tfoot tr.total td{border-top:2px solid #d9dde3}
 .notice{background:#fff;border:1px solid #f1d9a8;border-left:4px solid var(--amber);padding:11px 16px;border-radius:12px;display:flex;gap:24px;margin-bottom:12px}
 
 /* ---------- messages */
@@ -480,3 +497,5 @@ tr.locked>td{background:#fdf8ee}
 .fillbar>i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
 .warn-link{color:var(--red)}.bad-text{color:var(--red)}
 @media print{.save-bar{display:none}}
+@media (max-width:1000px){.scrow{grid-template-columns:150px 1fr 60px auto}.scdist{grid-template-columns:150px 1fr}}
+@media print{.subcity{break-inside:avoid}}

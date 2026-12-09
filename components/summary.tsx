@@ -28,11 +28,52 @@ export function SummaryTiles({ t, total, bands }: { t: TFn; total: Summary; band
   );
 }
 
+/** Raawwii waliigalaa Kutaa Magaalaa: Dameelee hunda walitti (filannoo daashboordii ammaa keessatti).
+ *  Lakkoofsi `total` (summarize() sarara KPI×Aanaa hundaa irratti) — tiles gubbaa fi sarara "Waliigala" gabatee Dameedhaan wajjin tokko. */
+export function SubCityProgress({ t, total, sectors, bands }: { t: TFn; total: Summary; sectors: number; bands: Band[] }) {
+  const seg = bands.map((b) => ({ b, n: total.bands[b.id] ?? 0 })).filter((x) => x.n);
+  const unbanded = Math.max(total.reported - seg.reduce((a, x) => a + x.n, 0), 0);
+  const all = total.expected || 1;
+  const Row = ({ label, v, color, badge }: { label: string; v: number | null; color?: string; badge?: boolean }) => (
+    <div className="scrow">
+      <span className="sclabel">{label}</span>
+      <span className="scbar"><span style={{ width: `${Math.min(Math.max(v ?? 0, 0), 1) * 100}%`, background: color ?? "#9aa3ad" }} /></span>
+      <b className="scval">{fmtPct(v) || "–"}</b>
+      {badge ? <BandBadge b={total.band} /> : <span />}
+    </div>
+  );
+  return (
+    <section className="subcity">
+      <div className="schead">
+        <h2>{t("dash.subcity")}</h2>
+        <span className="muted small">{t("dash.subcity_meta", { d: sectors, k: total.kpiCount, r: total.reported, e: total.expected })}</span>
+      </div>
+      <Row label={t("dash.col.avg_td")} v={total.avgTd} color={total.band?.color} badge />
+      <Row label={t("dash.col.avg_annual")} v={total.avgAnnual} color="#1f8a4c" />
+      <Row label={t("dash.tile_completeness")} v={total.completeness} color="#1d5fa8" />
+      <div className="scdist">
+        <span className="sclabel">{t("dash.subcity_dist")}</span>
+        <span className="scstack" role="img" aria-label={t("dash.subcity_dist")}>
+          {seg.map(({ b, n }) => <span key={b.id} title={`${b.name}: ${n}`} style={{ width: `${(n / all) * 100}%`, background: b.color }} />)}
+          {unbanded ? <span title={`${t("dash.subcity_noband")}: ${unbanded}`} style={{ width: `${(unbanded / all) * 100}%`, background: "#c9cfd6" }} /> : null}
+          {total.missing ? <span className="scmiss" title={`${t("dash.col.missing")}: ${total.missing}`} style={{ width: `${(total.missing / all) * 100}%` }} /> : null}
+        </span>
+        <span className="sclegend">
+          {bands.map((b) => <span key={b.id}><i style={{ background: b.color }} />{b.name} <b>{total.bands[b.id] ?? 0}</b></span>)}
+          {unbanded ? <span><i style={{ background: "#c9cfd6" }} />{t("dash.subcity_noband")} <b>{unbanded}</b></span> : null}
+          <span><i className="scmiss" />{t("dash.col.missing")} <b>{total.missing}</b></span>
+        </span>
+      </div>
+      <p className="muted small">{t("dash.subcity_note")}</p>
+    </section>
+  );
+}
+
 type Base = Record<string, string | number | null | undefined | boolean | (string | number)[]>;
 
 /** Gabatee Dameedhaan (link="sector") yookaan Aanaadhaan (link="location").
  *  Maqaa tuquun Gabaasni sanaa (fuula haaraa osoo hin banin) sarara sana jalatti asumaan banama; deebisanii tuquun cufama. */
-export function SummaryTable({ t, caption, data, bands, link, base, reorder = false }: { t: TFn; caption: string; data: Summary[]; bands: Band[]; link: "sector" | "location"; base: Base; reorder?: boolean }) {
+export function SummaryTable({ t, caption, data, bands, link, base, reorder = false, total = null }: { t: TFn; caption: string; data: Summary[]; bands: Band[]; link: "sector" | "location"; base: Base; reorder?: boolean; total?: Summary | null }) {
   const ids = data.map((s) => s.id).join(",");
   return (
     <div>
@@ -75,6 +116,21 @@ export function SummaryTable({ t, caption, data, bands, link, base, reorder = fa
             );
           })}
         </tbody>
+        {total && data.length > 1 ? (
+          <tfoot>
+            <tr className="total">
+              {reorder ? <td className="noprint" /> : null}
+              <td><span className="namecell"><Ring v={total.avgTd} color={total.band?.color} />{t("dash.total_row")}</span></td>
+              <td className="n">{total.kpiCount}</td>
+              <td className="n">{total.reported} / {total.expected}</td>
+              <td><Bar v={total.avgTd} bands={bands} /> {fmtPct(total.avgTd)}</td>
+              <td><Bar v={total.avgAnnual} bands={bands} color="#1f8a4c" /> {fmtPct(total.avgAnnual)}</td>
+              {bands.map((b) => <td key={b.id} className="n">{total.bands[b.id] ?? ""}</td>)}
+              <td className="n">{total.missing || null}</td>
+              <td className="n">{total.flagged || null}</td>
+            </tr>
+          </tfoot>
+        ) : null}
       </table></div>
     </div>
   );
