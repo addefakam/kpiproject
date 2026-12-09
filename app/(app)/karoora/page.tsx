@@ -81,6 +81,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
             <a className="btn" href={`/karoora?add=sector${fy ? `&fy=${fy.id}` : ""}${sectorId ? `&sector=${sectorId}` : ""}#add-sector`}>+ {t("plan.add_sector")}</a>
             {sectorId ? <a className="btn" href={`/karoora?add=kpi&sector=${sectorId}${fy ? `&fy=${fy.id}` : ""}#add-kpi`}>+ {t("kpi.add")}</a> : null}
             <a className="btn" href={`/karoora?add=unit${fy ? `&fy=${fy.id}` : ""}${sectorId ? `&sector=${sectorId}` : ""}#add-unit`}>+ {t("unit.add")}</a>
+            {sectorId ? <a className="btn" href={`/bulchiinsa/kpi-damee?sector=${sectorId}${fy ? `&fy=${fy.id}` : ""}`} title={t("kbulk.help")}>✎ {t("kbulk.open")}</a> : null}
           </div>
         ) : null}
         <PeriodFilter sel={sel} t={t} showStatus={false} showPeriod={false} />

@@ -18,6 +18,7 @@ export default async function KpiList({ searchParams }: { searchParams: Promise<
     <>
       <PageHead over={t("over.reports")} title={t("kpi.title")} sub={t("kpi.subtitle", { n: kpis.length })}>
         <a className="btn" href={"/xlsx/kpi" + qs({ sector: sectorId, q: term })}>{t("btn.excel")}</a>
+        {admin ? <a className="btn" href={"/bulchiinsa/kpi-damee" + qs({ sector: sectorId })}>✎ {t(sectorId ? "kbulk.open" : "kbulk.title")}</a> : null}
       </PageHead>
       <form className="filters" method="get" key={`${sectorId}-${term}`}>
         <SelectF name="sector" label={t("flt.sector")} options={await sectorsFor(u, true)} current={sectorId} blank={t("flt.all")} />

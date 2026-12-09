@@ -60,6 +60,8 @@ Bulchaan **Karoora Waggaa bulchi** banee:
 
 Sarara KPI tokkoo irratti: **Gulaali** (KPI, safartuu, aanaalee gabaasan), **Karoora haqi** (karoora bara kanaa qofa) fi **Haqi** (KPI; galteen raawwii yoo jiraate hin haqamu, hojii irraa dhaabbata). Safartuu haaraaf **+ Safartuu Haaraa Dabali** tuqi.
 
+KPI Damee tokkoo **hunda al tokkoon** gulaaluuf (bulchaa sirnaa qofa): **✎ KPI Damee kanaa hunda gulaali** tuqi (Karoora Waggaa yookaan Hiika KPI irraa). Gabatee tokko keessatti maqaa, safartuu, kallattii, akkaataa karoora, akkaataa ida'amaa, saala, aanaalee gabaasan (sadarkaa: Aanaa / KM / Aanaa+KM), itti gaafatamaa, tartiiba fi hojii irra jiraachuu jijjiiri, sana booda **Jijjiirama hunda olkaa'i** tuqi (mirkaneessa gaafata). Sarara jijjiirame qofatu olkaa'ama, KPI tokkoon tokkoon seenaa keessatti galmaa'a. Ibsa, foormulaa fi madda daataaf **Dirree biroo** tuqi.
+
 ### Hiika kolomiiwwanii
 
 | Kolomii | Maal agarsiisa | Herrega |

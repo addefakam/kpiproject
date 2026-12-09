@@ -499,3 +499,12 @@ tr.locked>td{background:#fdf8ee}
 @media print{.save-bar{display:none}}
 @media (max-width:1000px){.scrow{grid-template-columns:150px 1fr 60px auto}.scdist{grid-template-columns:150px 1fr}}
 @media print{.subcity{break-inside:avoid}}
+/* KPI Damee hunda gulaaluu (bulchaa) */
+.tbl.kbulk td,.tbl.kbulk th{padding:7px 6px}.tbl.kbulk td{vertical-align:top}
+.tbl.kbulk td.c{text-align:center;vertical-align:middle}
+.tbl.kbulk select,.tbl.kbulk input,.tbl.kbulk textarea{font-size:13px;padding:6px 8px}
+.tbl.kbulk select{max-width:120px;min-width:0}
+.tbl.kbulk th{white-space:normal;min-width:60px}
+.tbl.kbulk textarea.kb-name{width:100%;min-width:200px;resize:vertical}
+.tbl.kbulk input.kb-owner{width:115px}
+.tbl.kbulk input.kb-sort{width:48px;text-align:right}

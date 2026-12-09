@@ -706,5 +706,16 @@
  "entry.confirm_save_submit": "{sector} · {location}: Raawwii {filled}/{total} guutameera; {empty} duwwaa, {flagged} mirkaneessa qaba, {bad} lakkoofsa miti (hin olkaa'amu). Olkaa'ee mirkaneessaaf erguu barbaaddaa?",
  "entry.male_short": "Dh",
  "entry.female_short": "Du",
- "entry.plan_short": "K:"
+ "entry.plan_short": "K:",
+ "kbulk.title": "KPI Damee hunda gulaali",
+ "kbulk.open": "KPI Damee kanaa hunda gulaali",
+ "kbulk.help": "Bulchaa sirnaa qofaaf: Damee tokko filadhuu KPI isaa hunda gabatee tokko keessatti gulaali, sana booda al tokko olkaa'i. Sarara jijjiirame qofatu olkaa'ama; jijjiiramni hundi seenaa keessatti galmaa'a.",
+ "kbulk.save": "Jijjiirama hunda olkaa'i",
+ "kbulk.confirm": "Jijjiirama KPI Damee \"{sector}\" hunda olkaa'uu?",
+ "kbulk.saved": "KPI {n} olkaa'ameera: {list}",
+ "kbulk.no_changes": "Jijjiiramni hin jiru.",
+ "kbulk.more": "Dirree biroo",
+ "kbulk.more_hint": "Ibsa, foormulaa, madda daataa, yeroo gabaasaa, yaadannoo fi aanaalee tokko tokkoon gulaaluuf",
+ "kbulk.footer": "Aanaalee gabaasan: sadarkaa filadhu (Aanaa, KM yookaan Aanaa+KM). 'Filannoo ofii' akkuma jirutti hafa; aanaa tokko tokkoon filachuuf 'Dirree biroo' tuqi. Koodiin KPI asitti hin jijjiiramu.",
+ "kbulk.lock_note": "Cufaan Karoora Waggaa fi Galtee Daataa qofa dhorka; bulchaan hiika KPI ni gulaala."
 }
