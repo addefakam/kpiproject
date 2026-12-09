@@ -31,7 +31,7 @@ export async function validateImport(u: CurrentUser, recs: ImportRec[], t: TFn):
     locs.set(l.name.trim().toLowerCase(), l);
     for (const a of (l.aliases ?? "").split(";")) if (a.trim()) locs.set(a.trim().toLowerCase(), l);
   }
-  const kpis = new Map((await prisma.kpi.findMany({ where: { active: true }, include: { sector: { select: { owner: true } } } })).map((k) => [k.code.trim().toUpperCase(), k]));
+  const kpis = new Map((await prisma.kpi.findMany({ where: { active: true }, include: { sector: { select: { owner: true } }, direction: { select: { higherIsBetter: true } } } })).map((k) => [k.code.trim().toUpperCase(), k]));
   const applic = new Set((await prisma.kpiLocation.findMany()).map((a) => `${a.kpiId}:${a.locationId}`));
   const ruleList = await activeRules();
   const rules = new Map(ruleList.map((r) => [r.kind, r.code]));
@@ -106,7 +106,7 @@ export async function validateImport(u: CurrentUser, recs: ImportRec[], t: TFn):
       if (!planCache.has(pk)) planCache.set(pk, (await prisma.plan.findUnique({ where: { fyId_locationId_kpiId: { fyId: fy!.id, locationId: loc!.id, kpiId: kpi!.id } } }))?.annualPlan ?? null);
       annual = planCache.get(pk)!;
     }
-    const flags = rowFlags({ reported: true, annualPlan: annual, actual: nums.actual, male: nums.male, female: nums.female, genderSplit: kpi!.genderSplit, prevActual: null } as Row, rowRules, tol);
+    const flags = rowFlags({ reported: true, annualPlan: annual, actual: nums.actual, male: nums.male, female: nums.female, genderSplit: kpi!.genderSplit, prevActual: null, higherIsBetter: kpi!.direction?.higherIsBetter !== false, baseline: null } as Row, rowRules, tol);
     const needComment = !comment && flags.some((f) => needCodes.has(f));
     ok.push({
       flags, needComment, conflict, line, fyId: fy!.id, ptId: pt!.id, pno: pno!, locId: loc!.id, kpiId: kpi!.id, code: kpi!.code, location: loc!.name, fy: fy!.label, pt: pt!.name, comment,

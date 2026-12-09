@@ -23,7 +23,7 @@ const LIVE_KINDS = ["plan_missing", "actual_missing", "over_plan", "gender_misma
 function cellData(r: Row, tol: number) {
   return {
     "data-plan": r.annualPlan ?? "", "data-ptd": r.planTd ?? "", "data-prev": r.prevActual ?? "",
-    "data-hib": r.higherIsBetter ? 1 : 0, "data-split": r.genderSplit ? 1 : 0, "data-tol": tol,
+    "data-hib": r.higherIsBetter ? 1 : 0, "data-base": r.baseline ?? "", "data-btd": r.baseTd ?? "", "data-split": r.genderSplit ? 1 : 0, "data-tol": tol,
   };
 }
 
@@ -222,7 +222,7 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
 /** Seelii matrix: Raawwii (fi Dhiira/Dubartii KPI saalaan qoodamuuf), karoora hanga fi % xiqqaa */
 function MatrixCell({ r, t, tol, ed, locked }: { r: Row; t: TFn; tol: number; ed: boolean; locked: boolean }) {
   const id = cid(r);
-  const tip = `${t("col.annual_plan")}: ${fmtNum(r.annualPlan)} · ${t("col.plan_td")}: ${fmtNum(r.planTd)}`;
+  const tip = `${r.baseline !== null ? `${t("col.baseline")}: ${fmtNum(r.baseline)} · ` : ""}${t("col.annual_plan")}: ${fmtNum(r.annualPlan)} · ${t("col.plan_td")}: ${fmtNum(r.planTd)}`;
   return (
     <td className={`ecell mcell ${ed ? "" : "ro"} ${locked ? "locked" : ""} ${r.status === "returned" ? "ret-cell" : ""}`} {...cellData(r, tol)}>
       {ed ? (

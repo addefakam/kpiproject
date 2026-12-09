@@ -88,8 +88,8 @@ export async function planYearAction(fd: FormData) {
       if (!linked.has(key) || have.has(key)) continue;
       await prisma.plan.upsert({
         where: { fyId_locationId_kpiId: { fyId: fy.id, locationId: p.locationId, kpiId: p.kpiId } },
-        create: { fyId: fy.id, locationId: p.locationId, kpiId: p.kpiId, annualPlan: p.annualPlan, updatedBy: u.id, updatedAt: new Date() },
-        update: { annualPlan: p.annualPlan, updatedBy: u.id, updatedAt: new Date() },
+        create: { fyId: fy.id, locationId: p.locationId, kpiId: p.kpiId, annualPlan: p.annualPlan, baseline: p.baseline, updatedBy: u.id, updatedAt: new Date() },
+        update: { annualPlan: p.annualPlan, baseline: p.baseline, updatedBy: u.id, updatedAt: new Date() },
       });
       n++;
     }

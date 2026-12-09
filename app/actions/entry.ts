@@ -68,7 +68,7 @@ export async function savePlansAction(fd: FormData) {
   if (!fy || !sectorId || !planEditable(u, fy)) forbidden();
   const locs = await locationsFor(u, false);
   const [, , kw] = scope(u);
-  const kpis = await prisma.kpi.findMany({ where: { sectorId, active: true, ...(kw ? { AND: [kw] } : {}) }, select: { id: true, code: true, sectorId: true } });
+  const kpis = await prisma.kpi.findMany({ where: { sectorId, active: true, ...(kw ? { AND: [kw] } : {}) }, select: { id: true, code: true, sectorId: true, direction: { select: { higherIsBetter: true } } } });
   const locks = u.role.canAdmin ? { plan: [], entry: [] } : await loadLocks(fy.id);
   // Karoorri aanaalee KPI sanaaf filataman (Hiika KPI → "Aanaalee gabaasan") qofaaf fudhatama; bulchaafis.
   const linked = new Set((await prisma.kpiLocation.findMany({ where: { kpi: { sectorId, active: true } }, select: { kpiId: true, locationId: true } })).map((r) => `${r.kpiId}:${r.locationId}`));
@@ -83,7 +83,13 @@ export async function savePlansAction(fd: FormData) {
       if (isLocked) { locked++; continue; }
       let v: number | null;
       try { v = parseNum(fd.get(key)); } catch { msgs.push(["danger", t("entry.bad_number", { code: k.code, value: fd.get(key) })]); continue; }
-      if (await upsertPlan(u, fy.id, l.id, k.id, v)) changed++;
+      // KPI Gadi: Ka'umsa (b_) karoora wajjin
+      const bkey = `b_${k.id}_${l.id}`;
+      let b: number | null | undefined;
+      if (k.direction?.higherIsBetter === false && fd.has(bkey)) {
+        try { b = parseNum(fd.get(bkey)); } catch { msgs.push(["danger", t("entry.bad_number", { code: k.code, value: fd.get(bkey) })]); continue; }
+      }
+      if (await upsertPlan(u, fy.id, l.id, k.id, v, b)) changed++;
     }
   }
   msgs.push(["success", t("entry.saved", { n: changed })]);

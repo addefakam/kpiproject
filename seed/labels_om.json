@@ -220,8 +220,8 @@
  "help.actual": "Raawwii Hanga Ammaa: hojii dhugumaan raawwatame, jalqaba bara baajataa irraa hanga dhuma yeroo filatamee WALITTI IDA'AME (raawwii ji'a sanaa qofa miti).",
  "help.annual_plan": "Karoora Waggaa: hojii bara baajataa guutuu (jalqaba hanga dhuma waggaa) keessatti raawwachuuf karoorfame. Fuula Karoora Waggaa irratti al tokko galfama.",
  "help.example": "Fakkeenya: Karoora Waggaa 1,200; Ji'a 5ffaa irratti Karoora Hanga Ammaa = 1,200 × 5 ÷ 12 = 500. Raawwiin Hanga Ammaa 430 yoo ta'e: % Karoora Hanga Ammaa = 430 ÷ 500 = 86%, % Karoora Waggaa = 430 ÷ 1,200 = 35.8%.",
- "help.pct_annual": "% Karoora Waggaa: Raawwii Hanga Ammaa ÷ Karoora Waggaa × 100. Karoora waggaa guutuu keessaa hammam akka raawwatame agarsiisa.",
- "help.pct_td": "% Karoora Hanga Ammaa: Raawwii Hanga Ammaa ÷ Karoora Hanga Ammaa × 100. Hamma karoora hanga yeroo kanaatti eegamu raawwatame agarsiisa; haalli (magariisa / keelloo / diimaa) fi sadarkaan aanaalee kanaan murtaa'u. KPI 'xiqqaachuun gaarii' (fkn. du'a) ta'eef: Karoora ÷ Raawwii.",
+ "help.pct_annual": "% Karoora Waggaa: Raawwii Hanga Ammaa ÷ Karoora Waggaa × 100. Karoora waggaa guutuu keessaa hammam akka raawwatame agarsiisa. KPI Gadi ta'eef: (Ka'umsa − Raawwii) ÷ (Ka'umsa − Karoora Waggaa).",
+ "help.pct_td": "% Karoora Hanga Ammaa: Raawwii Hanga Ammaa ÷ Karoora Hanga Ammaa × 100. Hamma karoora hanga yeroo kanaatti eegamu raawwatame agarsiisa; haalli (magariisa / keelloo / diimaa) fi sadarkaan aanaalee kanaan murtaa'u. KPI Gadi (xiqqaachuun gaarii, fkn. balaa tiraafikaa) ta'eef: (Ka'umsa − Raawwii) ÷ (Ka'umsa − Karoora); ka'umsi yoo hin galmoofne Raawwiin karoora yoo hin caalle 100%, yoo caale Karoora ÷ Raawwii.",
  "help.plan_td": "Karoora Hanga Ammaa: karoora waggaa keessaa jalqaba bara baajataa irraa hanga dhuma yeroo filatamee (fkn. Ji'a 5) raawwatamuu qabu. Ofumaan herregama: Karoora Waggaa × Lakk. yeroo ÷ Baay'ina yeroo waggaa (Ji'a 12 / Kurmaana 4 / Torban 52). KPI akkaataan karoora isaa 'Waggaa' ta'eef karoora waggaa guutuu dha. Karoorri walqixa hin qoodamne yoo jiraate, seelii kana keessatti harkaan galchi.",
  "help.summary": "Karoora Waggaa, Karoora Hanga Ammaa, Raawwii Hanga Ammaa fi % maal akka agarsiisan",
  "help.title": "Hiika kolomiiwwanii",
@@ -557,7 +557,7 @@
  "tbl.user": "Fayyadamtoota",
  "tblhelp.aggregation": "Ida'amni aanaalee akkamitti akka herregamu.",
  "tblhelp.check_rule": "Mirkaneessa qulqullina daataa. 'Gatii' C5f qooda karoora waggaa (1 = 100%).",
- "tblhelp.direction": "Ol = baay'inni gaarii; Gadi = xiqqaachuun gaarii.",
+ "tblhelp.direction": "Ol = baay'inni gaarii; Gadi = xiqqaachuun gaarii (fkn. balaa tiraafikaa 100 irraa 0tti hir'isuu). KPI Gadi ta'eef Karoora Waggaa irratti Ka'umsa galchi.",
  "tblhelp.fiscal_year": "Bara baajataa. 'Ammaa' tokko qofa ta'a. Cufuun gulaaluu dhorka.",
  "tblhelp.label": "Barreeffama fuula sirnaa hundaa as jijjiiruu dandeessa. {..} keessa jiru hin haqin.",
  "tblhelp.location": "Aanaalee fi waajjiraalee gabaasa dhiyeessan. 'Maqaalee biroo' (;) maqaa Excel keessatti adda ta'e walsimsiisa (fkn. Biftuu).",
@@ -717,5 +717,10 @@
  "kbulk.more": "Dirree biroo",
  "kbulk.more_hint": "Ibsa, foormulaa, madda daataa, yeroo gabaasaa, yaadannoo fi aanaalee tokko tokkoon gulaaluuf",
  "kbulk.footer": "Aanaalee gabaasan: sadarkaa filadhu (Aanaa, KM yookaan Aanaa+KM). 'Filannoo ofii' akkuma jirutti hafa; aanaa tokko tokkoon filachuuf 'Dirree biroo' tuqi. Koodiin KPI asitti hin jijjiiramu.",
- "kbulk.lock_note": "Cufaan Karoora Waggaa fi Galtee Daataa qofa dhorka; bulchaan hiika KPI ni gulaala."
+ "kbulk.lock_note": "Cufaan Karoora Waggaa fi Galtee Daataa qofa dhorka; bulchaan hiika KPI ni gulaala.",
+ "col.baseline": "Ka'umsa",
+ "plan.baseline_ph": "Ka'umsa",
+ "plan.target_ph": "Karoora",
+ "plan.baseline_hint": "KPI Gadi (xiqqaachuun gaarii): sanduuqa gubbaa Ka'umsa (fkn. balaa 100 bara darbe), kan jalaa Karoora (fkn. 0) galchi. % = (Ka'umsa − Raawwii) ÷ (Ka'umsa − Karoora).",
+ "plan.reduce_tag": "Gadi"
 }

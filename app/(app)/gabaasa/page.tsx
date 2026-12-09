@@ -69,6 +69,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
     const detail = (
       <>
         <div className="vstats">
+          {!g.higherIsBetter ? stat(t("col.baseline"), fmtNum(src?.baseline ?? null) || "–", "tblhelp.direction") : null}
           {stat(t("col.annual_plan"), fmtNum(src?.annualPlan ?? null) || "–", "help.annual_plan")}
           {stat(t("col.plan_td"), fmtNum(src?.planTd ?? null) || "–", "help.plan_td")}
           {stat(t("col.actual"), fmtNum(src?.actual ?? null) || "–", "help.actual")}
@@ -109,11 +110,11 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
     const plan: number | null = src?.annualPlan ?? null;
     const empty = v !== null ? undefined
       : act === null ? t("dash.col.missing")
-      : !plan ? `${t("col.actual")}: ${fmtNum(act)} · ${t("rep.no_plan")}` : undefined;
+      : plan === null || (!plan && g.higherIsBetter) ? `${t("col.actual")}: ${fmtNum(act)} · ${t("rep.no_plan")}` : undefined;
     return {
       empty,
       key: g.kpiId, label: `${g.code} · ${g.kpiName}`, short: g.kpiName, sub: mode === "location" ? g.sectorName : g.unit ?? undefined, value: v, band: bandFor(bands, src?.pctTd ?? null), detail,
-      tip: [[t("col.annual_plan"), fmtNum(src?.annualPlan ?? null)], [t("col.plan_td"), fmtNum(src?.planTd ?? null)], [t("col.actual"), fmtNum(src?.actual ?? null)], [t("col.pct_td"), fmtPct(src?.pctTd ?? null)], [t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null)],
+      tip: [...(!g.higherIsBetter ? [[t("col.baseline"), fmtNum(src?.baseline ?? null)] as [string, string]] : []), [t("col.annual_plan"), fmtNum(src?.annualPlan ?? null)], [t("col.plan_td"), fmtNum(src?.planTd ?? null)], [t("col.actual"), fmtNum(src?.actual ?? null)], [t("col.pct_td"), fmtPct(src?.pctTd ?? null)], [t("col.pct_annual"), fmtPct(src?.pctAnnual ?? null)],
         ...(mode === "sector" && src ? [[t("rep.tip_reported"), `${src.reported}/${src.expected}`] as [string, string]] : [])],
     };
   });

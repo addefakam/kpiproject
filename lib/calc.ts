@@ -4,6 +4,9 @@ import prisma from "./prisma";
 import type { FY, PT } from "./period";
 import { getSettings } from "./settings";
 import type { KpiScope } from "./auth";
+import { score } from "./score";
+
+export { score };
 
 export type Band = { id: number; name: string; minPct: number; color: string };
 export type Rule = { id: number; code: string; kind: string; name: string; advice: string | null; param: number | null; active: boolean; sort: number };
@@ -16,9 +19,11 @@ export type Row = {
   entryId: number | null; status: string | null; returnReason: string | null; version: number;
   planOverride: number | null; actual: number | null; male: number | null; female: number | null; comment: string | null;
   prevActual: number | null; annualPlan: number | null; reported: boolean;
+  /** Ka'umsa (KPI Gadi qofaaf): waggaa fi hanga ammaa */
+  baseline: number | null; baseTd: number | null;
   planTd: number | null; pctTd: number | null; pctAnnual: number | null; band: Band | null; flags: string[]; rank: number | null;
 };
-export type Total = { annualPlan: number | null; planTd: number | null; actual: number | null; male: number | null; female: number | null; pctTd: number | null; pctAnnual: number | null; band: Band | null; reported: number; expected: number };
+export type Total = { annualPlan: number | null; planTd: number | null; baseline: number | null; baseTd: number | null; actual: number | null; male: number | null; female: number | null; pctTd: number | null; pctAnnual: number | null; band: Band | null; reported: number; expected: number };
 export type Group = { kpiId: number; code: string; kpiName: string; unit: string | null; sectorId: number; sectorName: string; genderSplit: boolean; aggKind: string; higherIsBetter: boolean; rows: Row[]; total: Total | null };
 
 export function planToDate(annual: number | null, kind: string, pno: number, n: number, override: number | null) {
@@ -26,12 +31,6 @@ export function planToDate(annual: number | null, kind: string, pno: number, n: 
   if (annual === null) return null;
   if (kind === "annual") return annual;
   return n ? (annual * pno) / n : null;
-}
-
-export function score(actual: number | null, plan: number | null, hib = true) {
-  if (actual === null || plan === null) return null;
-  if (hib) return plan ? actual / plan : null;
-  return actual === 0 ? null : plan / actual;
 }
 
 export function aggregate(vals: (number | null)[], kind: string) {
@@ -60,14 +59,20 @@ export function rowFlags(r: Row, rules: Rule[], tol: number) {
   for (const rule of rules) {
     let hit = false;
     switch (rule.kind) {
-      case "plan_missing": hit = !r.annualPlan; break;
+      // KPI Gadi: karoorri 0 (fkn. balaa 0) karoora sirrii dha
+      case "plan_missing": hit = r.higherIsBetter === false ? r.annualPlan === null : !r.annualPlan; break;
       case "actual_missing": hit = r.actual === null; break;
-      case "over_plan": hit = !!r.annualPlan && r.actual !== null && r.actual > r.annualPlan * (rule.param ?? 1); break;
+      // KPI Gadi: Raawwiin karoora caaluun idilee dha; Ka'umsa (yoo jiraate) caaluu qofatu shakkisiisa
+      case "over_plan": {
+        const ref = r.higherIsBetter === false ? r.baseline : r.annualPlan;
+        hit = !!ref && r.actual !== null && r.actual > ref * (rule.param ?? 1); break;
+      }
       case "gender_mismatch":
         if (r.genderSplit && r.actual !== null)
           hit = r.male === null || r.female === null || Math.abs(r.male + r.female - r.actual) > tol;
         break;
-      case "decreased": hit = r.prevActual !== null && r.actual !== null && r.actual < r.prevActual; break;
+      // KPI Gadi: jijjiiramni hamaan dabaluu dha
+      case "decreased": hit = r.prevActual !== null && r.actual !== null && (r.higherIsBetter === false ? r.actual > r.prevActual : r.actual < r.prevActual); break;
     }
     if (hit) out.push(rule.code);
   }
@@ -105,6 +110,7 @@ export async function compute(fy: FY, pt: PT, pno: number, o: ComputeOpts = {}):
   const eMap = new Map(entries.map((e) => [k(e.kpiId, e.locationId), e]));
   const pMap = new Map(prev.map((e) => [k(e.kpiId, e.locationId), e.actual]));
   const plMap = new Map(plans.map((p) => [k(p.kpiId, p.locationId), p.annualPlan]));
+  const blMap = new Map(plans.map((p) => [k(p.kpiId, p.locationId), p.baseline]));
   kpis.sort((a, b) => a.sector.sort - b.sector.sort || a.sector.name.localeCompare(b.sector.name) || a.sort - b.sort || a.code.localeCompare(b.code));
   const groups: Group[] = [];
   for (const kp of kpis) {
@@ -128,11 +134,14 @@ export async function compute(fy: FY, pt: PT, pno: number, o: ComputeOpts = {}):
         male: reported ? e!.male : null, female: reported ? e!.female : null, comment: reported ? e!.comment : null,
         prevActual: pMap.get(k(kp.id, l.id)) ?? null,
         annualPlan: plMap.get(k(kp.id, l.id)) ?? null, reported,
+        baseline: hib ? null : blMap.get(k(kp.id, l.id)) ?? null, baseTd: null,
         planTd: null, pctTd: null, pctAnnual: null, band: null, flags: [], rank: null,
       };
       r.planTd = planToDate(r.annualPlan, r.planKind, pno, pt.periodsPerYear, r.planOverride);
-      r.pctTd = score(r.actual, r.planTd, hib);
-      r.pctAnnual = score(r.actual, r.annualPlan, hib);
+      // ka'umsi akkaataa karoora wajjin tokko (walqixa yookaan waggaa) hanga ammaatti qoodama
+      r.baseTd = planToDate(r.baseline, r.planKind, pno, pt.periodsPerYear, null);
+      r.pctTd = score(r.actual, r.planTd, hib, r.baseTd);
+      r.pctAnnual = score(r.actual, r.annualPlan, hib, r.baseline);
       r.band = bandFor(bands, r.pctTd);
       r.flags = rowFlags(r, rules, tol);
       g.rows.push(r);
@@ -144,9 +153,9 @@ export async function compute(fy: FY, pt: PT, pno: number, o: ComputeOpts = {}):
     if (g.rows.length > 1) {
       const rep = g.rows.filter((r) => r.reported);
       const agg = (f: keyof Row) => aggregate(rep.map((r) => r[f] as number | null), g.aggKind);
-      const t: Total = { annualPlan: agg("annualPlan"), planTd: agg("planTd"), actual: agg("actual"), male: agg("male"), female: agg("female"), pctTd: null, pctAnnual: null, band: null, reported: rep.length, expected: g.rows.length };
-      t.pctTd = score(t.actual, t.planTd, hib);
-      t.pctAnnual = score(t.actual, t.annualPlan, hib);
+      const t: Total = { annualPlan: agg("annualPlan"), planTd: agg("planTd"), baseline: agg("baseline"), baseTd: agg("baseTd"), actual: agg("actual"), male: agg("male"), female: agg("female"), pctTd: null, pctAnnual: null, band: null, reported: rep.length, expected: g.rows.length };
+      t.pctTd = score(t.actual, t.planTd, hib, t.baseTd);
+      t.pctAnnual = score(t.actual, t.annualPlan, hib, t.baseline);
       t.band = bandFor(bands, t.pctTd);
       g.total = t;
     }
@@ -160,7 +169,7 @@ export function groupTotal(g: Group): Total | null {
   if (g.total) return g.total;
   if (g.rows.length !== 1) return null;
   const r = g.rows[0];
-  return { annualPlan: r.annualPlan, planTd: r.planTd, actual: r.actual, male: r.male, female: r.female, pctTd: r.pctTd, pctAnnual: r.pctAnnual, band: r.band, reported: r.reported ? 1 : 0, expected: 1 };
+  return { annualPlan: r.annualPlan, planTd: r.planTd, baseline: r.baseline, baseTd: r.baseTd, actual: r.actual, male: r.male, female: r.female, pctTd: r.pctTd, pctAnnual: r.pctAnnual, band: r.band, reported: r.reported ? 1 : 0, expected: 1 };
 }
 
 export const allRows = (gs: Group[]) => gs.flatMap((g) => g.rows);

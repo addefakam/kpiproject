@@ -25,19 +25,21 @@ export async function requiredCommentCodes() {
   return (await setting("comment_required_rules", "")).split(",").map((s) => s.trim()).filter(Boolean);
 }
 
-export async function upsertPlan(u: CurrentUser, fyId: number, locationId: number, kpiId: number, value: number | null) {
+/** baseline: undefined = hin tuqin (KPI Ol, galchii, AI); null/lakkoofsa = Ka'umsa KPI Gadi jijjiiri */
+export async function upsertPlan(u: CurrentUser, fyId: number, locationId: number, kpiId: number, value: number | null, baseline?: number | null) {
   // Cufaa Damee/KPI: fayyadamaa bulchaa hin taaneef karaa kamiinuu (fuula, galchii, Gaaffii AI) hin jijjiiramu
   if (await planLockedFor(u, fyId, kpiId)) return false;
   const old = await prisma.plan.findUnique({ where: { fyId_locationId_kpiId: { fyId, locationId, kpiId } } });
+  const setBase = baseline !== undefined;
   if (old) {
-    if (old.annualPlan === value) return false;
-    await prisma.plan.update({ where: { id: old.id }, data: { annualPlan: value, updatedBy: u.id, updatedAt: new Date() } });
-    await audit("plan_update", u.id, "plan", old.id, { old: old.annualPlan, new: value });
+    if (old.annualPlan === value && (!setBase || old.baseline === baseline)) return false;
+    await prisma.plan.update({ where: { id: old.id }, data: { annualPlan: value, ...(setBase ? { baseline } : {}), updatedBy: u.id, updatedAt: new Date() } });
+    await audit("plan_update", u.id, "plan", old.id, { old: old.annualPlan, new: value, ...(setBase && old.baseline !== baseline ? { baseline_old: old.baseline, baseline_new: baseline } : {}) });
     return true;
   }
-  if (value === null) return false;
-  const p = await prisma.plan.create({ data: { fyId, locationId, kpiId, annualPlan: value, updatedBy: u.id, updatedAt: new Date() } });
-  await audit("plan_create", u.id, "plan", p.id, { new: value });
+  if (value === null && (baseline ?? null) === null) return false;
+  const p = await prisma.plan.create({ data: { fyId, locationId, kpiId, annualPlan: value, baseline: baseline ?? null, updatedBy: u.id, updatedAt: new Date() } });
+  await audit("plan_create", u.id, "plan", p.id, { new: value, ...(setBase ? { baseline } : {}) });
   return true;
 }
 
