@@ -100,7 +100,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     soft: hex(s.ppt_color_soft, "F4F6F8"), accent: hex(s.ppt_color_accent, "1D2329"), link: hex(s.ppt_color_link, "1F4E79"),
     // Mata-duree fuulaa, mataa gabatee fi maqaa axis X: halluu ifa ta'e (gurraacha miti)
     title: hex(s.ppt_color_title, "0B5C6B"), th: hex(s.ppt_color_table_head, "164E63"),
-    box: hex(s.ppt_color_insight_box, "0B5C6B"), boxAccent: hex(s.ppt_color_insight_accent, "FBBF24"), axis: hex(s.ppt_color_axis, "334155"),
+    box: hex(s.ppt_color_insight_box, "1E3A8A"), boxAccent: hex(s.ppt_color_insight_accent, "FBBF24"), axis: hex(s.ppt_color_axis, "334155"),
     red: hex(s.ppt_flag_top, "D52B1E"), black: hex(s.ppt_flag_bottom, "111111"), green: hex(s.ppt_flag_tree, "1E7B34"), none: "C4CAD1",
   };
   const F = { head: s.ppt_font_head || "Georgia", body: s.ppt_font_body || "Calibri" };
@@ -308,13 +308,15 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     const short = !big && !tall && h < 1.2; // tile gabaabaa (fuula bal'ina KPI): yaadannoo malee
     const ly = y + (short ? 0.2 : 0.25), labH = big ? 0.32 : short ? 0.42 : 0.44, valY = ly + labH + 0.02, noteH = tall ? 0.42 : big ? 0.3 : 0.22;
     sl.addText(label, { x: x + 0.16, y: ly, w: w - 0.26, h: labH, fontFace: F.body, fontSize: big ? 15 : 13, bold: true, color: C.ink, valign: "top", margin: 0, fit: "shrink" });
-    sl.addText(value, { x: x + 0.16, y: valY, w: w - 0.26, h: big ? 0.55 : 0.4, fontFace: F.head, fontSize: big ? 32 : 24, bold: true, color: C.ink, valign: "top", margin: 0, fit: "shrink" });
+    // Lakkoofsi dheeraan hin cicciramu: qubeen bal'ina tile'tti akka galuuf ofumaan xiqqaata (Georgia ≈ Calibri × 1.15)
+    const vMax = big ? 32 : 24, vFs = Math.max(12, Math.min(vMax, Math.floor(((w - 0.3) / (textW(value, vMax, true) * 1.15)) * vMax)));
+    sl.addText(value, { x: x + 0.16, y: valY, w: w - 0.26, h: big ? 0.55 : 0.4, fontFace: F.head, fontSize: vFs, bold: true, color: C.ink, valign: "top", margin: 0, fit: "shrink" });
     if (note && !short) sl.addText(note, { x: x + 0.16, y: y + h - noteH - 0.05, w: w - 0.26, h: noteH, fontFace: F.body, fontSize: big ? 14 : 12, bold: true, color: C.axis, valign: "bottom", margin: 0, fit: "shrink" });
   };
 
   /** Hubannoo (insight) tarreeffama. */
   const insights = (sl: Slide, x: number, y: number, w: number, h: number, head: string, pts: string[]) => {
-    // Sanduuqa cimaa: bakka duubaa teal dukkanaa'aa, barreeffama adii, akka fagoo irraa mul'atuuf
+    // Sanduuqa cimaa: bakka duubaa cuquliisa dukkanaa'aa (navy), barreeffama adii, akka fagoo irraa mul'atuuf
     sl.addShape(p.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.12, fill: { color: C.box }, line: noLine(C.box) });
     const cmp = h < 1.4; // sanduuqa gabaabaa: mata duree xiqqoo
     sl.addShape(p.ShapeType.rect, { x: x + 0.25, y: y + (cmp ? 0.47 : 0.6), w: 0.9, h: 0.06, fill: { color: C.boxAccent }, line: noLine(C.boxAccent) });
@@ -568,9 +570,11 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
           [t("col.pct_td"), fmtPct(tt?.pctTd ?? null) || "–", tt?.band?.name ?? "", hex(tt?.band?.color, C.none)],
           [t("col.pct_annual"), fmtPct(tt?.pctAnnual ?? null) || "–", ""],
         ];
-        // Bal'inni tile hafan (Gabaafame malee) sarara guutuu akka guutaniif ofumaan qoodama
-        const tw = (W - 1.1 - 0.2 * (tl.length - 1)) / tl.length;
-        tl.forEach(([l, v, nt, col], i) => tile(sl, 0.55 + i * (tw + 0.2), 1.78, tw, l, v, nt, col, 1.07));
+        // Tile sadan duraa (Karoora Waggaa, Karoora Hanga Ammaa, Raawwii) lakkoofsa dheeraa qabu: bal'ina guddaa argatu;
+        // tile % lamaan hafan dhiphoo. Waliin sarara guutuu guutu.
+        const tWt = tl.map((_, i) => (i < 3 ? 1.3 : 0.75)), tU = (W - 1.1 - 0.2 * (tl.length - 1)) / tWt.reduce((a, b) => a + b, 0);
+        let tX = 0.55;
+        tl.forEach(([l, v, nt, col], i) => { tile(sl, tX, 1.78, tWt[i] * tU, l, v, nt, col, 1.07); tX += tWt[i] * tU + 0.2; });
         const rs = [...g.rows].sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
         // Raawwii Aanaa / Waajjira tokkoon tokkoon (halluu adda addaa) + gabatee isaa.
         // Chart dhiphaa (bitaa) + gabatee bal'aa (mirgaa): bal'inni kolomii gabatee qabiyyee isaatiin (auto-fit) murtaa'a,
