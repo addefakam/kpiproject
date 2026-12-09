@@ -561,15 +561,15 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
         const sl = content(`${t("ppt.over_detail")} · ${sec.name}`, clip(`${g.code} · ${g.kpiName}`, 70), [g.unit, t("col.pct_td") + ": " + (fmtPct(tt?.pctTd ?? null) || "–"), t("col.pct_annual") + ": " + (fmtPct(tt?.pctAnnual ?? null) || "–")].filter(Boolean).join(" · "),
           overview ? { slide: P.sector.get(sec.id)! + Math.floor(gi / perKpi), label: "← " + clip(sec.name, 22) }
             : base ? { url: `${base}/kpi/${g.kpiId}${d.query ?? ""}`, label: t("ppt.open_in_system") + " ↗" } : undefined);
-        const tw = (W - 1.1 - 0.2 * 5) / 6;
         const tl: [string, string, string, string?][] = [
           [t("col.annual_plan"), fmtNum(tt?.annualPlan ?? null) || "–", ""],
           [t("col.plan_td"), fmtNum(tt?.planTd ?? null) || "–", ""],
           [t("col.actual"), fmtNum(tt?.actual ?? null) || "–", g.genderSplit && tt ? `${t("col.male")} ${fmtNum(tt.male) || "–"} · ${t("col.female")} ${fmtNum(tt.female) || "–"}` : ""],
           [t("col.pct_td"), fmtPct(tt?.pctTd ?? null) || "–", tt?.band?.name ?? "", hex(tt?.band?.color, C.none)],
           [t("col.pct_annual"), fmtPct(tt?.pctAnnual ?? null) || "–", ""],
-          [t("rep.tip_reported"), tt ? `${tt.reported}/${tt.expected}` : "–", ""],
         ];
+        // Bal'inni tile hafan (Gabaafame malee) sarara guutuu akka guutaniif ofumaan qoodama
+        const tw = (W - 1.1 - 0.2 * (tl.length - 1)) / tl.length;
         tl.forEach(([l, v, nt, col], i) => tile(sl, 0.55 + i * (tw + 0.2), 1.78, tw, l, v, nt, col, 1.07));
         const rs = [...g.rows].sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
         // Raawwii Aanaa / Waajjira tokkoon tokkoon (halluu adda addaa) + gabatee isaa.
