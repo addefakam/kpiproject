@@ -6,7 +6,7 @@ import { filters, subtitle, computeF, qs } from "@/lib/view";
 import { fmtNum, fmtPct } from "@/lib/format";
 import type { SP } from "@/lib/period";
 import { BandBadge, PageHead, PeriodFilter, Th, ColumnLegend } from "@/components/ui";
-import { SummaryTiles, SummaryTable } from "@/components/summary";
+import { SummaryTiles, SummaryTable, SubCityProgress } from "@/components/summary";
 import { MobileDash } from "@/components/mobiledash";
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
@@ -51,8 +51,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       ) : null}
       {total ? <SummaryTiles t={t} total={total} bands={bands} /> : <div className="card">{t("dash.empty")}</div>}
-      <SummaryTable t={t} caption={t("dash.by_sector")} data={bySector} bands={bands} link="sector" base={base} reorder={can(u, "canAdmin")} />
-      <SummaryTable t={t} caption={t("dash.by_location")} data={byLocation} bands={bands} link="location" base={base} />
+      {total && bySector.length > 1 ? <SubCityProgress t={t} total={total} sectors={bySector.length} bands={bands} /> : null}
+      <SummaryTable t={t} caption={t("dash.by_sector")} data={bySector} bands={bands} link="sector" base={base} reorder={can(u, "canAdmin")} total={total} />
+      <SummaryTable t={t} caption={t("dash.by_location")} data={byLocation} bands={bands} link="location" base={base} total={total} />
       {worst.length ? (
         <>
           <h2>{t("dash.worst")}</h2>
