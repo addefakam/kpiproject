@@ -132,3 +132,38 @@ export function ColumnLegend({ t, open = false }: { t: TFn; open?: boolean }) {
     </details>
   );
 }
+
+/**
+ * Buusii PowerPoint: haala duraanii (filannoo fuulaa) + deck Damee tokkoo fi/yookaan Aanaa / Waajjira tokkoo.
+ * Filannoon daangaa fayyadamaa keessatti qofa (sectors/locations filters() irraa); server irrattis ni mirkanaa'a.
+ */
+export function PptMenu({ t, href, base, sectors, locations, sector, location }: {
+  t: TFn; href: string; base: Record<string, string | number | null | undefined>;
+  sectors: Opt[]; locations: Opt[]; sector?: number | null; location?: number | null;
+}) {
+  return (
+    <details className="pptmenu">
+      <summary className="btn">{t("btn.ppt")} ▾</summary>
+      <div className="pptmenu-box">
+        <a className="btn" href={href}>{t("ppt.menu_current")}</a>
+        <form method="get" action="/pptx">
+          <div className="pptmenu-title">{t("ppt.menu_by")}</div>
+          {Object.entries(base).map(([k, v]) => (v === null || v === undefined || v === "" ? null : <input key={k} type="hidden" name={k} value={String(v)} />))}
+          <label>{t("col.sector")}
+            <select name="sector" defaultValue={sector ?? ""}>
+              <option value="">{t("rep.all_sectors")}</option>
+              {sectors.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+            </select>
+          </label>
+          <label>{t("col.location")}
+            <select name="location" defaultValue={location ?? ""}>
+              <option value="">{t("ppt.menu_all_locations")}</option>
+              {locations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+            </select>
+          </label>
+          <button className="btn primary" type="submit">{t("ppt.menu_generate")}</button>
+        </form>
+      </div>
+    </details>
+  );
+}

@@ -2,6 +2,7 @@
 // desktop irratti Daashboordiin duraanii akkuma jirutti hafa.
 // Tartiiba: haala waliigalaa (ring) → hojii eegu → Dameelee → Aanaalee → KPI gadi aanaa → buusii.
 // Kaardii tokko tuquun (details) KPI/Dameelee isaa asumaan bana — fuula haaraa hin banu.
+import type React from "react";
 import type { Band, Group, Row, Summary } from "@/lib/calc";
 import { groupTotal, summarize } from "@/lib/calc";
 import type { TFn } from "@/lib/i18n";
@@ -49,9 +50,9 @@ function Card({ s, bands, children, t }: { s: Summary; bands: Band[]; children: 
   );
 }
 
-export function MobileDash({ t, sel, base, total, bands, bySector, byLocation, rows, groups, worst, pending, returned, statusOpts, status, sub }: {
+export function MobileDash({ t, sel, base, total, bands, bySector, byLocation, rows, groups, worst, pending, returned, statusOpts, status, sub, ppt }: {
   t: TFn; sel: Selection; base: Base; total: Summary | null; bands: Band[]; bySector: Summary[]; byLocation: Summary[];
-  rows: Row[]; groups: Group[]; worst: Row[]; pending: number; returned: number; statusOpts: [string, string][]; status: string; sub: string;
+  rows: Row[]; groups: Group[]; worst: Row[]; pending: number; returned: number; statusOpts: [string, string][]; status: string; sub: string; ppt?: React.ReactNode;
 }) {
   const kpiHref = (id: number) => `/kpi/${id}` + qs({ fy: sel.fy?.id, pt: sel.pt?.id, pno: sel.pno });
   const v = total?.avgTd ?? null;
@@ -153,7 +154,7 @@ export function MobileDash({ t, sel, base, total, bands, bySector, byLocation, r
       ) : null}
 
       <div className="mactions">
-        <a className="btn" href={"/pptx" + qs(base)}>{t("btn.ppt")}</a>
+        {ppt ?? <a className="btn" href={"/pptx" + qs(base)}>{t("btn.ppt")}</a>}
         <a className="btn" href={"/xlsx/dashboard" + qs(base)}>{t("btn.excel")}</a>
       </div>
     </div>

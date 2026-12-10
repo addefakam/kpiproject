@@ -22,6 +22,8 @@ export type DeckInput = {
   generatedAt: Date;
   baseUrl?: string; // teessoo sirnaa (linkii 'sirna keessatti bani')
   query?: string; // ?fy=..&pt=..&pno=..
+  /** Deck aanaa tokkoo: sadarkaa aanaa sanaa aanaalee hunda keessatti [sadarkaa, baay'ina] */
+  locRanks?: Map<number, [number, number]>;
 };
 
 const W = 13.333, H = 7.5;
@@ -648,7 +650,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
       bars(sl, secItems, 0.55, 2.25, 7.6, 4.6, 2.9);
       const okr = byVal(rows, (r) => r.pctTd);
       const pts: string[] = [];
-      pts.push(t("ppt.ld_rank", { rank: li + 1, total: locSorted.length, pct: fmtPct(loc.avgTd) || "–", band: loc.band?.name ?? "–" }));
+      pts.push(t("ppt.ld_rank", { rank: d.locRanks?.get(loc.id)?.[0] ?? li + 1, total: d.locRanks?.get(loc.id)?.[1] ?? locSorted.length, pct: fmtPct(loc.avgTd) || "–", band: loc.band?.name ?? "–" }));
       const strong = okr.filter((r) => r.pctTd! >= goodMin).length, weak = okr.filter((r) => r.pctTd! < riskMin).length;
       pts.push(t("ppt.ld_split", { strong, weak, total: rows.length }));
       if (okr.length) pts.push(t("ppt.ld_best", { list: okr.slice(0, 3).map((r) => `${r.code} (${fmtPct(r.pctTd)})`).join(", ") }));
