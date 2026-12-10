@@ -5,6 +5,7 @@ import PptxGenJS from "pptxgenjs";
 import { groupTotal, type Band, type Group, type Row, type Rule, type Summary } from "./calc";
 import type { TFn } from "./i18n";
 import { fmtNum, fmtPct } from "./format";
+import { dameeIconData } from "./dameeIcons";
 
 type Slide = PptxGenJS.Slide;
 
@@ -102,6 +103,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     soft: hex(s.ppt_color_soft, "F4F6F8"), accent: hex(s.ppt_color_accent, "1D2329"), link: hex(s.ppt_color_link, "1F4E79"),
     // Mata-duree fuulaa, mataa gabatee fi maqaa axis X: halluu ifa ta'e (gurraacha miti)
     title: hex(s.ppt_color_title, "0B5C6B"), th: hex(s.ppt_color_table_head, "164E63"),
+    icon: hex(s.ppt_color_damee_icon, "0B5C6B"),
     box: hex(s.ppt_color_insight_box, "1E3A8A"), boxAccent: hex(s.ppt_color_insight_accent, "FBBF24"), axis: hex(s.ppt_color_axis, "334155"),
     red: hex(s.ppt_flag_top, "D52B1E"), black: hex(s.ppt_flag_bottom, "111111"), green: hex(s.ppt_flag_tree, "1E7B34"), none: "C4CAD1",
   };
@@ -115,6 +117,8 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
   const overview = (s.ppt_overview_slides ?? "0") === "1";
   const withDetails = !overview || (s.ppt_detail_slides ?? "1") !== "0";
   const org = s.org_name || "";
+  // Ikoona Damee bitaa olii (fuula damee fi fuula bal'ina KPI): qindaa'ina ppt_damee_icons = 0 dhoowwa
+  const showIcons = (s.ppt_damee_icons ?? "1") !== "0";
   const title = s.ppt_title || t("ppt.title");
   // Daangaa hubannoo: band olaanaa (gaarii) fi band itti aanu (balaa) kuusdeeta irraa; qindaa'inaan jijjiiramuu danda'a
   const sortedBands = [...bands].sort((a, b) => b.minPct - a.minPct);
@@ -178,18 +182,30 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
 
   /** Fuula qabiyyee: mata duree, sarara bandii, miila. */
   /** damee: maqaa damee mata duree irratti (diimaa fi guddaa) over booda agarsiifama. */
-  const content = (over: string, ttl: string, sub?: string, back?: { slide?: number; url?: string; label: string }, damee?: string) => {
+  /** icon: maqaa damee ikoona isaa bitaa olii (alaabaa booda) agarsiisuuf; mata dureen gara mirgaatti siqa. */
+  const content = (over: string, ttl: string, sub?: string, back?: { slide?: number; url?: string; label: string }, damee?: string, icon: string | undefined = damee) => {
     const sl = p.addSlide();
     page++;
     sl.background = { color: "FFFFFF" };
     flag(sl, 0.55, 0.42, 0.66);
+    // Ikoona Damee: sanduuqa halluu qabu (rounded) + mallattoo adii, alaabaa fi mata duree gidduu
+    const IC = 0.8, icX = 1.35, icY = 0.24;
+    if (showIcons && icon) {
+      sl.addShape(p.ShapeType.roundRect, { x: icX, y: icY, w: IC, h: IC, rectRadius: 0.14, fill: { color: C.icon }, line: noLine(C.icon) });
+      const g = IC * 0.62;
+      sl.addImage({ data: dameeIconData(icon), x: icX + (IC - g) / 2, y: icY + (IC - g) / 2, w: g, h: g, altText: icon });
+    }
+    const tx = showIcons && icon ? icX + IC + 0.2 : 1.4, tw = (back ? 9.4 : 11.4) - (tx - 1.4);
     if (damee) sl.addText([
       { text: over.toUpperCase() + "  ·  ", options: { fontSize: 10, color: C.muted, charSpacing: 1.5 } },
       { text: damee, options: { fontSize: 20, bold: true, color: C.red } },
-    ], { x: 1.4, y: 0.2, w: back ? 9.4 : 11.4, h: 0.42, fontFace: F.body, valign: "bottom", margin: 0, fit: "shrink" });
-    else sl.addText(over.toUpperCase(), { x: 1.4, y: 0.33, w: 8.6, h: 0.3, fontFace: F.body, fontSize: 10, color: C.muted, charSpacing: 1.5, margin: 0 });
-    sl.addText(ttl, { x: 1.4, y: 0.6, w: back ? 9.4 : 11.4, h: 0.58, fontFace: F.head, fontSize: ttl.length > 62 ? 24 : ttl.length > 46 ? 28 : 32, bold: true, color: C.title, margin: 0, fit: "shrink" });
-    if (sub) sl.addText(sub, { x: 1.4, y: 1.18, w: 11.4, h: 0.3, fontFace: F.body, fontSize: 11, color: C.muted, margin: 0 });
+    ], { x: tx, y: 0.2, w: tw, h: 0.42, fontFace: F.body, valign: "bottom", margin: 0, fit: "shrink" });
+    else sl.addText(over.toUpperCase(), { x: tx, y: 0.33, w: 8.6 - (tx - 1.4), h: 0.3, fontFace: F.body, fontSize: 10, color: C.muted, charSpacing: 1.5, margin: 0 });
+    // Mata duree sarara tokko keessa akka galuuf qubee xiqqeessi (Georgia ≈ Calibri × 1.15); ikoonni bakka fudhannaan ni barbaachisa
+    let tfs = ttl.length > 62 ? 24 : ttl.length > 46 ? 28 : 32;
+    while (tfs > 18 && textW(ttl, tfs, true) * 1.2 > tw) tfs -= 1;
+    sl.addText(ttl, { x: tx, y: 0.6, w: tw, h: 0.58, fontFace: F.head, fontSize: tfs, bold: true, color: C.title, margin: 0, fit: "shrink" });
+    if (sub) sl.addText(sub, { x: tx, y: 1.18, w: 11.4 - (tx - 1.4), h: 0.3, fontFace: F.body, fontSize: 11, color: C.muted, margin: 0 });
     if (back) linkBtn(sl, W - 0.55 - 2.3, 0.45, 2.3, back.label, back.url ? { url: back.url, tooltip: back.label } : { slide: back.slide, tooltip: back.label });
     sl.addShape(p.ShapeType.rect, { x: 0, y: 1.55, w: W, h: 0.035, fill: { color: C.red }, line: noLine(C.red) });
     sl.addShape(p.ShapeType.rect, { x: 0, y: 1.6, w: W, h: 0.035, fill: { color: C.black }, line: noLine(C.black) });
@@ -513,7 +529,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     if (!gs.length) continue;
     const ins = sectorInsights(sec, gs);
     for (const [i, part] of chunk(gs, perKpi).entries()) {
-      const sl = content(t("ppt.over_sector"), sec.name + (i ? ` (${i + 1})` : ""), `${t("rep.chart_kpi")} · ${t("col.pct_td")} · ${t("col.pct_annual")} · ${t("ppt.right_reported")}`, { slide: P.secCmp, label: "← " + t("ppt.back_sectors") });
+      const sl = content(t("ppt.over_sector"), sec.name + (i ? ` (${i + 1})` : ""), `${t("rep.chart_kpi")} · ${t("col.pct_td")} · ${t("col.pct_annual")} · ${t("ppt.right_reported")}`, { slide: P.secCmp, label: "← " + t("ppt.back_sectors") }, undefined, sec.name);
       legend(sl, 0.55, 1.8);
       bars(sl, part.map((g) => ({ label: clip(`${g.code} · ${g.kpiName}`, 58), sub: g.unit ?? undefined, value: kt(g)?.pctTd ?? null, band: kt(g)?.band ?? null, annual: kt(g)?.pctAnnual ?? null, right: kt(g) ? `${kt(g)!.reported}/${kt(g)!.expected}` : "", link: P.kpi.get(g.kpiId) })),
         0.55, 2.25, 7.75, 4.6, 3.3);
