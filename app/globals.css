@@ -524,3 +524,20 @@ tr.locked>td{background:#fdf8ee}
 .tbl.entry .wsum{margin-top:2px;white-space:nowrap}
 .tbl.matrix .mtd{margin-top:4px;text-align:right}
 .tbl.matrix .mtd input.act.calc{width:84px}
+
+/* Buusii PowerPoint: haala duraanii + Dameedhaan / Aanaadhaan */
+.pptmenu{position:relative}
+.pptmenu>summary{list-style:none;user-select:none}
+.pptmenu>summary::-webkit-details-marker{display:none}
+.pptmenu[open]>summary{background:var(--soft)}
+.pptmenu-box{position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:300px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(16,24,40,.14);padding:12px;display:flex;flex-direction:column;gap:10px}
+.pptmenu-box>.btn{justify-content:center}
+.pptmenu-box form{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line2);padding-top:10px}
+.pptmenu-title{font-weight:600;font-size:13px;color:var(--muted)}
+.pptmenu-box label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.pptmenu-box select{width:100%}
+.pptmenu-box .btn.primary{justify-content:center}
+@media (max-width:760px){
+  .mactions .pptmenu>summary{justify-content:center;min-height:48px;display:flex;align-items:center}
+  .mactions .pptmenu-box{left:0;right:auto;top:auto;bottom:calc(100% + 6px);width:min(300px,calc(100vw - 32px))}
+}
