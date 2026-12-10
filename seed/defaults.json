@@ -193,6 +193,18 @@
       "description": "1 = fuula bal'ina KPI fi aanaa tokkoon tokkoon (sarara tuquun dhaqaman) dabali; 0 = hin dabalin"
     },
     {
+      "key": "ppt_damee_icons",
+      "value": "1",
+      "label": "PowerPoint: ikoona Damee",
+      "description": "1 = ikoona hiika Damee sanaa (fkn barnoota, fayyaa, qonna) fuula Damee fi KPI bitaa olii irratti agarsiisi; 0 = hin agarsiisin"
+    },
+    {
+      "key": "ppt_color_damee_icon",
+      "value": "#0B5C6B",
+      "label": "PowerPoint: halluu ikoona Damee",
+      "description": "Halluu sanduuqa ikoona Damee (mallattoon adii dha)"
+    },
+    {
       "key": "ppt_good_threshold",
       "value": "",
       "label": "PowerPoint: daangaa raawwii gaarii",
