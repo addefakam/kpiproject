@@ -8,7 +8,7 @@ import { withFlash } from "@/lib/flash";
 import { audit } from "@/lib/audit";
 import { qs } from "@/lib/view";
 import { periodLabel } from "@/lib/period";
-import { weekCfg, weeklyFor, finalizeMonth } from "@/lib/weekly";
+import { weekCfg, weeklyFor, finalizeMonth, reopenMonth } from "@/lib/weekly";
 import defaults from "@/seed/defaults.json";
 
 /** Teessoo deebii: karaa keessaa qofa (open redirect dhorki) */
@@ -119,6 +119,11 @@ export async function unlockAction(fd: FormData) {
   if (!l) redirect(withFlash(back, [["warning", t("lock.gone")]]));
   const d = await describe(l!);
   await prisma.dataLock.delete({ where: { id: l!.id } });
+  // Galtee torbanaa: ji'a guutuu irra deebi'anii banuun gatii ji'aa duraanii (cufaa dura) deebisa
+  if (l!.kind === "entry" && l!.periodTypeId && l!.periodNo && !l!.sectorId && !l!.locationId) {
+    const pt = await prisma.periodType.findUnique({ where: { id: l!.periodTypeId } });
+    if (pt && weeklyFor(await weekCfg(), pt)) await reopenMonth(u.id, { id: l!.fyId }, pt, l!.periodNo);
+  }
   await audit("unlock", u.id, "data_lock", l!.id, d);
   redirect(withFlash(back, [["success", t("lock.unlocked", { what: [d.fy, d.period, d.kpi, d.sector, d.location].filter(Boolean).join(" · ") })]]));
 }
