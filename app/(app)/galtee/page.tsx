@@ -66,14 +66,15 @@ function WeekInputs({ r, w, ed, t, wMap }: { r: Row; w: number; ed: boolean; t: 
 function ToDate({ r, ed, t, wMap }: { r: Row; ed: boolean; t: TFn; wMap: WMap }) {
   const ws = wMap.get(wkey(r)) ?? [];
   const mo = monthOnly(modeOf(r), ws);
-  const legacy = !ws.length && r.actual !== null;
+  const legacy = !r.weekly && r.actual !== null;
   return (
     <>
       {ed ? <input className="num act calc" readOnly tabIndex={-1} defaultValue={fmtRaw(r.actual)} aria-label={t("week.to_date")} /> : <b>{fmtNum(r.actual)}</b>}
       {r.genderSplit ? (ed
         ? <div className="mf"><input className="num m calc" readOnly tabIndex={-1} defaultValue={fmtRaw(r.male)} title={t("col.male")} /><input className="num f calc" readOnly tabIndex={-1} defaultValue={fmtRaw(r.female)} title={t("col.female")} /></div>
         : <div className="small muted">{fmtNum(r.male)} / {fmtNum(r.female)}</div>) : null}
-      <div className="small muted wsum">{legacy ? t("week.legacy", { v: fmtNum(r.actual) }) : <>{t("week.month_only")}: <span className="wmo">{fmtNum(mo)}</span></>}</div>
+      {ws.length || !legacy ? <div className="small muted wsum">{t("week.month_only")}: <span className="wmo">{fmtNum(mo)}</span></div> : null}
+      {legacy ? <div className="small wold" title={t("week.legacy_hint")}>{t("week.legacy", { v: fmtNum(r.actual) })}</div> : null}
     </>
   );
 }

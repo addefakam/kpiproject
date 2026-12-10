@@ -8,7 +8,7 @@ import { withFlash } from "@/lib/flash";
 import { audit } from "@/lib/audit";
 import { qs } from "@/lib/view";
 import { periodLabel } from "@/lib/period";
-import { weekCfg } from "@/lib/weekly";
+import { weekCfg, weeklyFor, finalizeMonth } from "@/lib/weekly";
 import defaults from "@/seed/defaults.json";
 
 /** Teessoo deebii: karaa keessaa qofa (open redirect dhorki) */
@@ -100,6 +100,11 @@ export async function entryLockAction(fd: FormData) {
   const key = { kind: "entry", fyId: fyId!, periodTypeId, periodNo, sectorId, locationId };
   if (await prisma.dataLock.findFirst({ where: key })) redirect(withFlash(back, [["info", t("lock.exists")]]));
   const l = await prisma.dataLock.create({ data: { ...key, note, createdBy: u.id } });
+  // Galtee torbanaa: ji'a guutuu cufuun gatii ji'aa duraanii torbanoota irraa herregameen bakka buusa
+  if (periodTypeId && periodNo && !sectorId && !locationId) {
+    const pt = await prisma.periodType.findUnique({ where: { id: periodTypeId } });
+    if (pt && weeklyFor(await weekCfg(), pt)) await finalizeMonth(u.id, { id: fyId! }, pt, periodNo);
+  }
   const d = await describe(l);
   await audit("lock", u.id, "data_lock", l.id, d);
   redirect(withFlash(back, [["success", t("lock.entry_locked", { what: [d.fy, d.period, d.sector, d.location].filter(Boolean).join(" · ") })]]));

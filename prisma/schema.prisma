@@ -300,6 +300,9 @@ model Entry {
   approvedAt   DateTime?
   /// jijjiirama hundaan dabala (Excel offline irratti walitti bu'iinsa adda baasuuf)
   version      Int        @default(1)
+  /// true = Raawwiin torbanoota irraa herregame. false = gatii ji'aa kallattiin galfame (duraanii, Excel, AI):
+  /// torbanni galfamus hin jijjiiramu hanga bulchaan ji'a cufutti.
+  weekly       Boolean    @default(false)
 
   @@unique([fyId, periodTypeId, periodNo, locationId, kpiId])
   @@index([fyId, periodTypeId, periodNo])

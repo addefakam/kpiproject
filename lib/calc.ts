@@ -17,6 +17,8 @@ export type Row = {
   higherIsBetter: boolean; planKind: string; aggKind: string;
   locationId: number; locationName: string; lsort: number;
   entryId: number | null; status: string | null; returnReason: string | null; version: number;
+  /** true = Raawwiin torbanoota irraa herregame; false = gatii ji'aa kallattiin galfame */
+  weekly: boolean;
   planOverride: number | null; actual: number | null; male: number | null; female: number | null; comment: string | null;
   prevActual: number | null; annualPlan: number | null; reported: boolean;
   /** Ka'umsa (KPI Gadi qofaaf): waggaa fi hanga ammaa */
@@ -129,7 +131,7 @@ export async function compute(fy: FY, pt: PT, pno: number, o: ComputeOpts = {}):
         sectorId: kp.sectorId, sectorName: kp.sector.name, ssort: kp.sector.sort, unit: kp.unit?.name ?? null,
         higherIsBetter: hib, planKind: kp.planMethod?.kind ?? "prorata", aggKind: g.aggKind,
         locationId: l.id, locationName: l.name, lsort: l.sort,
-        entryId: e?.id ?? null, status: e?.status ?? null, returnReason: e?.returnReason ?? null, version: e?.version ?? 0,
+        entryId: e?.id ?? null, status: e?.status ?? null, returnReason: e?.returnReason ?? null, version: e?.version ?? 0, weekly: e?.weekly ?? false,
         planOverride: reported ? e!.planOverride : null, actual: reported ? e!.actual : null,
         male: reported ? e!.male : null, female: reported ? e!.female : null, comment: reported ? e!.comment : null,
         prevActual: pMap.get(k(kp.id, l.id)) ?? null,
