@@ -13,6 +13,7 @@ import { importStandardWorkbook } from "@/lib/seed";
 import { nextSectorCode, nextKpiCode } from "@/lib/codes";
 import { kpiDefaults } from "@/lib/kpidefaults";
 import { listOwners, ownerUsername, ownerRoleId } from "@/lib/owners";
+import { dependents, forceDelete } from "@/lib/forcedelete";
 
 export async function saveTableAction(fd: FormData) {
   const u = await requireUser("canAdmin");
@@ -25,12 +26,21 @@ export async function saveTableAction(fd: FormData) {
   const m = delegate(meta.model);
   if (fd.get("delete") && id) {
     const old = await m.findUnique({ where: { id } });
+    if (!old) redirect(withFlash(list, [["danger", t("err.404")]]));
+    // "force": bulchaan erga waan itti hidhame arguun mirkaneesse booda, isaan wajjin haqi
+    const force = fd.get("delete") === "force";
+    const deps = force ? await dependents(table, id) : [];
+    let res: "ok" | "self" = "ok";
     try {
-      await m.delete({ where: { id } });
+      if (force) res = await forceDelete(table, id, u.id);
+      else await m.delete({ where: { id } });
     } catch (e) {
-      redirect(withFlash(self, [["danger", prismaCode(e) === "P2025" ? t("err.404") : t("adm.in_use")]]));
+      if (prismaCode(e) === "P2025") redirect(withFlash(list, [["danger", t("err.404")]]));
+      // Bakka biraatti itti fayyadamaa jira: fuula mirkaneessaa (waan itti hidhame) agarsiisi
+      redirect(withFlash(`${self}?haqi=1#fdel`, [["warning", t("fdel.in_use")]]));
     }
-    await audit("delete", u.id, table, id, old);
+    if (res === "self") redirect(withFlash(self, [["danger", t("fdel.self")]]));
+    await audit("delete", u.id, table, id, force ? { ...old, cascade: Object.fromEntries(deps.map((d) => [d.key, d.n])) } : old);
     redirect(withFlash(list, [["success", t("adm.deleted")]]));
   }
   const vals: Record<string, unknown> = {};
@@ -76,8 +86,16 @@ export async function saveKpiAction(fd: FormData) {
   const self = `/bulchiinsa/kpi/${id ?? "haaraa"}`;
   if (fd.get("delete") && id) {
     const old = await prisma.kpi.findUnique({ where: { id } });
-    try { await prisma.kpi.delete({ where: { id } }); } catch { redirect(withFlash(self, [["danger", t("adm.kpi_in_use")]])); }
-    await audit("delete", u.id, "kpi", id, old);
+    if (!old) redirect(withFlash("/kpi", [["danger", t("err.404")]]));
+    const force = fd.get("delete") === "force";
+    const deps = force ? await dependents("kpi", id) : [];
+    try {
+      if (force) await forceDelete("kpi", id, u.id);
+      else await prisma.kpi.delete({ where: { id } });
+    } catch {
+      redirect(withFlash(`${self}?haqi=1#fdel`, [["warning", t("fdel.in_use")]]));
+    }
+    await audit("delete", u.id, "kpi", id, force ? { ...old, cascade: Object.fromEntries(deps.map((d) => [d.key, d.n])) } : old);
     redirect(withFlash("/kpi", [["success", t("adm.deleted")]]));
   }
   const vals: Record<string, any> = {};

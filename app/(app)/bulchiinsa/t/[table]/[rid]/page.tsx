@@ -6,6 +6,8 @@ import { delegate, refOptions } from "@/lib/admin";
 import { PageHead } from "@/components/ui";
 import { Field } from "@/components/field";
 import { saveTableAction } from "@/app/actions/admin";
+import { dependents } from "@/lib/forcedelete";
+import { ForceDeleteCard } from "@/components/forcedelete";
 
 export default async function TableEdit({ params, searchParams }: { params: Promise<{ table: string; rid: string }>; searchParams: Promise<Record<string, string>> }) {
   await requireUser("canAdmin");
@@ -19,7 +21,11 @@ export default async function TableEdit({ params, searchParams }: { params: Prom
   if (rid !== "haaraa" && !row) notFound();
   const refs: Record<string, [number, string][]> = {};
   for (const [f, ft] of meta.fields) if (ft.startsWith("ref:")) refs[f] = await refOptions(ft.slice(4));
-  const f = (await searchParams).f ?? "";
+  const sp = await searchParams;
+  const f = sp.f ?? "";
+  // ?haqi=1: haquun dura dadhabe (itti fayyadamaa jira) → waan itti hidhame agarsiisi, mirkaneessa gaafadhu
+  const deps = row && sp.haqi ? await dependents(table, id!) : null;
+  const rowName = row ? String(row.name ?? row.label ?? row.code ?? id) : "";
   return (
     <>
       <PageHead over={t("over.admin")} title={`${t("tbl." + table)} – ${id ? t("btn.edit") : t("btn.new")}`}>
@@ -33,6 +39,7 @@ export default async function TableEdit({ params, searchParams }: { params: Prom
           {row ? <button className="btn danger" name="delete" value="1" data-confirm={t("adm.confirm_delete")}>{t("btn.delete")}</button> : null}
         </div>
       </form>
+      {deps ? <ForceDeleteCard t={t} deps={deps} action={saveTableAction} hidden={{ _table: table, _id: id! }} name={rowName} /> : null}
     </>
   );
 }

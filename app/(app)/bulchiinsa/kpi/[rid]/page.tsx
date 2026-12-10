@@ -11,6 +11,8 @@ import { PageHead } from "@/components/ui";
 import { Field } from "@/components/field";
 import { LocationPicker } from "@/components/locpicker";
 import { saveKpiAction } from "@/app/actions/admin";
+import { dependents } from "@/lib/forcedelete";
+import { ForceDeleteCard } from "@/components/forcedelete";
 
 export default async function KpiEdit({ params, searchParams }: { params: Promise<{ rid: string }>; searchParams: Promise<Record<string, string>> }) {
   await requireUser("canAdmin");
@@ -49,6 +51,7 @@ export default async function KpiEdit({ params, searchParams }: { params: Promis
   ] : []);
   const refs: Record<string, [number, string][]> = {};
   for (const [f, ft] of KPI_FIELDS) if (ft.startsWith("ref:")) refs[f] = await refOptions(ft.slice(4));
+  const deps = id && sp.haqi ? await dependents("kpi", id) : null;
   return (
     <>
       <PageHead over={t("over.admin")} title={`${t("tbl.kpi")} – ${row.code ? String(row.code) : t("btn.new")}`}>
@@ -64,6 +67,7 @@ export default async function KpiEdit({ params, searchParams }: { params: Promis
           {id ? <button className="btn danger" name="delete" value="1" data-confirm={t("adm.confirm_delete")}>{t("btn.delete")}</button> : null}
         </div>
       </form>
+      {deps ? <ForceDeleteCard t={t} deps={deps} action={saveKpiAction} hidden={{ _id: id! }} name={`${String(row.code)} – ${String(row.name)}`} /> : null}
     </>
   );
 }
