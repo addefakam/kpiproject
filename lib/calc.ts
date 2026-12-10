@@ -201,6 +201,18 @@ export function summarize(rows: Row[], bands: Band[], key: (r: Row) => [number, 
   }).sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
 }
 
+/** Dameelee/Aanaalee hunda (`all`, tartiiba isaaniitiin) gabatee keessatti agarsiisuu: kanneen sarara hin qabne
+ *  (KPI hojii irra jiru ykn Aanaa ramadame hin qabne) sarara duwwaa (0 / 0) ta'anii dabalamu. */
+export function withAll(data: Summary[], all: { id: number; name: string }[]): Summary[] {
+  const have = new Map(data.map((s) => [s.id, s]));
+  const out = all.map((x, i) => have.get(x.id) ?? {
+    id: x.id, name: x.name, sort: i, kpiCount: 0, expected: 0, reported: 0, missing: 0, flagged: 0,
+    avgTd: null, avgAnnual: null, band: null, completeness: null, bands: {},
+  });
+  const ids = new Set(all.map((x) => x.id));
+  return [...out, ...data.filter((s) => !ids.has(s.id))];
+}
+
 export function statusesFor(filter: string): string[] | null {
   if (filter === "approved") return ["approved"];
   if (filter === "submitted") return ["submitted", "approved"];

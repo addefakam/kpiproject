@@ -1,7 +1,7 @@
 import { requireUser, can, scope } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
 import prisma from "@/lib/prisma";
-import { allRows, getBands, summarize } from "@/lib/calc";
+import { allRows, getBands, summarize, withAll } from "@/lib/calc";
 import { filters, subtitle, computeF, qs } from "@/lib/view";
 import { fmtNum, fmtPct } from "@/lib/format";
 import type { SP } from "@/lib/period";
@@ -15,7 +15,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const sel = await filters(await searchParams, u, t);
   const [groups, bands] = await Promise.all([computeF(sel), getBands()]);
   const rows = allRows(groups);
-  const bySector = summarize(rows, bands, (r) => [r.sectorId, r.sectorName, r.ssort]);
+  // Dameelee hunda (filannoo/daangaa fayyadamaa keessatti) agarsiisi, kanneen daataa hin qabne illee
+  const bySector = withAll(summarize(rows, bands, (r) => [r.sectorId, r.sectorName, r.ssort]), sel.sectors);
   const byLocation = summarize(rows, bands, (r) => [r.locationId, r.locationName, r.lsort]);
   const total = summarize(rows, bands, () => [0, "", 0])[0] ?? null;
   let pending = 0, returned = 0;
