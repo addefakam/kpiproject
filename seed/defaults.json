@@ -196,11 +196,11 @@
       "key": "ppt_damee_icons",
       "value": "1",
       "label": "PowerPoint: ikoona Damee",
-      "description": "1 = ikoona hiika Damee sanaa (fkn barnoota, fayyaa, qonna) fuula Damee fi KPI mirga olii irratti agarsiisi; 0 = hin agarsiisin"
+      "description": "1 = ikoona hiika Damee sanaa (fkn barnoota, fayyaa, qonna) fuula Damee fi KPI bitaa olii irratti (alaabaan mirga olii) agarsiisi; 0 = hin agarsiisin"
     },
     {
       "key": "ppt_color_damee_icon",
-      "value": "#D52B1E",
+      "value": "#0B5C6B",
       "label": "PowerPoint: halluu ikoona Damee",
       "description": "Halluu sanduuqa ikoona Damee (mallattoon adii dha)"
     },
