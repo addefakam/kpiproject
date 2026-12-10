@@ -103,7 +103,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
     soft: hex(s.ppt_color_soft, "F4F6F8"), accent: hex(s.ppt_color_accent, "1D2329"), link: hex(s.ppt_color_link, "1F4E79"),
     // Mata-duree fuulaa, mataa gabatee fi maqaa axis X: halluu ifa ta'e (gurraacha miti)
     title: hex(s.ppt_color_title, "0B5C6B"), th: hex(s.ppt_color_table_head, "164E63"),
-    icon: hex(s.ppt_color_damee_icon, "0B5C6B"),
+    icon: hex(s.ppt_color_damee_icon, hex(s.ppt_flag_top, "D52B1E")),
     box: hex(s.ppt_color_insight_box, "1E3A8A"), boxAccent: hex(s.ppt_color_insight_accent, "FBBF24"), axis: hex(s.ppt_color_axis, "334155"),
     red: hex(s.ppt_flag_top, "D52B1E"), black: hex(s.ppt_flag_bottom, "111111"), green: hex(s.ppt_flag_tree, "1E7B34"), none: "C4CAD1",
   };
@@ -117,7 +117,7 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
   const overview = (s.ppt_overview_slides ?? "0") === "1";
   const withDetails = !overview || (s.ppt_detail_slides ?? "1") !== "0";
   const org = s.org_name || "";
-  // Ikoona Damee bitaa olii (fuula damee fi fuula bal'ina KPI): qindaa'ina ppt_damee_icons = 0 dhoowwa
+  // Ikoona Damee mirga olii (fuula damee fi fuula bal'ina KPI): qindaa'ina ppt_damee_icons = 0 dhoowwa
   const showIcons = (s.ppt_damee_icons ?? "1") !== "0";
   const title = s.ppt_title || t("ppt.title");
   // Daangaa hubannoo: band olaanaa (gaarii) fi band itti aanu (balaa) kuusdeeta irraa; qindaa'inaan jijjiiramuu danda'a
@@ -182,31 +182,32 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
 
   /** Fuula qabiyyee: mata duree, sarara bandii, miila. */
   /** damee: maqaa damee mata duree irratti (diimaa fi guddaa) over booda agarsiifama. */
-  /** icon: maqaa damee ikoona isaa bitaa olii (alaabaa booda) agarsiisuuf; mata dureen gara mirgaatti siqa. */
+  /** icon: maqaa damee ikoona isaa mirga olii agarsiisuuf. */
   const content = (over: string, ttl: string, sub?: string, back?: { slide?: number; url?: string; label: string }, damee?: string, icon: string | undefined = damee) => {
     const sl = p.addSlide();
     page++;
     sl.background = { color: "FFFFFF" };
     flag(sl, 0.55, 0.42, 0.66);
-    // Ikoona Damee: sanduuqa halluu qabu (rounded) + mallattoo adii, alaabaa fi mata duree gidduu
-    const IC = 0.8, icX = 1.35, icY = 0.24;
-    if (showIcons && icon) {
+    // Ikoona Damee: mirga olii (sanduuqa diimaa + mallattoo adii); button deebii yoo jiraate bitaa isaatti siqa
+    const IC = 0.8, icX = W - 0.55 - IC, icY = 0.24, hasIcon = showIcons && !!icon;
+    if (hasIcon) {
       sl.addShape(p.ShapeType.roundRect, { x: icX, y: icY, w: IC, h: IC, rectRadius: 0.14, fill: { color: C.icon }, line: noLine(C.icon) });
       const g = IC * 0.62;
-      sl.addImage({ data: dameeIconData(icon), x: icX + (IC - g) / 2, y: icY + (IC - g) / 2, w: g, h: g, altText: icon });
+      sl.addImage({ data: dameeIconData(icon!), x: icX + (IC - g) / 2, y: icY + (IC - g) / 2, w: g, h: g, altText: icon });
     }
-    const tx = showIcons && icon ? icX + IC + 0.2 : 1.4, tw = (back ? 9.4 : 11.4) - (tx - 1.4);
+    const shift = hasIcon ? IC + 0.2 : 0; // bal'ina ikoonni mirgaan fudhatu
+    const tx = 1.4, tw = Math.min(back ? 9.4 : 11.4, W - 0.55 - shift - (back ? 2.3 + 0.2 : 0) - tx);
     if (damee) sl.addText([
       { text: over.toUpperCase() + "  ·  ", options: { fontSize: 10, color: C.muted, charSpacing: 1.5 } },
       { text: damee, options: { fontSize: 20, bold: true, color: C.red } },
     ], { x: tx, y: 0.2, w: tw, h: 0.42, fontFace: F.body, valign: "bottom", margin: 0, fit: "shrink" });
-    else sl.addText(over.toUpperCase(), { x: tx, y: 0.33, w: 8.6 - (tx - 1.4), h: 0.3, fontFace: F.body, fontSize: 10, color: C.muted, charSpacing: 1.5, margin: 0 });
-    // Mata duree sarara tokko keessa akka galuuf qubee xiqqeessi (Georgia ≈ Calibri × 1.15); ikoonni bakka fudhannaan ni barbaachisa
+    else sl.addText(over.toUpperCase(), { x: tx, y: 0.33, w: 8.6, h: 0.3, fontFace: F.body, fontSize: 10, color: C.muted, charSpacing: 1.5, margin: 0 });
+    // Mata duree sarara tokko keessa akka galuuf qubee xiqqeessi (Georgia ≈ Calibri × 1.15)
     let tfs = ttl.length > 62 ? 24 : ttl.length > 46 ? 28 : 32;
     while (tfs > 18 && textW(ttl, tfs, true) * 1.2 > tw) tfs -= 1;
     sl.addText(ttl, { x: tx, y: 0.6, w: tw, h: 0.58, fontFace: F.head, fontSize: tfs, bold: true, color: C.title, margin: 0, fit: "shrink" });
-    if (sub) sl.addText(sub, { x: tx, y: 1.18, w: 11.4 - (tx - 1.4), h: 0.3, fontFace: F.body, fontSize: 11, color: C.muted, margin: 0 });
-    if (back) linkBtn(sl, W - 0.55 - 2.3, 0.45, 2.3, back.label, back.url ? { url: back.url, tooltip: back.label } : { slide: back.slide, tooltip: back.label });
+    if (sub) sl.addText(sub, { x: tx, y: 1.18, w: 11.4 - shift, h: 0.3, fontFace: F.body, fontSize: 11, color: C.muted, margin: 0 });
+    if (back) linkBtn(sl, W - 0.55 - shift - 2.3, 0.45, 2.3, back.label, back.url ? { url: back.url, tooltip: back.label } : { slide: back.slide, tooltip: back.label });
     sl.addShape(p.ShapeType.rect, { x: 0, y: 1.55, w: W, h: 0.035, fill: { color: C.red }, line: noLine(C.red) });
     sl.addShape(p.ShapeType.rect, { x: 0, y: 1.6, w: W, h: 0.035, fill: { color: C.black }, line: noLine(C.black) });
     sl.addShape(p.ShapeType.line, { x: 0.55, y: 7.0, w: W - 1.1, h: 0, line: { color: C.line, width: 0.75 } });
