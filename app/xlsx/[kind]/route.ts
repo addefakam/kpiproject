@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import prisma from "@/lib/prisma";
 import { requireUser, scope } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
-import { allRows, compute, getBands, summarize } from "@/lib/calc";
+import { allRows, compute, getBands, summarize, withAll } from "@/lib/calc";
 import { filters, subtitle, computeF } from "@/lib/view";
 import { reportData } from "@/lib/reports";
 import { reportColumns } from "@/lib/repcols";
@@ -36,7 +36,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ kind: string }>
     const bands = await getBands();
     const rows = allRows(await computeF(sel));
     const buf = await X.dashboardWorkbook(t("dash.title"), await subtitle(sel, t),
-      summarize(rows, bands, (r) => [r.sectorId, r.sectorName, r.ssort]), summarize(rows, bands, (r) => [r.locationId, r.locationName, r.lsort]), bands, t);
+      withAll(summarize(rows, bands, (r) => [r.sectorId, r.sectorName, r.ssort]), sel.sectors), summarize(rows, bands, (r) => [r.locationId, r.locationName, r.lsort]), bands, t);
     return file(buf, t("xl.file_dashboard") + ".xlsx");
   }
   if (kind === "report") {
