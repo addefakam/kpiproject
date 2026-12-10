@@ -303,6 +303,11 @@ model Entry {
   /// true = Raawwiin torbanoota irraa herregame. false = gatii ji'aa kallattiin galfame (duraanii, Excel, AI):
   /// torbanni galfamus hin jijjiiramu hanga bulchaan ji'a cufutti.
   weekly       Boolean    @default(false)
+  /// Ji'a jijjiirraa (ji'a galteen torbanaa itti jalqabe): Raawwii Hanga Ammaa = gatii ji'aa duraanii kana + torbanoota.
+  /// Cufaa ji'aatti kuufama (gatiin duraanii bakka erga bu'ee booda illee akka hin badneef).
+  baseActual   Float?
+  baseMale     Float?
+  baseFemale   Float?
 
   @@unique([fyId, periodTypeId, periodNo, locationId, kpiId])
   @@index([fyId, periodTypeId, periodNo])

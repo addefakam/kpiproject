@@ -62,6 +62,27 @@ export async function prevToDate(fyId: number, ptId: number, pno: number, locati
   });
   const m = new Map<string, WV>();
   for (const r of rows) { const k = key(r.kpiId, r.locationId); if (!m.has(k)) m.set(k, { actual: r.actual, male: r.male, female: r.female }); }
+  // Ji'a jijjiirraa: gatiin ji'aa duraanii ji'a kanaa (fkn. 964) ka'umsa torbanootaa ta'a (964 + torbanoota)
+  for (const [k, v] of await switchBase(fyId, ptId, pno, locationId, kpiId)) m.set(k, v);
+  return m;
+}
+
+/** Ji'a jijjiirraa: KPI/aanaa ji'a kana gatii ji'aa duraanii (torban malee) qabu fi ji'a darbe torbanni hin galfamne.
+ *  Ka'umsi torbanootaa gatii duraanii sana (yookaan cufaa booda base* kuufame) ta'a. */
+export async function switchBase(fyId: number, ptId: number, pno: number, locationId?: number | null, kpiId?: number | null) {
+  const f = { fyId, periodTypeId: ptId, ...(locationId ? { locationId } : {}), ...(kpiId ? { kpiId } : {}) };
+  const cur = await prisma.entry.findMany({
+    where: { ...f, periodNo: pno, OR: [{ baseActual: { not: null } }, { weekly: false, actual: { not: null } }] },
+    select: { kpiId: true, locationId: true, actual: true, male: true, female: true, weekly: true, baseActual: true, baseMale: true, baseFemale: true },
+  });
+  const m = new Map<string, WV>();
+  if (!cur.length) return m;
+  const prevWeeks = new Set((await prisma.weekEntry.findMany({ where: { ...f, periodNo: pno - 1 }, select: { kpiId: true, locationId: true } })).map((w) => key(w.kpiId, w.locationId)));
+  for (const e of cur) {
+    const k = key(e.kpiId, e.locationId);
+    if (e.baseActual !== null) m.set(k, { actual: e.baseActual, male: e.baseMale, female: e.baseFemale });
+    else if (!e.weekly && !prevWeeks.has(k)) m.set(k, { actual: e.actual, male: e.male, female: e.female });
+  }
   return m;
 }
 
@@ -117,7 +138,10 @@ export async function finalizeMonth(userId: number, fy: Pick<FY, "id">, pt: Pick
     if (!info) continue;
     const v = monthFromWeeks(info.mode, ws, prev.get(k) ?? null, info.split);
     if (!v) continue;
-    await prisma.entry.update({ where: { id: e.id }, data: { ...v, weekly: true, updatedBy: userId, updatedAt: new Date(), version: { increment: 1 } } });
+    // ji'a jijjiirraa: ka'umsa (gatii duraanii) kuusi
+    const sw = info.mode === "sum" && !(await prisma.weekEntry.findFirst({ where: { fyId: fy.id, periodTypeId: pt.id, periodNo: pno - 1, kpiId, locationId }, select: { id: true } }));
+    const base = sw ? { baseActual: e.actual, baseMale: e.male, baseFemale: e.female } : {};
+    await prisma.entry.update({ where: { id: e.id }, data: { ...v, ...base, weekly: true, updatedBy: userId, updatedAt: new Date(), version: { increment: 1 } } });
     await audit("entry_update", userId, "entry", e.id, { old: { actual: e.actual, male: e.male, female: e.female }, new: v, month_close: true });
     await rollForward(userId, fy, pt, pno + 1, kpiId, locationId);
     n++;
@@ -145,7 +169,7 @@ export async function reopenMonth(userId: number, fy: Pick<FY, "id">, pt: Pick<P
     try { old = JSON.parse(last.detail).old ?? null; } catch { /* */ }
     if (!old || old.actual === undefined || old.actual === null) continue;
     const v = { actual: old.actual ?? null, male: old.male ?? null, female: old.female ?? null };
-    await prisma.entry.update({ where: { id: e.id }, data: { ...v, weekly: false, updatedBy: userId, updatedAt: new Date(), version: { increment: 1 } } });
+    await prisma.entry.update({ where: { id: e.id }, data: { ...v, weekly: false, baseActual: null, baseMale: null, baseFemale: null, updatedBy: userId, updatedAt: new Date(), version: { increment: 1 } } });
     await audit("entry_update", userId, "entry", e.id, { old: { actual: e.actual, male: e.male, female: e.female }, new: v, month_reopen: true });
     await rollForward(userId, fy, pt, pno + 1, e.kpiId, e.locationId);
     n++;

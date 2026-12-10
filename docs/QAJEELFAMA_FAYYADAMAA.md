@@ -59,6 +59,7 @@ Yeroon **Ji'a** yoo ta'e (qindaa'ina `weekly_entry` = 1), Galtee Daataan ji'a to
 - **Bulchaa:** **Ji'a kana cufi** tuquun ji'a cufa; Galtee Daataan ofumaan ji'a itti aanu (torbanoota haaraa) agarsiisa. **Ji'a kana irra deebi'ii bani** ji'a cufame ni bana.
 - **Bulchaa:** torbanoota tuquun (👁 / 🚫) torban fayyadamaaf agarsiisa yookaan dhoksa. Torbanni dhokfame hin galfamu, gatiin isaa garuu ni lakkaa'ama.
 - Ji'a gatii ji'aa duraanii (kallattiin galfame: daataa duraanii, Excel galchii, Gaaffii AI) qabu: gatiin sun **hin jijjiiramu**, Gabaasa irrattis hanga bulchaan ji'a cufutti hafa. Torbanoonni cinaatti kuufamu; Galtee irratti gatiin duraanii fi Raawwiin Hanga Ammaa torbanoota irraa herregame lamaanuu mul'atu. Bulchaan ji'a yoo cufe, Raawwiin ji'aa torbanoota irraa herregamee bakka bu'a (gatiin duraanii seenaa jijjiiramaa keessatti hafa) ji'oonni itti aananis ofumaan haaromfamu.
+- **Ji'a jijjiirraa** (ji'a galteen torbanaa itti jalqabe, ji'a darbe torbanni hin jiru): Raawwii Hanga Ammaa = gatii ji'aa duraanii + ida'ama torbanootaa (fkn. 964 + 1,000 = 1,964). Ji'oota itti aananiif: Raawwii hanga ji'a darbee + torbanoota.
 - Bulchaan ji'a cufame yoo irra deebi'ee bane, ji'i haala cufaa duraatti deebi'a: gatiin ji'aa duraanii (Gabaasa irratti) deebi'a, torbanoonni akkuma jiranitti hafu, ji'oonni itti aananis ofumaan haaromfamu.
 
 ## 5. Karoora Waggaa
