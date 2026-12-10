@@ -91,3 +91,48 @@ export async function saveSectorKpisAction(fd: FormData) {
   for (const c of changes) await audit("update", u.id, "kpi", c.id, { bulk: sector!.name, ...c.data, ...(c.locations ? { locations: c.locations } : {}), before: c.before });
   redirect(withFlash(self, [["success", t("kbulk.saved", { n: changes.length, list: changes.map((c) => c.code).join(", ") })], ...info]));
 }
+
+/** KPI hedduu al tokkoon haquu (bulchaa sirnaa qofa). Seerri akkuma "Haqi" Karoora Waggaa irratti:
+ *  galtee raawwii (ji'aa/torbanii) hin qabne → KPI, karoora isaa fi aanaalee isaa ni haqamu;
+ *  galtee raawwii qabu → hin haqamu (seenaa eeguuf), garuu hojii irraa ni dhaabbata. */
+export async function deleteKpisAction(fd: FormData) {
+  const u = await requireUser("canAdmin");
+  const t = await getT();
+  const back = String(fd.get("back") ?? "");
+  const to = back.startsWith("/kpi") ? back : "/kpi";
+  const ids = [...new Set(fd.getAll("ids").map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+  if (!ids.length) redirect(withFlash(to, [["info", t("kdel.none")]]));
+  const kpis = await prisma.kpi.findMany({ where: { id: { in: ids } }, select: { id: true, code: true, name: true, active: true, _count: { select: { entries: true, weeks: true, plans: true } } } });
+  const removed: string[] = [], stopped: string[] = [], failed: string[] = [];
+  for (const k of kpis) {
+    const data = k._count.entries + k._count.weeks;
+    if (data) {
+      // Galteen raawwii (ji'aa yookaan torbanii) jira: KPI hin haqamu, hojii irraa ni dhaabbata
+      if (k.active) {
+        await prisma.kpi.update({ where: { id: k.id }, data: { active: false } });
+        await audit("kpi_deactivate", u.id, "kpi", k.id, { code: k.code, entries: data, bulk: true });
+      }
+      stopped.push(k.code);
+      continue;
+    }
+    try {
+      await prisma.$transaction([
+        prisma.plan.deleteMany({ where: { kpiId: k.id } }),
+        prisma.kpiLocation.deleteMany({ where: { kpiId: k.id } }),
+        prisma.kpi.delete({ where: { id: k.id } }),
+      ]);
+    } catch {
+      failed.push(k.code);
+      continue;
+    }
+    await audit("delete", u.id, "kpi", k.id, { code: k.code, name: k.name, plans: k._count.plans, bulk: true });
+    removed.push(k.code);
+  }
+  const list = (a: string[]) => (a.length > 25 ? a.slice(0, 25).join(", ") + ` … (+${a.length - 25})` : a.join(", "));
+  const msgs: Flash[] = [];
+  if (removed.length) msgs.push(["success", t("kdel.removed", { n: removed.length, list: list(removed) })]);
+  if (stopped.length) msgs.push(["warning", t("kdel.stopped", { n: stopped.length, list: list(stopped) })]);
+  if (failed.length) msgs.push(["danger", t("kdel.failed", { n: failed.length, list: list(failed) })]);
+  if (!msgs.length) msgs.push(["info", t("kdel.none")]);
+  redirect(withFlash(to, msgs));
+}
