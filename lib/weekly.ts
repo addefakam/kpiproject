@@ -124,3 +124,31 @@ export async function finalizeMonth(userId: number, fy: Pick<FY, "id">, pt: Pick
   }
   return n;
 }
+
+/**
+ * Ji'a cufame irra deebi'anii banuu: ji'a cufuun dura haala isaatti deebisi. Galtee cufaa ji'aatiin gatiin ji'aa duraanii
+ * isaa bakka bu'e (audit "month_close") gatii duraanii sanatti deebi'a (weekly = false); torbanoonni akkuma jiranitti
+ * hafu; ji'oonni itti aanan ofumaan haaromfamu. Audit irraa dubbifama, kanaaf ji'a duraan cufame illee ni deebi'a.
+ */
+export async function reopenMonth(userId: number, fy: Pick<FY, "id">, pt: Pick<PT, "id" | "periodsPerYear">, pno: number) {
+  if (pt.periodsPerYear !== 12) return 0;
+  const entries = await prisma.entry.findMany({ where: { fyId: fy.id, periodTypeId: pt.id, periodNo: pno, weekly: true } });
+  let n = 0;
+  for (const e of entries) {
+    // gocha cufaa/banaa dhumaa galtee kanaa: cufaa yoo ta'e qofa deebisi
+    const last = await prisma.audit.findFirst({
+      where: { action: "entry_update", tableName: "entry", rowId: e.id, OR: [{ detail: { contains: '"month_close":true' } }, { detail: { contains: '"month_reopen":true' } }] },
+      orderBy: { id: "desc" },
+    });
+    if (!last?.detail || !last.detail.includes('"month_close":true')) continue;
+    let old: { actual?: number | null; male?: number | null; female?: number | null } | null = null;
+    try { old = JSON.parse(last.detail).old ?? null; } catch { /* */ }
+    if (!old || old.actual === undefined || old.actual === null) continue;
+    const v = { actual: old.actual ?? null, male: old.male ?? null, female: old.female ?? null };
+    await prisma.entry.update({ where: { id: e.id }, data: { ...v, weekly: false, updatedBy: userId, updatedAt: new Date(), version: { increment: 1 } } });
+    await audit("entry_update", userId, "entry", e.id, { old: { actual: e.actual, male: e.male, female: e.female }, new: v, month_reopen: true });
+    await rollForward(userId, fy, pt, pno + 1, e.kpiId, e.locationId);
+    n++;
+  }
+  return n;
+}
