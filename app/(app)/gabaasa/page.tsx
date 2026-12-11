@@ -182,9 +182,10 @@ export default async function Report({ searchParams }: { searchParams: Promise<S
     .filter((l) => sel.sectors.some((s) => { const v = dameeMatrix.get(s.id)?.get(l.id); return v !== null && v !== undefined; }))
     .map((l, i) => ({ id: l.id, name: l.name, color: SERIES_PALETTE[i % SERIES_PALETTE.length] }));
   // Cuunfaa Dameedhaan qofa (Raawwii Aanaadhaan Gabaasa irraa haqame; Daashboordii irratti ni jira)
-  // Dameelee hunda (daangaa fayyadamaa fi filannoo Damee keessatti) agarsiisi, kanneen daataa hin qabne illee (akkuma Daashboordii)
-  const secList = mode === "sector" ? sel.sectors.filter((s) => sectorIds.includes(s.id)) : sel.sectorId ? sel.sectors.filter((s) => s.id === sel.sectorId) : sel.sectors;
-  const bySector = withAll(summarize(allRows(groups), bands, (r) => [r.sectorId, r.sectorName, r.ssort]), secList);
+  // Dameedhaan: Dameelee filataman hunda agarsiisi, kanneen daataa hin qabne illee (akkuma Daashboordii).
+  // Aanaadhaan: Damee KPI Aanaa filatame sanaaf ramadame qabu qofa (Damee KPI isaa Aanaa kana hin qabne 0 / 0 ta'ee hin mul'atu).
+  const secSum = summarize(allRows(groups), bands, (r) => [r.sectorId, r.sectorName, r.ssort]);
+  const bySector = mode === "sector" ? withAll(secSum, sel.sectors.filter((s) => sectorIds.includes(s.id))) : secSum;
   const detailsOpen = (await setting("report_details_open", "0")) === "1" || !!sp.colset || !!sp.colreset;
   let lastSector: string | null = null;
   return (
