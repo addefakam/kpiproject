@@ -16,7 +16,7 @@ export async function weekCfg(): Promise<WeekCfg> {
   const count = Math.max(1, Math.min(5, parseInt(s["weekly_count"] ?? "4", 10) || 4));
   const raw = (s["weekly_visible"] ?? "").trim();
   const visible = raw === "" ? [] : [...new Set(raw.split(",").map((x) => parseInt(x.trim(), 10)).filter((n) => n >= 1 && n <= count))].sort((a, b) => a - b);
-  return { on: (s["weekly_entry"] ?? "1") === "1", count, visible };
+  return { on: (s["weekly_entry"] ?? "0") === "1", count, visible };
 }
 
 /** Galteen torbanaan gosa yeroo kanaaf ni hojjeta? (Ji'a qofa) */
@@ -98,6 +98,8 @@ export async function kpiWeekInfo(kpiId: number) {
  */
 export async function rollForward(userId: number | null, fy: Pick<FY, "id">, pt: Pick<PT, "id" | "periodsPerYear">, fromPno: number, kpiId: number, locationId: number) {
   if (pt.periodsPerYear !== 12 || fromPno > pt.periodsPerYear) return;
+  // Galteen torbanaa yoo dhaabbate (galtee ji'aa): gatiin ji'oota itti aananii torbanoota irraa hin herregamu
+  if (!(await weekCfg()).on) return;
   const first = await prisma.weekEntry.findFirst({ where: { fyId: fy.id, periodTypeId: pt.id, periodNo: fromPno, kpiId, locationId }, select: { id: true } });
   if (!first) return;
   const info = await kpiWeekInfo(kpiId);

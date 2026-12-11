@@ -48,7 +48,9 @@ Seerota barbaachisoo:
 - Galteen deebi'e (↩) sababa mirkaneessaan barreesse agarsiisa. Sirreessii irra deebi'ii ergi.
 - Gabaasni guyyaa xumuraa (fuula irratti mul'atu) dura ergamuu qaba.
 
-### Galtee torbanaa fi cufaa ji'aa
+### Galtee torbanaa fi cufaa ji'aa (amma dhaabbateera)
+
+Galteen Daataa amma **ji'aan** (akka duraanii) galfama: Raawwii Hanga Ammaa ji'a tokko tokkoof kallattiin galchi. Galteen torbanaa durtiin dhaabbateera (`weekly_entry` = 0); daataan torbanootaa duraan galfame kuufamee jira garuu hin agarsiifamu, gatiin ji'aa kuufame hundi akkuma jiruutti hafa. Bulchaan **Bulchiinsa > Qindaa'ina** irratti `weekly_entry` = 1 gochuun deebisee banuu danda'a; yeroo sana:
 
 Yeroon **Ji'a** yoo ta'e (qindaa'ina `weekly_entry` = 1), Galtee Daataan ji'a tokko keessatti torban 4 (**Torban 1–4**) galfama:
 
