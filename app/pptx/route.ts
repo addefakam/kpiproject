@@ -51,9 +51,7 @@ export async function GET(req: Request) {
     t, s, period, baseUrl: /^(localhost|127\.|0\.0\.0\.0)/.test(host) ? undefined : `${proto}://${host}`, query: q.toString() ? "?" + q.toString() : "", groups, rows, bands, rules, generatedAt: new Date(), locRanks,
     // Raawwii Dameedhaan: Dameelee hunda (daangaa fayyadamaa keessatti; yoo filataman, kanneen filataman qofa) agarsiisi,
     // kanneen daataa hin qabne illee (akkuma Daashboordii fi Excel irratti)
-    // Aanaa tokko yoo filatame: Damee KPI Aanaa sanaaf ramadame qabu qofa
-    bySector: locId ? summarize(rows, bands, (r) => [r.sectorId, r.sectorName, r.ssort])
-      : withAll(summarize(rows, bands, (r) => [r.sectorId, r.sectorName, r.ssort]), pick.size ? sel.sectors.filter((x) => pick.has(x.id)) : sel.sectors),
+    bySector: withAll(summarize(rows, bands, (r) => [r.sectorId, r.sectorName, r.ssort]), pick.size ? sel.sectors.filter((x) => pick.has(x.id)) : sel.sectors),
     byLocation: summarize(rows, bands, (r) => [r.locationId, r.locationName, r.lsort]),
     total: summarize(rows, bands, () => [0, "", 0])[0] ?? null,
   });
