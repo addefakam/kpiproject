@@ -242,9 +242,9 @@
     },
     {
       "key": "weekly_entry",
-      "value": "1",
+      "value": "0",
       "label": "Galtee torbanaa (Ji'a)",
-      "description": "1 = Galtee Daataa Ji'aa torban tokko tokkoon (Torban 1..4) galfama, Raawwiin ji'aa torbanoota irraa ofumaan herregama; 0 = Raawwii ji'aa kallattiin (akka duraanii)"
+      "description": "1 = Galtee Daataa Ji'aa torban tokko tokkoon (Torban 1..4) galfama, Raawwiin ji'aa torbanoota irraa ofumaan herregama; 0 = Raawwii ji'aa kallattiin (akka duraanii; durtii)"
     },
     {
       "key": "weekly_count",
