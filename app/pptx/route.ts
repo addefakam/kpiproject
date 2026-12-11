@@ -1,7 +1,7 @@
 // PowerPoint gabaasaa buusuu: daataa yeroo filatame irraa ofumaan qophaa'a (server irratti, diskii malee).
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
-import { activeRules, allRows, getBands, summarize } from "@/lib/calc";
+import { activeRules, allRows, getBands, summarize, withAll } from "@/lib/calc";
 import { filters, subtitle, computeF } from "@/lib/view";
 import { getSettings } from "@/lib/settings";
 import { audit } from "@/lib/audit";
@@ -49,7 +49,9 @@ export async function GET(req: Request) {
   for (const k of ["fy", "pt", "pno", "status"]) { const v = url.searchParams.get(k); if (v) q.set(k, v); }
   const buf = await buildDeck({
     t, s, period, baseUrl: /^(localhost|127\.|0\.0\.0\.0)/.test(host) ? undefined : `${proto}://${host}`, query: q.toString() ? "?" + q.toString() : "", groups, rows, bands, rules, generatedAt: new Date(), locRanks,
-    bySector: summarize(rows, bands, (r) => [r.sectorId, r.sectorName, r.ssort]),
+    // Raawwii Dameedhaan: Dameelee hunda (daangaa fayyadamaa keessatti; yoo filataman, kanneen filataman qofa) agarsiisi,
+    // kanneen daataa hin qabne illee (akkuma Daashboordii fi Excel irratti)
+    bySector: withAll(summarize(rows, bands, (r) => [r.sectorId, r.sectorName, r.ssort]), pick.size ? sel.sectors.filter((x) => pick.has(x.id)) : sel.sectors),
     byLocation: summarize(rows, bands, (r) => [r.locationId, r.locationName, r.lsort]),
     total: summarize(rows, bands, () => [0, "", 0])[0] ?? null,
   });
