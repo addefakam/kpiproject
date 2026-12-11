@@ -103,11 +103,11 @@ export function SummaryTable({ t, caption, data, bands, link, base, reorder = fa
                 <td><span className="namecell"><Ring v={s.avgTd} color={s.band?.color} /><a href={href} className="xbtn" role="button" data-expand={xid} aria-expanded="false" aria-controls={xid}>{s.name}</a></span></td>
                 <td className="n">{s.kpiCount}</td>
                 <td className="n">{s.reported} / {s.expected}</td>
-                <td><Bar v={s.avgTd} bands={bands} /> {fmtPct(s.avgTd)}</td>
-                <td><Bar v={s.avgAnnual} bands={bands} color="#1f8a4c" /> {fmtPct(s.avgAnnual)}</td>
-                {bands.map((b) => <td key={b.id} className="n">{s.bands[b.id] ?? ""}</td>)}
-                <td className="n">{s.missing ? <a href={"/qulqullina" + qs(f) + "#missing"}>{s.missing}</a> : null}</td>
-                <td className="n">{s.flagged ? <a href={"/qulqullina" + qs(f)}>{s.flagged}</a> : null}</td>
+                <td><Bar v={s.avgTd} bands={bands} /> {fmtPct(s.avgTd) || "–"}</td>
+                <td><Bar v={s.avgAnnual} bands={bands} color="#1f8a4c" /> {fmtPct(s.avgAnnual) || "–"}</td>
+                {bands.map((b) => <td key={b.id} className="n">{s.bands[b.id] ?? 0}</td>)}
+                <td className="n">{s.missing ? <a href={"/qulqullina" + qs(f) + "#missing"}>{s.missing}</a> : 0}</td>
+                <td className="n">{s.flagged ? <a href={"/qulqullina" + qs(f)}>{s.flagged}</a> : 0}</td>
               </tr>
               <tr id={xid} className="xrow" hidden>
                 <td colSpan={7 + bands.length + (reorder ? 1 : 0)}><div className="xbody" data-src={href} data-open={t("dash.open_report")}><p className="muted small">{t("dash.loading")}</p></div></td>
@@ -123,11 +123,11 @@ export function SummaryTable({ t, caption, data, bands, link, base, reorder = fa
               <td><span className="namecell"><Ring v={total.avgTd} color={total.band?.color} />{t("dash.total_row")}</span></td>
               <td className="n">{total.kpiCount}</td>
               <td className="n">{total.reported} / {total.expected}</td>
-              <td><Bar v={total.avgTd} bands={bands} /> {fmtPct(total.avgTd)}</td>
-              <td><Bar v={total.avgAnnual} bands={bands} color="#1f8a4c" /> {fmtPct(total.avgAnnual)}</td>
-              {bands.map((b) => <td key={b.id} className="n">{total.bands[b.id] ?? ""}</td>)}
-              <td className="n">{total.missing || null}</td>
-              <td className="n">{total.flagged || null}</td>
+              <td><Bar v={total.avgTd} bands={bands} /> {fmtPct(total.avgTd) || "–"}</td>
+              <td><Bar v={total.avgAnnual} bands={bands} color="#1f8a4c" /> {fmtPct(total.avgAnnual) || "–"}</td>
+              {bands.map((b) => <td key={b.id} className="n">{total.bands[b.id] ?? 0}</td>)}
+              <td className="n">{total.missing}</td>
+              <td className="n">{total.flagged}</td>
             </tr>
           </tfoot>
         ) : null}
