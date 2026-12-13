@@ -2,6 +2,7 @@
 // Barreeffamni hundi label (jechoota) irraa, qindaa'inni (halluu, qubee, baay'ina, daangaa) qindaa'ina irraa dhufa.
 // Sarara (bar) hundi fuula bal'inaa (KPI/aanaa) isaatti hidhama: slideshow keessatti tuquun bal'ina ilaaluun ni danda'ama.
 import PptxGenJS from "pptxgenjs";
+import JSZip from "jszip";
 import { groupTotal, type Band, type Group, type Row, type Rule, type Summary } from "./calc";
 import type { TFn } from "./i18n";
 import { fmtNum, fmtPct } from "./format";
@@ -677,5 +678,22 @@ export async function buildDeck(d: DeckInput): Promise<Buffer> {
   if (!overview) closing();
 
   const out = await p.write({ outputType: "STREAM", compression: true });
-  return out as Buffer;
+  return addTransitions(out as Buffer);
+}
+
+/** Ce'umsa fuulaa (transition): pptxgenjs hin deeggaru, kanaaf fuula hundaaf "Fade" XML keessatti galfama. */
+const TRANSITION = '<p:transition spd="med"><p:fade/></p:transition>';
+export async function addTransitions(buf: Buffer): Promise<Buffer> {
+  const zip = await JSZip.loadAsync(buf);
+  const files = Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n));
+  for (const name of files) {
+    const xml = await zip.file(name)!.async("string");
+    if (xml.includes("<p:transition")) continue;
+    // Tartiiba schema: cSld, clrMapOvr, transition, timing, extLst
+    const m = /<p:timing[\s>]|<p:extLst[\s>]|<\/p:sld>/.exec(xml.slice(xml.indexOf("</p:cSld>")));
+    if (!m) continue;
+    const at = xml.indexOf("</p:cSld>") + m.index;
+    zip.file(name, xml.slice(0, at) + TRANSITION + xml.slice(at));
+  }
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
 }
