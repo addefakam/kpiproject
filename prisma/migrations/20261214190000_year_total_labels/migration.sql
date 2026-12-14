@@ -1,0 +1,7 @@
+-- Fuula KPI: Raawwii waliigalaa karoora waggaa irratti (% ji'a ji'aan hin agarsiifamu).
+INSERT INTO "label" ("key", "text") SELECT 'col.total_achieved', 'Raawwii Waliigalaa' WHERE EXISTS (SELECT 1 FROM "label") ON CONFLICT ("key") DO NOTHING;
+INSERT INTO "label" ("key", "text") SELECT 'col.remaining', 'Hafe' WHERE EXISTS (SELECT 1 FROM "label") ON CONFLICT ("key") DO NOTHING;
+INSERT INTO "label" ("key", "text") SELECT 'kpi.through', 'hanga {period}' WHERE EXISTS (SELECT 1 FROM "label") ON CONFLICT ("key") DO NOTHING;
+INSERT INTO "label" ("key", "text") SELECT 'help.total_achieved', 'Raawwii Waliigalaa: raawwii ji''oota hundaa (jalqaba bara baajataa irraa hanga ji''a filatamee) walitti ida''ame. Raawwiin ji''a kamiyyuu karoora waggaa (karoora ijoo) irratti herregama.' WHERE EXISTS (SELECT 1 FROM "label") ON CONFLICT ("key") DO NOTHING;
+UPDATE "label" SET "text" = 'Raawwii waliigalaa karoora waggaa irratti' WHERE "key" = 'kpi.year_track' AND "text" = 'Hordoffii waggaa: Ji''a 1 hanga dhuma waggaa';
+UPDATE "label" SET "text" = 'Raawwiin ji''a kamiyyuu karoora waggaa irratti ida''ama. % Karoora Waggaa = Raawwii Waliigalaa ÷ Karoora Waggaa. % Eegamu: hanga ji''a kanaatti raawwatamuu kan qabu.' WHERE "key" = 'kpi.year_track_help' AND "text" = 'Ji''a tokko tokkoon: raawwii ji''a sanaa, Raawwii Hanga Ammaa, % Karoora Waggaa fi % Eegamu. Ji''oonni hin gabaafamne % eegamu qofa agarsiisu.';

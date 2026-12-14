@@ -795,6 +795,10 @@
  "kpi.behind": "Duubatti",
  "kpi.chart_actual": "% Karoora Waggaa (raawwii)",
  "kpi.chart_expected": "% Eegamu (karoora)",
- "kpi.year_track": "Hordoffii waggaa: Ji'a 1 hanga dhuma waggaa",
- "kpi.year_track_help": "Ji'a tokko tokkoon: raawwii ji'a sanaa, Raawwii Hanga Ammaa, % Karoora Waggaa fi % Eegamu. Ji'oonni hin gabaafamne % eegamu qofa agarsiisu."
+ "kpi.year_track": "Raawwii waliigalaa karoora waggaa irratti",
+ "kpi.year_track_help": "Raawwiin ji'a kamiyyuu karoora waggaa irratti ida'ama. % Karoora Waggaa = Raawwii Waliigalaa ÷ Karoora Waggaa. % Eegamu: hanga ji'a kanaatti raawwatamuu kan qabu.",
+ "col.total_achieved": "Raawwii Waliigalaa",
+ "col.remaining": "Hafe",
+ "kpi.through": "hanga {period}",
+ "help.total_achieved": "Raawwii Waliigalaa: raawwii ji'oota hundaa (jalqaba bara baajataa irraa hanga ji'a filatamee) walitti ida'ame. Raawwiin ji'a kamiyyuu karoora waggaa (karoora ijoo) irratti herregama."
 }
