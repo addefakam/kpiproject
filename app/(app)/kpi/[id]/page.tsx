@@ -8,6 +8,7 @@ import { filters, computeF } from "@/lib/view";
 import { periodLabel, type SP } from "@/lib/period";
 import { fmtNum, fmtPct } from "@/lib/format";
 import { Bar, PageHead, PeriodFilter, Th } from "@/components/ui";
+import { score } from "@/lib/score";
 
 export default async function KpiDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SP> }) {
   const u = await requireUser();
@@ -23,15 +24,14 @@ export default async function KpiDetail({ params, searchParams }: { params: Prom
   let locs: [number, string][] = [];
   // Hordoffii waggaa: yeroo 1 hanga dhuma waggaa (ji'oonni hin dhufne % eegamu qofa); gabatee aanaalee hanga yeroo filatameetti
   // planTd/expected: aanaalee hundaaf (gabaasuu baatanis), akka ji'oonni dhufan illee karoora eegamu agarsiisan
-  const year: { pno: number; label: string; total: Total | null; planTd: number | null; expected: number | null }[] = [];
+  const year: { pno: number; label: string; total: Total | null; annual: number | null; baseline: number | null; expected: number | null }[] = [];
   if (sel.fy && sel.pt) {
-    const all = await Promise.all(Array.from({ length: sel.pt.periodsPerYear }, (_, i) => computeF(sel, { kpiId: id }, i + 1)));
+    const all = await Promise.all(Array.from({ length: sel.pno }, (_, i) => computeF(sel, { kpiId: id }, i + 1)));
     all.forEach((gs, i) => {
       if (!gs.length) return;
       const g = gs[0];
       const planTd = aggregate(g.rows.map((r) => r.planTd), g.aggKind), annual = aggregate(g.rows.map((r) => r.annualPlan), g.aggKind);
-      year.push({ pno: i + 1, label: periodLabel(sel.pt, i + 1), total: groupTotal(g), planTd, expected: expectedOf(planTd, annual, g.higherIsBetter) });
-      if (i + 1 > sel.pno) return;
+      year.push({ pno: i + 1, label: periodLabel(sel.pt, i + 1), total: groupTotal(g), annual, baseline: aggregate(g.rows.map((r) => r.baseline), g.aggKind), expected: expectedOf(planTd, annual, g.higherIsBetter) });
       if (!locs.length) locs = g.rows.map((r) => [r.locationId, r.locationName]);
       trend.push({ pno: i + 1, label: periodLabel(sel.pt, i + 1), rows: new Map(g.rows.map((r) => [r.locationId, r])), total: groupTotal(g) });
     });
@@ -52,34 +52,42 @@ export default async function KpiDetail({ params, searchParams }: { params: Prom
       <form className="filters" method="get" key={`${sel.fy?.id}-${sel.pt?.id}-${sel.pno}-${sel.status}`}>
         <PeriodFilter sel={sel} t={t} status={sel.status} statusOpts={sel.statusOpts} />
       </form>
-      {year.length ? (
-        <>
-          <h2>{t("kpi.year_track")}</h2>
-          <p className="small muted">{t("kpi.year_track_help")}</p>
-          <YearChart year={year} t={t} cur={sel.pno} />
-          <div className="tblwrap"><table className="tbl">
-            <thead><tr><th>{t("flt.pno")}</th><Th t={t} k="col.month_actual" /><Th t={t} k="col.actual" /><Th t={t} k="col.plan_td" /><Th t={t} k="col.pct_annual" /><Th t={t} k="col.expected_pct" /><Th t={t} k="col.gap" /><Th t={t} k="col.pct_td" /></tr></thead>
-            <tbody>
-              {year.map(({ pno, label, total: x, planTd, expected }) => {
-                const has = !!x && x.actual !== null;
-                const g = has && x!.pctAnnual !== null && expected !== null ? x!.pctAnnual! - expected : null;
-                return (
-                  <tr key={pno} className={`${pno === sel.pno ? "cur" : ""} ${has ? "" : "muted"}`}>
+      {year.length ? (() => {
+        // Raawwiin ji'a kamiyyuu karoora waggaa (karoora ijoo) irratti herregama: Raawwii waliigalaa hanga ammaa ÷ Karoora Waggaa
+        const last = [...year].reverse().find((y) => y.total && y.total.actual !== null) ?? null;
+        const cur = year[year.length - 1];
+        const done = last?.total?.actual ?? null, annual = cur.annual;
+        const hib = k.direction ? k.direction.higherIsBetter : true;
+        const pct = score(done, annual, hib, cur.baseline);
+        const left = hib && done !== null && annual !== null ? Math.max(0, annual - done) : null;
+        const gap = pct !== null && cur.expected !== null ? pct - cur.expected : null;
+        return (
+          <>
+            <h2>{t("kpi.year_track")}</h2>
+            <div className="tiles">
+              <div className="tile"><span>{t("col.annual_plan")}</span><b>{fmtNum(annual)}</b></div>
+              <div className="tile"><span>{t("col.total_achieved")}</span><b>{fmtNum(done)}</b><small>{last ? t("kpi.through", { period: last.label }) : ""}</small></div>
+              <div className="tile"><span>{t("col.pct_annual")}</span><b>{fmtPct(pct)}</b>{pct !== null ? <span className="bar"><span style={{ width: `${Math.min(pct * 100, 100)}%`, background: "#1f8a4c" }} /></span> : null}</div>
+              {left !== null ? <div className="tile"><span>{t("col.remaining")}</span><b>{fmtNum(left)}</b></div> : null}
+              <div className="tile" title={t("help.expected_pct")}><span>{t("col.expected_pct")}</span><b>{fmtPct(cur.expected)}</b>
+                {gap !== null ? <small className={gap >= 0 ? "good-text" : "bad-text"}>{gap >= 0 ? "▲ +" : "▼ "}{(gap * 100).toFixed(1)} {t(gap >= 0 ? "kpi.ahead" : "kpi.behind")}</small> : null}</div>
+            </div>
+            <p className="small muted">{t("kpi.year_track_help")}</p>
+            <div className="tblwrap"><table className="tbl">
+              <thead><tr><th>{t("flt.pno")}</th><Th t={t} k="col.month_actual" /><Th t={t} k="col.total_achieved" /></tr></thead>
+              <tbody>
+                {year.map(({ pno, label, total: x }) => (
+                  <tr key={pno} className={x && x.actual !== null ? "" : "muted"}>
                     <td>{label}</td>
-                    <td className="n">{has ? fmtNum(x!.monthActual) : ""}</td>
-                    <td className="n"><b>{has ? fmtNum(x!.actual) : ""}</b></td>
-                    <td className="n">{fmtNum(planTd)}</td>
-                    <td className="n"><b>{has ? fmtPct(x!.pctAnnual) : ""}</b></td>
-                    <td className="n">{fmtPct(expected)}</td>
-                    <td className={`n ${g === null ? "" : g >= 0 ? "good-text" : "bad-text"}`}>{g === null ? "" : `${g >= 0 ? "▲ +" : "▼ "}${(g * 100).toFixed(1)} ${t(g >= 0 ? "kpi.ahead" : "kpi.behind")}`}</td>
-                    <td>{has && x!.pctTd !== null ? <><Bar v={x!.pctTd} bands={bands} /> {fmtPct(x!.pctTd)}</> : null}</td>
+                    <td className="n">{x && x.actual !== null ? fmtNum(x.monthActual) : ""}</td>
+                    <td className="n"><b>{x && x.actual !== null ? fmtNum(x.actual) : ""}</b></td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table></div>
-        </>
-      ) : null}
+                ))}
+              </tbody>
+            </table></div>
+          </>
+        );
+      })() : null}
       <h2>{t("kpi.trend")}</h2>
       <div className="tblwrap"><table className="tbl">
         <thead>
@@ -106,42 +114,3 @@ export default async function KpiDetail({ params, searchParams }: { params: Prom
   );
 }
 
-/** Sarara lama: % Karoora Waggaa (raawwii, ji'oota gabaafaman) fi % Eegamu (karoora, waggaa guutuu). Y tokko (0–100%+). */
-function YearChart({ year, t, cur }: { year: { pno: number; label: string; total: Total | null; expected: number | null }[]; t: (k: string) => string; cur: number }) {
-  const W = 760, H = 260, L = 44, R = 16, T = 16, B = 34;
-  const n = year.length;
-  const act = year.map((y) => (y.total && y.total.actual !== null ? y.total.pctAnnual : null));
-  const exp = year.map((y) => y.expected);
-  const vals = [...act, ...exp].filter((v): v is number => v !== null);
-  if (!vals.length) return null;
-  const max = Math.max(1, Math.ceil(Math.max(...vals) * 4) / 4);
-  const x = (i: number) => L + (n > 1 ? (i * (W - L - R)) / (n - 1) : 0);
-  const y = (v: number) => T + (1 - v / max) * (H - T - B);
-  const path = (a: (number | null)[]) => a.map((v, i) => (v === null ? null : `${x(i)},${y(v)}`)).filter(Boolean).join(" ");
-  const ticks = Array.from({ length: Math.round(max / 0.25) + 1 }, (_, i) => i * 0.25);
-  const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
-  const lastA = act.reduce<number>((p, v, i) => (v !== null ? i : p), -1);
-  return (
-    <div className="card yearchart">
-      <div className="small legend-row">
-        <span><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="#1f8a4c" strokeWidth="2.5" /></svg> {t("kpi.chart_actual")}</span>{" "}
-        <span><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="#8a8f98" strokeWidth="2" strokeDasharray="5 4" /></svg> {t("kpi.chart_expected")}</span>
-      </div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={t("kpi.year_track")}>
-        {ticks.map((v) => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#e6e8eb" strokeWidth="1" /><text x={L - 6} y={y(v) + 4} fontSize="11" textAnchor="end" fill="#6b7280">{Math.round(v * 100)}%</text></g>)}
-        {year.map((p, i) => <text key={p.pno} x={x(i)} y={H - 12} fontSize="11" textAnchor="middle" fill={p.pno === cur ? "#111827" : "#6b7280"} fontWeight={p.pno === cur ? 700 : 400}>{p.pno}</text>)}
-        <polyline points={path(exp)} fill="none" stroke="#8a8f98" strokeWidth="2" strokeDasharray="5 4" />
-        <polyline points={path(act)} fill="none" stroke="#1f8a4c" strokeWidth="2.5" strokeLinejoin="round" />
-        {year.map((p, i) => (
-          <g key={p.pno}>
-            <rect x={x(i) - (W - L - R) / Math.max(1, n - 1) / 2} y={T} width={(W - L - R) / Math.max(1, n - 1)} height={H - T - B} fill="transparent">
-              <title>{`${p.label}\n${t("kpi.chart_actual")}: ${act[i] === null ? "–" : pct(act[i]!)}\n${t("kpi.chart_expected")}: ${exp[i] === null ? "–" : pct(exp[i]!)}`}</title>
-            </rect>
-            {act[i] !== null ? <circle cx={x(i)} cy={y(act[i]!)} r="4" fill="#1f8a4c" stroke="#fff" strokeWidth="2" pointerEvents="none" /> : null}
-          </g>
-        ))}
-        {lastA >= 0 ? <text x={x(lastA)} y={y(act[lastA]!) - 10} fontSize="12" fontWeight="700" textAnchor="middle" fill="#111827">{pct(act[lastA]!)}</text> : null}
-      </svg>
-    </div>
-  );
-}

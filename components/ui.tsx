@@ -112,7 +112,7 @@ export function MultiSelectF({ name, label, options, selected, allLabel, applyLa
 }
 
 /** Kolomii ibsa qabu: mata duree + ⓘ (hover/tuqa irratti ibsa "help.<furtuu>" agarsiisa) */
-const HELP: Record<string, string> = { "col.annual_plan": "help.annual_plan", "col.plan_td": "help.plan_td", "col.actual": "help.actual", "col.pct_td": "help.pct_td", "col.pct_annual": "help.pct_annual", "col.month_actual": "help.month_actual", "col.prev_td": "help.prev_td", "col.expected_pct": "help.expected_pct", "col.gap": "help.gap" };
+const HELP: Record<string, string> = { "col.annual_plan": "help.annual_plan", "col.plan_td": "help.plan_td", "col.actual": "help.actual", "col.pct_td": "help.pct_td", "col.pct_annual": "help.pct_annual", "col.month_actual": "help.month_actual", "col.prev_td": "help.prev_td", "col.expected_pct": "help.expected_pct", "col.gap": "help.gap", "col.total_achieved": "help.total_achieved" };
 export function Th({ t, k, className }: { t: TFn; k: string; className?: string }) {
   const h = HELP[k];
   return <th className={className} title={h ? t(h) : undefined}>{t(k)}{h ? <span className="qi" aria-hidden="true"> ⓘ</span> : null}</th>;
