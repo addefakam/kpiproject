@@ -24,6 +24,7 @@ const dv = (el: HTMLElement, k: string) => { const v = el.dataset[k]; return v =
 type J = { a: number | null; m: number | null; f: number | null } | null;
 const pj = (s: string | undefined): unknown => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
 const raw = (n: number | null) => (n === null ? "" : String(n));
+const r9 = (n: number) => Math.round(n * 1e9) / 1e9;
 
 /** Galtee torbanaa: Raawwii Hanga Ammaa (fi Dhiira/Dubartii) torbanoota irraa herregi (server wajjin seera tokko: lib/weekcalc) */
 function weekly(cell: HTMLElement) {
@@ -63,7 +64,10 @@ function check(cell: HTMLElement, rules: Rule[]) {
   const wks = Array.from(cell.querySelectorAll<HTMLInputElement>("input.wk"));
   const bad = [act, m, f, ...wks].filter((i): i is HTMLInputElement => !!i && Number.isNaN(num(i.value)));
   [act, m, f, ...wks].forEach((i) => i?.classList.toggle("bad", bad.includes(i)));
-  const A = Number.isNaN(a) ? null : a;
+  // Galtee ji'a kanaa qofa (KPI baay'inaa): Hanga Ammaa = Hanga ji'a darbee + ji'a kana
+  const inc = cell.dataset.inc === "1";
+  const M = Number.isNaN(a) ? null : a;
+  const A = inc && M !== null ? r9((prev ?? 0) + M) : M;
   const flags: string[] = [];
   for (const r of rules) {
     let hit = false;
@@ -72,7 +76,7 @@ function check(cell: HTMLElement, rules: Rule[]) {
     else if (r.kind === "actual_missing") hit = A === null;
     else if (r.kind === "over_plan") hit = !!ref && A !== null && A > ref * (r.param ?? 1);
     else if (r.kind === "gender_mismatch" && cell.dataset.split === "1" && A !== null)
-      hit = mv === null || fv === null || Number.isNaN(mv) || Number.isNaN(fv) || Math.abs(mv + fv - A) > tol;
+      hit = mv === null || fv === null || Number.isNaN(mv) || Number.isNaN(fv) || Math.abs(mv + fv - (inc ? M! : A)) > tol;
     else if (r.kind === "decreased") hit = prev !== null && A !== null && (red ? A > prev : A < prev);
     if (hit) flags.push(r.code);
   }
@@ -85,6 +89,22 @@ function check(cell: HTMLElement, rules: Rule[]) {
   const pct = score(A, ptd, hib, dv(cell, "btd"));
   const pc = cell.querySelector(".pct");
   if (pc) pc.textContent = pct === null ? "" : (pct * 100).toFixed(1) + "%";
+  if (inc) {
+    const cum = cell.querySelector(".cum");
+    if (cum) cum.textContent = A === null ? "" : A.toLocaleString();
+    const cg = cell.querySelector(".cumg"), add = (p: string, v: number | null) => (v === null || Number.isNaN(v) ? null : r9((dv(cell, p) ?? 0) + v));
+    const cm = add("pm", mv), cf = add("pf", fv);
+    if (cg) cg.textContent = cm === null && cf === null ? "" : `${cm?.toLocaleString() ?? ""} / ${cf?.toLocaleString() ?? ""}`;
+  }
+  const pa = score(A, plan, hib, dv(cell, "base")), exp = dv(cell, "exp");
+  const pan = cell.querySelector(".pan");
+  if (pan) pan.textContent = pa === null ? "" : (pa * 100).toFixed(1) + "%";
+  const gap = cell.querySelector(".gap");
+  if (gap) {
+    const g = pa === null || exp === null ? null : pa - exp, form = cell.closest("form");
+    gap.classList.toggle("good-text", g !== null && g >= 0); gap.classList.toggle("bad-text", g !== null && g < 0);
+    gap.textContent = g === null ? "" : `${g >= 0 ? "▲ +" : "▼ "}${(g * 100).toFixed(1)} · ${(g >= 0 ? form?.dataset.ahead : form?.dataset.behind) ?? ""}`;
+  }
   const fl = cell.querySelector(".flg");
   if (fl) fl.replaceChildren(...flags.map((c) => { const s = document.createElement("span"); s.className = "flag"; s.textContent = c; s.title = rules.find((r) => r.code === c)?.kind ?? c; return s; }));
   cell.title = flags.length ? flags.join(", ") : "";

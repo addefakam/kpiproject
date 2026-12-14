@@ -14,6 +14,7 @@ import { loadLocks, planLock, entryLock } from "@/lib/locks";
 import { editable, planEditable, submitRows, upsertEntry, upsertPlan, type EntryVals } from "@/lib/workflow";
 import { weekCfg, weeklyFor, weeksFor, loadWeeks, prevToDate } from "@/lib/weekly";
 import { monthFromWeeks, weekMode, type WeekVal } from "@/lib/weekcalc";
+import { addMonth, shiftLater } from "@/lib/monthly";
 
 const sp = (fd: FormData, keys: string[]) => Object.fromEntries(keys.map((k) => [k, String(fd.get(k) ?? "")]));
 
@@ -30,7 +31,7 @@ export async function saveEntryAction(fd: FormData) {
   const back = "/galtee" + qs({ fy: fy?.id, pt: pt?.id, pno, location: allLoc ? ALL_LOC : locId, sector: sectorId, wk: String(fd.get("wk") ?? "") || null });
   if (!fy || !pt || !(locId || allLoc)) redirect(back);
   const msgs: Flash[] = [];
-  let changed = 0, locked = 0;
+  let changed = 0, locked = 0, rolled = 0;
   // Cufaa: bulchaan ni darba; fayyadamaa kan biraaf sararri cufame ni dhiifama (server irratti)
   const locks = u.role.canAdmin ? { plan: [], entry: [] } : await loadLocks(fy.id);
   const cfg = await weekCfg();
@@ -95,21 +96,34 @@ export async function saveEntryAction(fd: FormData) {
     msgs.push(["success", t("week.saved", { n: wChanged, m: changed })]);
   } else for (const r of allRows(await load())) {
     const id = `${r.kpiId}_${r.locationId}`;
-    if (!["a", "m", "f", "c"].some((f) => fd.has(`${f}_${id}`))) continue;
+    // KPI baay'inaa (r.inc): raawwii ji'a kanaa qofa (mo/mm/mf) galfama; Hanga Ammaa = hanga ji'a darbee + ji'a kana
+    const fa = r.inc ? "mo" : "a", fm = r.inc ? "mm" : "m", ff = r.inc ? "mf" : "f";
+    if (![fa, fm, ff, "c"].some((f) => fd.has(`${f}_${id}`))) continue;
     if (entryLock(locks, pt.id, pno, r.sectorId, r.locationId)) { locked++; continue; }
     if (!(await editable(u, r.entryId ? r.status : null, fy))) continue;
     const vals: EntryVals = { planOverride: r.planOverride, actual: r.actual, male: r.male, female: r.female, comment: r.comment };
-    for (const [key, f] of [["actual", "a"], ["male", "m"], ["female", "f"]] as const) {
+    const prev = { actual: r.prevActual, male: r.prevMale, female: r.prevFemale };
+    for (const [key, f] of [["actual", fa], ["male", fm], ["female", ff]] as const) {
       if (!fd.has(`${f}_${id}`)) continue;
       const raw = fd.get(`${f}_${id}`);
-      try { vals[key] = parseNum(raw); } catch { msgs.push(["danger", t("entry.bad_number", { code: `${r.code} (${r.locationName})`, value: raw })]); }
+      try {
+        const v = parseNum(raw);
+        vals[key] = r.inc ? addMonth(prev[key], v) : v;
+      } catch { msgs.push(["danger", t("entry.bad_number", { code: `${r.code} (${r.locationName})`, value: raw })]); }
     }
     if (!r.genderSplit) vals.male = vals.female = null;
     if (fd.has(`c_${id}`)) vals.comment = String(fd.get(`c_${id}`) ?? "").trim() || null;
     const existing = r.entryId ? await prisma.entry.findUnique({ where: { id: r.entryId } }) : null;
-    if (await upsertEntry(u, fy, pt, pno, r.locationId, r.kpiId, vals, existing)) changed++;
+    if (await upsertEntry(u, fy, pt, pno, r.locationId, r.kpiId, vals, existing)) {
+      changed++;
+      // ji'oonni itti aanan raawwii ji'a isaanii qofa eeggatu: Hanga Ammaa isaanii garaagarummaa kanaan socho'a
+      if (r.inc) rolled += await shiftLater(u.id, fy.id, pt.id, pno, r.kpiId, r.locationId, prev,
+        { actual: existing?.actual ?? null, male: existing?.male ?? null, female: existing?.female ?? null },
+        { actual: vals.actual, male: vals.male, female: vals.female });
+    }
   }
   if (!weeklyFor(cfg, pt)) msgs.push(["success", t("entry.saved", { n: changed })]);
+  if (rolled) msgs.push(["info", t("entry.rolled", { n: rolled })]);
   if (locked) msgs.push(["warning", t("lock.entry_skipped", { n: locked })]);
   if (fd.get("action") === "submit") {
     const [done, skipped] = await submitRows(u, allRows(await load()), fy, pt, pno);

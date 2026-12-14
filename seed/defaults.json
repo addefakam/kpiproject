@@ -241,6 +241,12 @@
       "description": "Ergaa fayyadamaan tokko guyyaatti erguu danda'u (bulchaaf dachaa 3)"
     },
     {
+      "key": "monthly_increment",
+      "value": "1",
+      "label": "Galtee Daataa: raawwii ji'a kanaa qofa",
+      "description": "1 = KPI baay'inaa irratti raawwii ji'a kanaa qofa galfama, Raawwii Hanga Ammaa = Hanga ji'a darbee + ji'a kana (durtii); 0 = Raawwii Hanga Ammaa kallattiin galfama (akka duraanii)"
+    },
+    {
       "key": "weekly_entry",
       "value": "0",
       "label": "Galtee torbanaa (Ji'a)",
