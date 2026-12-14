@@ -26,7 +26,8 @@ const LIVE_KINDS = ["plan_missing", "actual_missing", "over_plan", "gender_misma
 function cellData(r: Row, tol: number) {
   return {
     "data-plan": r.annualPlan ?? "", "data-ptd": r.planTd ?? "", "data-prev": r.prevActual ?? "",
-    "data-hib": r.higherIsBetter ? 1 : 0, "data-base": r.baseline ?? "", "data-btd": r.baseTd ?? "", "data-split": r.genderSplit ? 1 : 0, "data-tol": tol,
+    "data-exp": r.expectedPct ?? "", "data-hib": r.higherIsBetter ? 1 : 0, "data-base": r.baseline ?? "", "data-btd": r.baseTd ?? "", "data-split": r.genderSplit ? 1 : 0, "data-tol": tol,
+    ...(r.inc ? { "data-inc": 1, "data-pm": r.prevMale ?? "", "data-pf": r.prevFemale ?? "" } : {}),
   };
 }
 
@@ -77,6 +78,22 @@ function ToDate({ r, ed, t, wMap }: { r: Row; ed: boolean; t: TFn; wMap: WMap })
       {legacy ? <div className="small wold" title={t("week.legacy_hint")}>{t("week.legacy", { v: fmtNum(r.actual) })}</div> : null}
     </>
   );
+}
+
+/** Galtee Raawwii (galtee ji'aa): KPI baay'inaa (r.inc) irratti raawwii ji'a kanaa qofa (mo/mm/mf), kan biraa gatii ji'aa (a/m/f) */
+function MonthInput({ r, f, t }: { r: Row; f: "a" | "m" | "f"; t: TFn }) {
+  const id = cid(r);
+  const v = f === "a" ? r.monthActual : f === "m" ? r.monthMale : r.monthFemale;
+  const name = (r.inc ? { a: "mo", m: "mm", f: "mf" }[f] : f) + "_" + id;
+  const cls = { a: "act", m: "m", f: "f" }[f];
+  const extra = f === "a" ? { "aria-label": `${r.code} ${r.locationName} ${t("col.month_actual")}` } : { placeholder: t(f === "m" ? "entry.male_short" : "entry.female_short"), title: t(f === "m" ? "col.male" : "col.female") };
+  return <input className={`num ${cls}${r.inc ? " mo" : ""}`} name={name} defaultValue={fmtRaw(v)} inputMode="decimal" autoComplete="off" {...extra} />;
+}
+
+/** % Karoora Waggaa − % Eegamu: dursa (+) / duubatti (−); browser keessatti yeroo barreeffamu haaromfama */
+function Gap({ r, t }: { r: Pick<Row, "pctAnnual" | "expectedPct">; t: TFn }) {
+  const g = r.pctAnnual === null || r.expectedPct === null ? null : r.pctAnnual - r.expectedPct;
+  return <div className={`small gap ${g === null ? "" : g >= 0 ? "good-text" : "bad-text"}`} title={t("help.gap")}>{g === null ? "" : `${g >= 0 ? "▲ +" : "▼ "}${(g * 100).toFixed(1)} · ${t(g >= 0 ? "kpi.ahead" : "kpi.behind")}`}</div>;
 }
 
 export default async function EntryPage({ searchParams }: { searchParams: Promise<SP> }) {
@@ -218,9 +235,10 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
           ) : null}
         </div>
       ) : null}
+      {!weekly && rows.some((r) => r.inc) ? <p className="small"><b>ℹ {t("entry.inc_help")}</b></p> : null}
       {need.length ? <p className="small muted">{t("entry.comment_rule", { codes: need.join(", ") })}</p> : null}
       {groups.length ? (
-        <form action={saveEntryAction} id="entryform" data-dirty="" data-rules={JSON.stringify(liveRules)} key={"f" + key + String(sp.f ?? "")}>
+        <form action={saveEntryAction} id="entryform" data-dirty="" data-ahead={t("kpi.ahead")} data-behind={t("kpi.behind")} data-rules={JSON.stringify(liveRules)} key={"f" + key + String(sp.f ?? "")}>
           <input type="hidden" name="fy" value={fy.id} /><input type="hidden" name="pt" value={pt.id} />
           <input type="hidden" name="pno" value={pno} /><input type="hidden" name="location" value={locParam ?? ""} />
           <input type="hidden" name="sector" value={sectorId} />
@@ -253,7 +271,8 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
               <>
                 <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.unit")}</th><Th t={t} k="col.annual_plan" /><Th t={t} k="col.plan_td" />
                   {weekly ? <><th>{t("week.prev_td")}</th>{showWeeks.map((w) => <th key={w} className="wkh">{t("week.n", { n: w })}{!cfg.visible.includes(w) ? <div className="small muted">{t("week.hidden_tag")}</div> : null}</th>)}<Th t={t} k="col.actual" /></>
-                    : <><Th t={t} k="col.actual" />{anySplit ? <><th>{t("col.male")}</th><th>{t("col.female")}</th></> : null}</>}<Th t={t} k="col.pct_td" />
+                    : <><Th t={t} k="col.prev_td" /><Th t={t} k="col.month_actual" />{anySplit ? <><th>{t("col.male")}</th><th>{t("col.female")}</th></> : null}<Th t={t} k="col.actual" /></>}<Th t={t} k="col.pct_td" />
+                  {weekly ? null : <><Th t={t} k="col.pct_annual" /><Th t={t} k="col.expected_pct" /></>}
                   <th>{t("col.flags")}</th><th>{t("col.comment")}</th><th>{t("col.status")}</th></tr></thead>
                 <tbody>
                   {rows.map((r) => {
@@ -271,21 +290,28 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
                             {showWeeks.map((w) => <td key={w} className="wkc"><WeekInputs r={r} w={w} ed={!!ed} t={t} wMap={wMap} /></td>)}
                             <td className="n"><ToDate r={r} ed={!!ed} t={t} wMap={wMap} /></td>
                           </>
-                        ) : ed ? (
-                          <>
-                            <td><input className="num act" name={`a_${id}`} defaultValue={fmtRaw(r.actual)} inputMode="decimal" autoComplete="off" /></td>
-                            {anySplit ? <>
-                              <td>{r.genderSplit ? <input className="num m" name={`m_${id}`} defaultValue={fmtRaw(r.male)} inputMode="decimal" autoComplete="off" /> : <span className="muted">—</span>}</td>
-                              <td>{r.genderSplit ? <input className="num f" name={`f_${id}`} defaultValue={fmtRaw(r.female)} inputMode="decimal" autoComplete="off" /> : <span className="muted">—</span>}</td>
-                            </> : null}
-                          </>
                         ) : (
                           <>
-                            <td className="n"><b>{fmtNum(r.actual)}</b></td>
-                            {anySplit ? <><td className="n">{r.genderSplit ? fmtNum(r.male) : "—"}</td><td className="n">{r.genderSplit ? fmtNum(r.female) : "—"}</td></> : null}
+                            <td className="n muted">{r.inc ? fmtNum(r.prevActual) : "—"}</td>
+                            {ed ? (
+                              <>
+                                <td><MonthInput r={r} f="a" t={t} /></td>
+                                {anySplit ? <>
+                                  <td>{r.genderSplit ? <MonthInput r={r} f="m" t={t} /> : <span className="muted">—</span>}</td>
+                                  <td>{r.genderSplit ? <MonthInput r={r} f="f" t={t} /> : <span className="muted">—</span>}</td>
+                                </> : null}
+                              </>
+                            ) : (
+                              <>
+                                <td className="n">{fmtNum(r.monthActual)}</td>
+                                {anySplit ? <><td className="n">{r.genderSplit ? fmtNum(r.monthMale) : "—"}</td><td className="n">{r.genderSplit ? fmtNum(r.monthFemale) : "—"}</td></> : null}
+                              </>
+                            )}
+                            <td className="n"><b className="cum">{fmtNum(r.actual)}</b>{r.inc && r.genderSplit ? <div className="small muted cumg">{r.male !== null || r.female !== null ? `${fmtNum(r.male)} / ${fmtNum(r.female)}` : ""}</div> : null}</td>
                           </>
                         )}
                         <td className="n pct">{fmtPct(r.pctTd)}</td>
+                        {weekly ? null : <><td className="n pan">{fmtPct(r.pctAnnual)}</td><td className="n exp">{fmtPct(r.expectedPct)}<Gap r={r} t={t} /></td></>}
                         <td className="flg">{ed ? null : <Flags codes={r.flags} />}</td>
                         <td>{ed ? <input className="cmt" name={`c_${id}`} defaultValue={r.comment ?? ""} autoComplete="off" /> : <span className="small">{r.comment ?? ""}</span>}</td>
                         <td className="nowrap"><StatusBadge s={r.status} t={t} />{eLock.get(id) ? <> <span className="st st-locked" title={t("lock.entry_row_hint")}>🔒 {t("lock.locked")}</span></> : null}</td>
@@ -329,18 +355,20 @@ function MatrixCell({ r, t, tol, ed, locked, week }: { r: Row; t: TFn; tol: numb
         </>
       ) : ed ? (
         <>
-          <input className="num act" name={`a_${id}`} defaultValue={fmtRaw(r.actual)} inputMode="decimal" autoComplete="off" aria-label={`${r.code} ${r.locationName}`} />
+          <MonthInput r={r} f="a" t={t} />
           {r.genderSplit ? (
             <div className="mf">
-              <input className="num m" name={`m_${id}`} defaultValue={fmtRaw(r.male)} placeholder={t("entry.male_short")} title={t("col.male")} inputMode="decimal" autoComplete="off" />
-              <input className="num f" name={`f_${id}`} defaultValue={fmtRaw(r.female)} placeholder={t("entry.female_short")} title={t("col.female")} inputMode="decimal" autoComplete="off" />
+              <MonthInput r={r} f="m" t={t} />
+              <MonthInput r={r} f="f" t={t} />
             </div>
           ) : null}
         </>
       ) : (
-        <div className="n"><b>{fmtNum(r.actual)}</b>{r.genderSplit ? <div className="small muted">{fmtNum(r.male)} / {fmtNum(r.female)}</div> : null}{locked ? " 🔒" : ""}</div>
+        <div className="n"><b>{fmtNum(r.monthActual)}</b>{r.genderSplit ? <div className="small muted">{fmtNum(r.monthMale)} / {fmtNum(r.monthFemale)}</div> : null}{locked ? " 🔒" : ""}</div>
       )}
+      {!week && r.inc ? <div className="small muted">{t("week.prev_td")} {fmtNum(r.prevActual)} · {t("entry.to_date_short")}: <b className="cum">{fmtNum(r.actual)}</b></div> : null}
       <div className="msub" title={tip}>{r.planTd !== null ? <span className="muted">{t("entry.plan_short")} {fmtNum(r.planTd)}</span> : null} <span className="pct">{fmtPct(r.pctTd)}</span></div>
+      {!week ? <div className="msub small"><span className="pan">{fmtPct(r.pctAnnual)}</span> <span className="muted">/ {t("entry.expected_short")} {fmtPct(r.expectedPct)}</span></div> : null}
       <div className="flg">{ed ? null : <Flags codes={r.flags} />}</div>
     </td>
   );

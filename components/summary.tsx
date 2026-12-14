@@ -19,7 +19,7 @@ export function SummaryTiles({ t, total, bands }: { t: TFn; total: Summary; band
         <div className="tile"><span>{t("dash.tile_kpis")}</span><b>{total.kpiCount}</b></div>
         <div className="tile"><span>{t("dash.tile_completeness")}</span><b>{fmtPct(total.completeness)}</b><small>{total.reported} / {total.expected}</small><Meter v={total.completeness} color="#1f8a4c" /></div>
         <div className="tile"><span>{t("dash.tile_avg_td")}</span><b>{fmtPct(total.avgTd)}</b><BandBadge b={total.band} /><Meter v={total.avgTd} color={total.band?.color} /></div>
-        <div className="tile"><span>{t("dash.tile_avg_annual")}</span><b>{fmtPct(total.avgAnnual)}</b><Meter v={total.avgAnnual} color="#1f8a4c" /></div>
+        <div className="tile"><span>{t("dash.tile_avg_annual")}</span><b>{fmtPct(total.avgAnnual)}</b><Meter v={total.avgAnnual} color="#1f8a4c" />{total.avgExpected != null ? <small>{t("entry.expected_short")} {fmtPct(total.avgExpected)}</small> : null}</div>
         {bands.map((b) => <div key={b.id} className="tile"><span><i style={{ background: b.color }} />{b.name}</span><b>{total.bands[b.id] ?? 0}</b></div>)}
         <div className="tile"><span>{t("dash.col.flagged")}</span><b>{total.flagged}</b></div>
       </div>
