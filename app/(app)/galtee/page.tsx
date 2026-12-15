@@ -80,14 +80,27 @@ function ToDate({ r, ed, t, wMap }: { r: Row; ed: boolean; t: TFn; wMap: WMap })
   );
 }
 
-/** Galtee Raawwii (galtee ji'aa): KPI baay'inaa (r.inc) irratti raawwii ji'a kanaa qofa (mo/mm/mf), kan biraa gatii ji'aa (a/m/f) */
+/** Galtee Raawwii (galtee ji'aa): Raawwii HANGA AMMAA (ida'ama jalqaba bara baajataa irraa) yeroo hunda kallattiin galfama (a/m/f) */
 function MonthInput({ r, f, t }: { r: Row; f: "a" | "m" | "f"; t: TFn }) {
   const id = cid(r);
-  const v = f === "a" ? r.monthActual : f === "m" ? r.monthMale : r.monthFemale;
-  const name = (r.inc ? { a: "mo", m: "mm", f: "mf" }[f] : f) + "_" + id;
+  const v = f === "a" ? r.actual : f === "m" ? r.male : r.female;
   const cls = { a: "act", m: "m", f: "f" }[f];
-  const extra = f === "a" ? { "aria-label": `${r.code} ${r.locationName} ${t("col.month_actual")}` } : { placeholder: t(f === "m" ? "entry.male_short" : "entry.female_short"), title: t(f === "m" ? "col.male" : "col.female") };
-  return <input className={`num ${cls}${r.inc ? " mo" : ""}`} name={name} defaultValue={fmtRaw(v)} inputMode="decimal" autoComplete="off" {...extra} />;
+  const extra = f === "a" ? { "aria-label": `${r.code} ${r.locationName} ${t("col.actual")}` } : { placeholder: t(f === "m" ? "entry.male_short" : "entry.female_short"), title: t(f === "m" ? "col.male" : "col.female") };
+  return <input className={`num ${cls}`} name={`${f}_${id}`} defaultValue={fmtRaw(v)} inputMode="decimal" autoComplete="off" {...extra} />;
+}
+
+/** Raawwii Ji'a Kanaa (KPI baay'inaa): Hanga Ammaa galfame − Hanga Ji'a Darbee; browser keessatti yeroo barreeffamu haaromfama.
+ *  Hanga Ammaa haaraan kan ji'a darbee gadi yoo ta'e ni fudhatama, garuu akeekkachiisni ni mul'ata. */
+function MonthCalc({ r, t }: { r: Row; t: TFn }) {
+  if (!r.inc) return <span className="muted">—</span>;
+  const drop = r.monthActual !== null && r.monthActual < 0;
+  return (
+    <span className="mocalc">
+      <b className={`moval ${drop ? "bad-text" : ""}`} title={t("help.month_actual")}>{fmtNum(r.monthActual)}</b>
+      {r.genderSplit ? <span className="small muted mog">{r.monthMale !== null || r.monthFemale !== null ? `${fmtNum(r.monthMale)} / ${fmtNum(r.monthFemale)}` : ""}</span> : null}
+      <span className="small bad-text modrop" hidden={!drop}>⚠ {t("entry.month_drop")}</span>
+    </span>
+  );
 }
 
 /** % Karoora Waggaa − % Eegamu: dursa (+) / duubatti (−); browser keessatti yeroo barreeffamu haaromfama */
@@ -271,7 +284,7 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
               <>
                 <thead><tr><th>{t("col.code")}</th><th>{t("col.kpi")}</th><th>{t("col.unit")}</th><Th t={t} k="col.annual_plan" /><Th t={t} k="col.plan_td" />
                   {weekly ? <><th>{t("week.prev_td")}</th>{showWeeks.map((w) => <th key={w} className="wkh">{t("week.n", { n: w })}{!cfg.visible.includes(w) ? <div className="small muted">{t("week.hidden_tag")}</div> : null}</th>)}<Th t={t} k="col.actual" /></>
-                    : <><Th t={t} k="col.prev_td" /><Th t={t} k="col.month_actual" />{anySplit ? <><th>{t("col.male")}</th><th>{t("col.female")}</th></> : null}<Th t={t} k="col.actual" /></>}<Th t={t} k="col.pct_td" />
+                    : <><Th t={t} k="col.prev_td" /><Th t={t} k="col.actual" />{anySplit ? <><th>{t("col.male")}</th><th>{t("col.female")}</th></> : null}<Th t={t} k="col.month_actual" /></>}<Th t={t} k="col.pct_td" />
                   {weekly ? null : <><Th t={t} k="col.pct_annual" /><Th t={t} k="col.expected_pct" /></>}
                   <th>{t("col.flags")}</th><th>{t("col.comment")}</th><th>{t("col.status")}</th></tr></thead>
                 <tbody>
@@ -303,11 +316,11 @@ export default async function EntryPage({ searchParams }: { searchParams: Promis
                               </>
                             ) : (
                               <>
-                                <td className="n">{fmtNum(r.monthActual)}</td>
-                                {anySplit ? <><td className="n">{r.genderSplit ? fmtNum(r.monthMale) : "—"}</td><td className="n">{r.genderSplit ? fmtNum(r.monthFemale) : "—"}</td></> : null}
+                                <td className="n"><b>{fmtNum(r.actual)}</b></td>
+                                {anySplit ? <><td className="n">{r.genderSplit ? fmtNum(r.male) : "—"}</td><td className="n">{r.genderSplit ? fmtNum(r.female) : "—"}</td></> : null}
                               </>
                             )}
-                            <td className="n"><b className="cum">{fmtNum(r.actual)}</b>{r.inc && r.genderSplit ? <div className="small muted cumg">{r.male !== null || r.female !== null ? `${fmtNum(r.male)} / ${fmtNum(r.female)}` : ""}</div> : null}</td>
+                            <td className="n"><MonthCalc r={r} t={t} /></td>
                           </>
                         )}
                         <td className="n pct">{fmtPct(r.pctTd)}</td>
@@ -364,9 +377,9 @@ function MatrixCell({ r, t, tol, ed, locked, week }: { r: Row; t: TFn; tol: numb
           ) : null}
         </>
       ) : (
-        <div className="n"><b>{fmtNum(r.monthActual)}</b>{r.genderSplit ? <div className="small muted">{fmtNum(r.monthMale)} / {fmtNum(r.monthFemale)}</div> : null}{locked ? " 🔒" : ""}</div>
+        <div className="n"><b>{fmtNum(r.actual)}</b>{r.genderSplit ? <div className="small muted">{fmtNum(r.male)} / {fmtNum(r.female)}</div> : null}{locked ? " 🔒" : ""}</div>
       )}
-      {!week && r.inc ? <div className="small muted">{t("week.prev_td")} {fmtNum(r.prevActual)} · {t("entry.to_date_short")}: <b className="cum">{fmtNum(r.actual)}</b></div> : null}
+      {!week && r.inc ? <div className="small"><span className="muted">{t("week.prev_td")} {fmtNum(r.prevActual)} · {t("col.month_actual")}:</span> <MonthCalc r={r} t={t} /></div> : null}
       <div className="msub" title={tip}>{r.planTd !== null ? <span className="muted">{t("entry.plan_short")} {fmtNum(r.planTd)}</span> : null} <span className="pct">{fmtPct(r.pctTd)}</span></div>
       {!week ? <div className="msub small"><span className="pan">{fmtPct(r.pctAnnual)}</span> <span className="muted">/ {t("entry.expected_short")} {fmtPct(r.expectedPct)}</span></div> : null}
       <div className="flg">{ed ? null : <Flags codes={r.flags} />}</div>
