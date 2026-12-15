@@ -243,8 +243,8 @@
     {
       "key": "monthly_increment",
       "value": "1",
-      "label": "Galtee Daataa: raawwii ji'a kanaa qofa",
-      "description": "1 = KPI baay'inaa irratti raawwii ji'a kanaa qofa galfama, Raawwii Hanga Ammaa = Hanga ji'a darbee + ji'a kana (durtii); 0 = Raawwii Hanga Ammaa kallattiin galfama (akka duraanii)"
+      "label": "Galtee Daataa: Raawwii Ji'a Kanaa herregi",
+      "description": "Raawwii Hanga Ammaa yeroo hunda galfama. 1 = KPI baay'inaa irratti Raawwii Ji'a Kanaa = Hanga Ammaa − Hanga ji'a darbee ofumaan herregamee agarsiifama (durtii); 0 = hin agarsiifamu"
     },
     {
       "key": "weekly_entry",

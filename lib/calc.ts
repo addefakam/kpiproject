@@ -6,7 +6,7 @@ import { getSettings } from "./settings";
 import type { KpiScope } from "./auth";
 import { score } from "./score";
 import { weekMode } from "./weekcalc";
-import { incEnabled } from "./monthly";
+import { incEnabled, monthOf } from "./monthly";
 
 export { score };
 
@@ -43,7 +43,6 @@ export function expectedOf(planTd: number | null, annualPlan: number | null, hib
   if (!hib) return 1;
   return annualPlan ? planTd / annualPlan : null;
 }
-const sub = (a: number | null, b: number | null) => (a === null ? null : Math.round((a - (b ?? 0)) * 1e9) / 1e9);
 export type Group = { kpiId: number; code: string; kpiName: string; unit: string | null; sectorId: number; sectorName: string; genderSplit: boolean; aggKind: string; higherIsBetter: boolean; rows: Row[]; total: Total | null };
 
 export function planToDate(annual: number | null, kind: string, pno: number, n: number, override: number | null) {
@@ -170,7 +169,7 @@ export async function compute(fy: FY, pt: PT, pno: number, o: ComputeOpts = {}):
       r.pctAnnual = score(r.actual, r.annualPlan, hib, r.baseline);
       r.band = bandFor(bands, r.pctTd);
       r.expectedPct = expectedOf(r.planTd, r.annualPlan, hib);
-      if (r.inc) { r.monthActual = sub(r.actual, r.prevActual); r.monthMale = sub(r.male, r.prevMale); r.monthFemale = sub(r.female, r.prevFemale); }
+      if (r.inc) { r.monthActual = monthOf(r.actual, r.prevActual); r.monthMale = monthOf(r.male, r.prevMale); r.monthFemale = monthOf(r.female, r.prevFemale); }
       else { r.monthActual = r.actual; r.monthMale = r.male; r.monthFemale = r.female; }
       r.flags = rowFlags(r, rules, tol);
       g.rows.push(r);

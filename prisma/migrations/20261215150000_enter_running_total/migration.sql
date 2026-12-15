@@ -1,0 +1,11 @@
+-- Galtee Daataa: Raawwii HANGA AMMAA galfama; Raawwii Ji'a Kanaa = Hanga Ammaa − Hanga ji'a darbee ofumaan herregama.
+-- entry.actual duraanis HANGA AMMAA ture: daataan kuufame hin jijjiiramu.
+UPDATE "setting" SET "label" = 'Galtee Daataa: Raawwii Ji''a Kanaa herregi', "description" = 'Raawwii Hanga Ammaa yeroo hunda galfama. 1 = KPI baay''inaa irratti Raawwii Ji''a Kanaa = Hanga Ammaa − Hanga ji''a darbee ofumaan herregamee agarsiifama (durtii); 0 = hin agarsiifamu' WHERE "key" = 'monthly_increment';
+INSERT INTO "label" ("key", "text") SELECT 'entry.month_drop', 'Hanga Ammaa ji''a darbee gadi' WHERE EXISTS (SELECT 1 FROM "label") ON CONFLICT ("key") DO NOTHING;
+INSERT INTO "label" ("key", "text") SELECT 'entry.month_drop_saved', 'Akeekkachiisa: Raawwiin Hanga Ammaa kan ji''a darbee gadi ta''e olkaa''ame (Raawwiin Ji''a Kanaa negaatiivii): {codes}. Sirrii ta''uu isaa mirkaneessi.' WHERE EXISTS (SELECT 1 FROM "label") ON CONFLICT ("key") DO NOTHING;
+-- Jechoota 2026-12-14 qofa bakka buusi; bulchaan yoo jijjiire hin tuqamu.
+UPDATE "label" SET "text" = 'Raawwii HANGA AMMAA (ida''ama jalqaba bara baajataa irraa) galchi. Sirni Raawwii Ji''a Kanaa = Hanga Ammaa − Hanga Ji''a Darbee ofumaan herregee agarsiisa (fkn. ji''a darbee 180, amma 260 galchite → 80); % Karoora Waggaa fi % Eegamu ofumaan herregamu.'
+  WHERE "key" = 'entry.inc_help' AND "text" = 'Raawwii ji''a kanaa qofa galchi. Raawwiin Hanga Ammaa (Hanga Ji''a Darbee + Ji''a Kana), % Karoora Waggaa fi % Eegamu ofumaan herregamu.';
+UPDATE "label" SET "text" = 'Raawwii Ji''a Kanaa: ofumaan herregama = Raawwii Hanga Ammaa galchite − Hanga Ji''a Darbee (fkn. 260 − 180 = 80). Ji''a 1ffaa irratti Hanga Ji''a Darbee = 0. KPI % fi KPI Gadi (fkn. balaa) ta''eef hin herregamu.'
+  WHERE "key" = 'help.month_actual' AND "text" = 'Raawwii Ji''a Kanaa: hojii ji''a kana qofa keessatti raawwatame galchi (ida''ama ji''oota darbanii miti). Sirni Raawwii Hanga Ammaa = Hanga Ji''a Darbee + Raawwii Ji''a Kanaa ofumaan herrega. KPI % fi KPI Gadi (fkn. balaa) ta''eef gatii ji''a sanaa akkuma jirutti galchi.';
+UPDATE "label" SET "text" = replace("text", 'Raawwii JI''A KANAA qofa guutii al tokko olkaa''i (Raawwiin Hanga Ammaa ofumaan herregama).', 'Raawwii HANGA AMMAA guutii al tokko olkaa''i (Raawwiin Ji''a Kanaa ofumaan herregama).') WHERE "key" = 'entry.help_damee';
